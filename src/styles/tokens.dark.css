@@ -1,0 +1,43 @@
+/* CyberView — tokens, modo oscuro (PLAN §5.7)
+ *
+ * ═══════════════════════════════════════════════════════════════════
+ *  SOLO COLOR. Si en este archivo aparece una métrica, una geometría,
+ *  un tamaño de fuente o un calc() sobre --cv-u, está mal y hay que
+ *  borrarlo.
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * El modo oscuro no es "fondo #111 con tarjetas". Es el MISMO chasis
+ * fundido en gunmetal: idéntica geometría, idénticos bevels, idénticas
+ * métricas. Cambia el bloque de color y nada más.
+ *
+ * El escenario ya era negro en claro, así que en oscuro el programa gana
+ * coherencia en vez de perderla: no se redefine.
+ */
+
+[data-theme="dark"] {
+  /* ─── Chasis (§5.7 literal) ─────────────────────────────────────── */
+  --cv-face: #3B3A36;
+  --cv-hilite: #565550; /* el highlight sigue existiendo, solo baja */
+  --cv-light: #474641;
+  --cv-shadow: #26251F;
+  --cv-dark: #141310;
+
+  /* ─── DERIVADO, no está en §5.7 ─────────────────────────────────
+   * §5.7 lista cinco tokens y no menciona --cv-face-grad. Sin esta
+   * línea el chasis gunmetal hereda el degradado CLARO
+   * (#EDEBE6 → #C9C6BE) y se ve roto.
+   * Mismo recorrido de luminancia que el claro (~±8%, por debajo del
+   * 12% que exige §5.4), centrado en el face oscuro. */
+  --cv-face-grad: linear-gradient(#454440, #333230);
+
+  /* ─── DERIVADO, no está en §5.7 ─────────────────────────────────
+   * Tampoco hay tinta en §5.3, y negro sobre #3B3A36 es ilegible.
+   * La tinta se invierte; la del escenario no, porque el escenario
+   * sigue siendo negro en ambos temas. */
+  --cv-ink: #E8E6E0;
+  --cv-ink-dim: #8A8880;
+
+  /* Escenario (--cv-stage, --cv-well, --cv-well-line), acentos
+   * (--cv-blue*, --cv-select) y lecturas (--cv-phosphor, --cv-amber,
+   * --cv-red) NO se redefinen: heredan de tokens.light.css a propósito. */
+}

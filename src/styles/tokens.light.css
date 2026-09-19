@@ -1,0 +1,105 @@
+/* CyberView — tokens, modo claro (PLAN §5.1 métricas, §5.3 paleta)
+ *
+ * Este archivo y tokens.dark.css son los DOS únicos sitios del proyecto
+ * donde puede aparecer un valor hex. En cualquier otro archivo, un hex
+ * literal es un bug.
+ */
+
+:root {
+  /* ─── Escala ────────────────────────────────────────────────────────
+   * "Texto grande" en Settings multiplica --cv-scale y el chasis entero
+   * crece con él. --cv-u es un píxel de diseño: a escala 1, 1rem = 11px,
+   * luego --cv-u = 1px exacto.
+   *
+   * Se usa rem y no em a propósito. Un custom property en em se resuelve
+   * contra la font-size del elemento que lo CONSUME, así que
+   * `--cv-h-titlebar: 2em` leído dentro de una lectura mono de 10px daría
+   * 20px en vez de 22px. rem siempre mira a la raíz. */
+  --cv-scale: 1;
+  font-size: calc(11px * var(--cv-scale));
+  --cv-u: calc(1rem / 11);
+
+  /* La hairline NO escala. Un bevel de 1.25px se emborrona, y el relieve
+   * de desplazamientos duros de 1px es la identidad del producto (§5.4). */
+  --cv-hairline: 1px;
+
+  /* ─── Paleta: chasis (§5.3) ─────────────────────────────────────── */
+  --cv-face: #D2D0C8;
+  --cv-face-grad: linear-gradient(#EDEBE6, #C9C6BE);
+  --cv-hilite: #FFFFFF;
+  --cv-light: #E8E6E0;
+  --cv-shadow: #9A968E;
+  --cv-dark: #4E4B45;
+
+  /* ─── Paleta: escenario (§5.3) ──────────────────────────────────── */
+  --cv-stage: #0B0D0C;
+  --cv-well: #17191A;
+  --cv-well-line: #2E3234;
+
+  /* ─── Paleta: acento (§5.3) ─────────────────────────────────────── */
+  --cv-blue-deep: #12376E;
+  --cv-blue: #2C5C9E;
+  --cv-blue-lit: #6C9BD6;
+  --cv-select: #0A246A;
+
+  /* ─── Paleta: lecturas (§5.3) ───────────────────────────────────── */
+  --cv-phosphor: #6FE08A;
+  --cv-amber: #E8C25A;
+  --cv-red: #C9524A;
+
+  /* ─── Tinta — DERIVADO, no está en §5.3 ──────────────────────────
+   * §5.3 define chasis, escenario, acento y lecturas, pero ningún color
+   * de texto. Sin esto no se puede escribir una sola etiqueta. Negro
+   * sobre chasis es literalmente lo que hacía Windows 2000.
+   * --cv-ink-stage es la "plata" que §5.6 pide para el nombre de archivo
+   * sobre el escenario; --cv-phosphor-dim, su "verde apagado". */
+  --cv-ink: #000000;
+  --cv-ink-dim: #5A5750;
+  --cv-ink-stage: #C8C6C0;
+  --cv-phosphor-dim: #4A8F5C;
+
+  /* Foco de §5.4: el rectángulo punteado de Windows 2000. */
+  --cv-focus: #000000;
+
+  /* ─── Métricas (§5.1) ───────────────────────────────────────────── */
+  --cv-h-titlebar: calc(22 * var(--cv-u));
+  --cv-h-menubar: calc(20 * var(--cv-u));
+  --cv-h-toolbar: calc(28 * var(--cv-u));
+  --cv-h-actionbar: calc(40 * var(--cv-u));
+  --cv-h-statusbar: calc(22 * var(--cv-u));
+
+  --cv-w-panel-left: calc(176 * var(--cv-u));
+  --cv-w-panel-right: calc(216 * var(--cv-u));
+
+  --cv-gutter: calc(6 * var(--cv-u));
+  --cv-pad-panel: calc(6 * var(--cv-u));
+  --cv-pad-panel-lg: calc(8 * var(--cv-u));
+
+  /* Rejilla de 4px (§5.1). Todo espaciado es múltiplo de esto. */
+  --cv-grid: calc(4 * var(--cv-u));
+  --cv-grid-2: calc(8 * var(--cv-u));
+  --cv-grid-3: calc(12 * var(--cv-u));
+  --cv-grid-4: calc(16 * var(--cv-u));
+
+  /* ─── Tipo (§5.1, §5.2) ─────────────────────────────────────────
+   * Nada por debajo de 10px. */
+  --cv-fs-ui: calc(11 * var(--cv-u));
+  --cv-fs-tech: calc(10 * var(--cv-u));
+  --cv-lh-ui: calc(14 * var(--cv-u));
+  --cv-lh-tech: calc(12 * var(--cv-u));
+
+  /* Miniaturas en tres pasos desde el toolbar (§5.6). */
+  --cv-thumb-sm: calc(128 * var(--cv-u));
+  --cv-thumb-md: calc(192 * var(--cv-u));
+  --cv-thumb-lg: calc(256 * var(--cv-u));
+
+  /* ─── Geometría (§5.4) ──────────────────────────────────────────
+   * border-radius: 0 en todo. Dos excepciones, y solo dos: el chasis de
+   * la ventana y el botón circular de la barra de acción. */
+  --cv-radius: 0;
+  --cv-radius-chassis: 3px;
+
+  /* El único blur del programa: 3px bajo menús y modales, porque flotan.
+   * Cualquier otra sombra es un desplazamiento duro de 1px. */
+  --cv-blur-float: 3px;
+}

@@ -1,0 +1,115 @@
+/* CyberView — reset mínimo
+ *
+ * No es normalize.css. Solo apaga lo que estorba al chasis: el modelo de
+ * caja, los márgenes del UA, el suavizado moderno de fuentes y la selección
+ * de texto accidental al arrastrar chrome.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  /* El chasis ocupa la ventana entera; nada rebota ni hace overscroll. */
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--cv-font-ui);
+  font-size: var(--cv-fs-ui);
+  line-height: var(--cv-lh-ui);
+  color: var(--cv-ink);
+  background: var(--cv-face);
+
+  /* Texto nítido: render nativo de Windows (ClearType).
+   * La plantilla de Vite traía `antialiased` + `grayscale`, que es
+   * suavizado de macOS 2015 y emborrona Tahoma a 11px. Fuera.
+   * Tampoco se toca `text-rendering`: optimizeLegibility activa
+   * ligaduras y kerning que esta tipografía no quiere. */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+
+  /* El chrome no se selecciona. Se reactiva con .cv-selectable. */
+  user-select: none;
+  -webkit-user-select: none;
+
+  /* Sin destello azul al tocar en WebView2. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Único opt-in para texto seleccionable: rutas, nombres de archivo,
+ * mensajes de error que el usuario querrá copiar. */
+.cv-selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+/* Los controles heredan tipografía y color en vez de traer los suyos.
+ * Aquí es donde el UA mete border-radius propio: se mata en el origen. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+button {
+  cursor: default;
+}
+
+/* Windows no muestra el cursor de mano en su propio chrome. */
+a {
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+/* Iconografía y miniaturas: píxel duro, sin interpolar al escalar. */
+img,
+svg {
+  image-rendering: crisp-edges;
+}
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+::selection {
+  background: var(--cv-select);
+  color: var(--cv-hilite);
+}
+
+/* El foco lo define chrome.css. Aquí no se apaga ningún outline:
+ * `outline: none` en un reset es cómo se pierde la accesibilidad. */

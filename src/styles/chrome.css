@@ -1,0 +1,57 @@
+/* CyberView — sistema de relieve (PLAN §5.4)
+ *
+ * Tres clases componibles. Es un sistema, no decoración ad hoc: ningún
+ * componente inventa sus propios bevels, todos usan estos.
+ *
+ * El relieve sale de desplazamientos duros de 1px, nunca de blur. El único
+ * blur permitido en todo el programa es --cv-blur-float bajo menús y
+ * modales, porque flotan.
+ */
+
+/* Saliente: botones, paneles, celdas de riel. */
+.cv-out {
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-light),
+    inset -1px -1px 0 var(--cv-shadow);
+  border-radius: var(--cv-radius);
+}
+
+/* Hundido: campos, pozos, barras de progreso, escenario. */
+.cv-in {
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+  border-radius: var(--cv-radius);
+}
+
+/* Pulsado: invierte el bevel y desplaza el contenido 1px.
+ *
+ * NOTA sobre §5.4: el bloque de código del plan solo trae
+ * `padding: 1px 0 0 1px`, pero su propio comentario dice "invierte y
+ * desplaza". Sin la inversión, un botón pulsado sigue pareciendo saliente
+ * y el gesto no se lee. Aquí se implementa lo que dice la prosa.
+ *
+ * NOTA de composición: `padding` en atajo pisa el padding propio del
+ * componente. Para un .cv-out con padding horizontal, el contenido salta a
+ * la izquierda al pulsarlo en vez de bajar 1px en diagonal. Los componentes
+ * de la sesión 5 tendrán que reponer su padding en :active — o convertirlo
+ * en token. Se deja así porque §5.4 lo fija literal. */
+.cv-out:active {
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+  padding: 1px 0 0 1px;
+}
+
+/* Foco: el rectángulo punteado de Windows 2000, literalmente. Cumple
+ * accesibilidad moderna sin negociar con el estilo de época — convergencia
+ * feliz, no hay que elegir. */
+:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: -3px;
+}

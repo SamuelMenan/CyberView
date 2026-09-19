@@ -1,0 +1,395 @@
+/* CyberView — hoja de la página de muestra. TEMPORAL, se borra en la
+ * sesión 5 junto con StyleSample.tsx.
+ *
+ * Regla que este archivo cumple y que todo componente futuro cumplirá:
+ * cero hex literales, cero border-radius, cero blur. Solo var().
+ */
+
+.sample {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--cv-face);
+  color: var(--cv-ink);
+}
+
+/* ─── Barra de título (22px, §5.1) ─────────────────────────────────── */
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  height: var(--cv-h-titlebar);
+  padding: 0 var(--cv-grid);
+  background: var(--cv-face-grad);
+}
+
+.titlebar-text {
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink);
+}
+
+.theme-toggle {
+  height: calc(16 * var(--cv-u));
+  padding: 0 var(--cv-grid-2);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+}
+
+.theme-toggle:hover {
+  background: var(--cv-light);
+}
+
+/* ─── Cuerpo desplazable ───────────────────────────────────────────── */
+
+.scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--cv-grid-3);
+}
+
+.sec {
+  margin-bottom: var(--cv-grid-4);
+}
+
+.sec-title {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  margin-bottom: var(--cv-grid);
+  font-size: var(--cv-fs-ui);
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  text-transform: uppercase;
+  color: var(--cv-ink);
+}
+
+.sec-n {
+  display: grid;
+  place-items: center;
+  width: calc(16 * var(--cv-u));
+  height: calc(16 * var(--cv-u));
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  background: var(--cv-blue-deep);
+  color: var(--cv-hilite);
+}
+
+.sec-body {
+  padding: var(--cv-pad-panel-lg);
+  background: var(--cv-face);
+}
+
+.group + .group {
+  margin-top: var(--cv-grid-3);
+}
+
+.group-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cv-grid-2);
+  margin-bottom: var(--cv-grid);
+  font-size: var(--cv-fs-tech);
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  text-transform: uppercase;
+  color: var(--cv-ink-dim);
+}
+
+.group-note {
+  font-style: normal;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--cv-ink-dim);
+}
+
+/* ─── 1. Swatches ──────────────────────────────────────────────────── */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(148 * var(--cv-u)), 1fr));
+  gap: var(--cv-gutter);
+}
+
+.sw {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+.sw-chip {
+  flex: 0 0 auto;
+  width: calc(36 * var(--cv-u));
+  height: calc(24 * var(--cv-u));
+}
+
+.sw-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sw-name {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+  color: var(--cv-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-value {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+  color: var(--cv-ink-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── 2. Relieve ───────────────────────────────────────────────────── */
+
+.relief-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cv-gutter);
+  margin-bottom: var(--cv-grid-3);
+}
+
+.relief {
+  display: grid;
+  place-items: center;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  background: var(--cv-face);
+  color: var(--cv-ink);
+}
+
+.relief-row.on-stage {
+  padding: var(--cv-pad-panel-lg);
+  background: var(--cv-stage);
+}
+
+/* Un .cv-in sobre el escenario se rellena de pozo, no de chasis: es la
+ * celda de galería de §5.6 mientras carga. */
+.relief.relief-well {
+  background: var(--cv-well);
+  color: var(--cv-ink-stage);
+}
+
+/* ─── 3. Botón ─────────────────────────────────────────────────────── */
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cv-grid-3);
+}
+
+.btn-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cv-grid);
+}
+
+.btn {
+  /* El padding vive en variables locales para poder recomponerlo en el
+   * estado pulsado sin que el contenido salte. Ver nota en chrome.css. */
+  --btn-pad-y: var(--cv-grid);
+  --btn-pad-x: var(--cv-grid-3);
+
+  min-width: calc(76 * var(--cv-u));
+  padding: var(--btn-pad-y) var(--btn-pad-x);
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+}
+
+.btn:hover,
+.btn.is-hover {
+  background: var(--cv-light);
+}
+
+/* Desplaza el contenido 1px en diagonal manteniendo la caja del mismo
+ * tamaño. Sin esto, el atajo `padding: 1px 0 0 1px` de §5.4 pisaría el
+ * padding horizontal y el texto saltaría a la izquierda al pulsar. */
+.btn:active,
+.btn.is-pressed {
+  padding:
+    calc(var(--btn-pad-y) + var(--cv-hairline))
+    calc(var(--btn-pad-x) - var(--cv-hairline))
+    calc(var(--btn-pad-y) - var(--cv-hairline))
+    calc(var(--btn-pad-x) + var(--cv-hairline));
+}
+
+/* .is-pressed es una reproducción ESTÁTICA del estado :active de
+ * chrome.css, para poder verlo quieto al lado de los demás. */
+.btn.is-pressed {
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+}
+
+/* Igual que :focus-visible de chrome.css, pero fijo. */
+.btn.is-focus {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: -3px;
+}
+
+.btn-label {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink-dim);
+}
+
+/* ─── 4. Pozo ──────────────────────────────────────────────────────── */
+
+.well {
+  padding: var(--cv-pad-panel-lg);
+  background: var(--cv-well);
+}
+
+.well-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cv-grid-3);
+  padding: calc(2 * var(--cv-u)) 0;
+}
+
+.well-row + .well-row {
+  border-top: var(--cv-hairline) solid var(--cv-well-line);
+}
+
+.well-key {
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-stage);
+}
+
+.well-val {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-phosphor);
+}
+
+.hint {
+  margin-top: var(--cv-grid-2);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink-dim);
+}
+
+.hint code,
+.prose code {
+  font-family: var(--cv-font-tech);
+  color: var(--cv-ink);
+}
+
+/* ─── 5. Progreso ──────────────────────────────────────────────────── */
+
+.progress {
+  height: calc(16 * var(--cv-u));
+  padding: calc(2 * var(--cv-u));
+  background: var(--cv-well);
+}
+
+/* Bloques segmentados, como la barra de progreso de Windows 2000.
+ * Paradas duras: es un degradado repetido, no un desenfoque. */
+.progress-fill {
+  width: 60%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-blue) 0,
+    var(--cv-blue) calc(6 * var(--cv-u)),
+    transparent calc(6 * var(--cv-u)),
+    transparent calc(8 * var(--cv-u))
+  );
+}
+
+.progress-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--cv-grid);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink-dim);
+}
+
+.progress-pct {
+  color: var(--cv-ink);
+}
+
+/* ─── 6. Tipografía comparada ──────────────────────────────────────── */
+
+.prose {
+  max-width: calc(440 * var(--cv-u));
+  font-size: var(--cv-fs-ui);
+  line-height: var(--cv-lh-ui);
+  color: var(--cv-ink);
+}
+
+.tech-block {
+  max-width: calc(280 * var(--cv-u));
+  margin-top: var(--cv-grid-2);
+}
+
+.tech-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cv-grid-3);
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-dim);
+}
+
+.tech-val {
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--cv-ink);
+}
+
+/* ─── 7. Métricas ──────────────────────────────────────────────────── */
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(200 * var(--cv-u)), 1fr));
+  gap: calc(2 * var(--cv-u)) var(--cv-gutter);
+  margin-top: var(--cv-grid-2);
+}
+
+.metric {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cv-grid-2);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+}
+
+.metric-name {
+  color: var(--cv-ink-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metric-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-ink);
+}

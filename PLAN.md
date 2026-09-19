@@ -1,0 +1,743 @@
+# CyberView — Plan técnico
+
+Registro de decisiones de arquitectura. Documento vivo: cuando una
+decisión cambie, se edita aquí con el motivo, no se sustituye en silencio.
+
+Ver también: `CLAUDE.md` (reglas operativas) · `SPEC.md` (brief de producto).
+
+---
+
+## 1. Interpretación del producto
+
+CyberView no es una galería. Es un **puente de un solo sentido entre una
+tarjeta y el disco duro**.
+
+El usuario abre el programa justo después de sacar la tarjeta de la cámara
+y lo cierra cuando los archivos ya están en el PC. La sesión dura entre 2 y
+15 minutos. Todo lo que no sirva a esa sesión sobra.
+
+Tres principios operativos derivados:
+
+1. **La tarjeta es de solo lectura.** Invariante de arquitectura, no opción
+   de configuración.
+2. **El árbol DCIM es un detalle de la cámara, no del usuario.** El escáner
+   lo aplana y lo descarta. La biblioteca es plana, ordenada por fecha de
+   captura.
+3. **Ninguna operación bloquea.** Un lector USB 2.0 con 4.000 JPG tarda
+   minutos. La UI está viva desde el primer archivo encontrado.
+
+### Lectura de la referencia visual
+
+Lo que hace que la captura de Windows Media Player se sienta de 2001 no es
+el gris ni los degradados. Son cuatro cosas:
+
+- **Densidad**: barra de título 22px, menú 20px, texto 11px. Poco chrome,
+  mucho contenido.
+- **Profundidad por líneas de 1px**, no por blur. Cada control es un par
+  highlight/shadow de un píxel. No hay una sola sombra difusa.
+- **Escenario negro, chasis plateado.** El área de contenido es un pozo
+  oscuro hundido en un marco claro. Esa es la firma.
+- **Lecturas técnicas en verde fósforo** alineadas a la derecha.
+
+CyberView hereda esa gramática, no el dibujo. El riel de pestañas de WMP se
+convierte en el panel de biblioteca; la playlist negra con duraciones
+verdes, en la rejilla de miniaturas; la barra de transporte, en la barra de
+acción con IMPORT.
+
+Test para cada decisión: *¿podría existir en un CD de 2004 y además me
+gustaría usarlo hoy?*
+
+---
+
+## 2. Arquitectura
+
+**Tauri 2 + React 19 + TypeScript + Vite.** Sin Electron.
+
+Regla de reparto: **Rust posee el disco, React posee la pantalla.**
+
+```
+┌──────────────────────── WebView2 ────────────────────────┐
+│  React UI                                                 │
+│    store (zustand)  ◄──── eventos Tauri (streaming)       │
+│    services/*.ts     ────► invoke() comandos              │
+│    <img src="cvthumb://..."> ──┐                          │
+└────────────────────────────────┼──────────────────────────┘
+                                 │ protocolo URI propio
+┌──────────────────────── Rust ───┴─────────────────────────┐
+│  commands/     capa fina: valida, delega, mapea errores    │
+│  filesystem/   scanner, drives, paths                      │
+│  media/        formats, thumbnails, protocolo cvthumb      │
+│  metadata/     exif                                        │
+│  import/       planner, copier, duplicates                 │
+│  cache/        thumb store en disco                        │
+└────────────────────────────────────────────────────────────┘
+```
+
+### 2.1 Las miniaturas viajan por protocolo URI, no por IPC
+
+La decisión más importante del proyecto para el rendimiento.
+
+El camino obvio sería `get_thumbnail(path) -> Vec<u8>` y pintarlo en
+base64. Es un error: infla los bytes un 33%, obliga a `JSON.parse` de
+megabytes en el hilo principal, y el navegador no puede cachear ni
+decodificar en paralelo.
+
+En su lugar se registra un esquema propio con
+`register_asynchronous_uri_scheme_protocol("cvthumb", ...)`:
+
+```html
+<img src="cvthumb://local/256/E%3A%5CDCIM%5C100MSDCF%5CDSC01234.JPG"
+     loading="lazy" decoding="async" />
+```
+
+WebView2 decodifica fuera del hilo principal, gestiona su caché en memoria,
+respeta `loading="lazy"` nativamente, y cancela las peticiones solas cuando
+el `<img>` se desmonta al hacer scroll. Cero comandos de miniaturas en IPC.
+
+Un segundo protocolo, `cvmedia://`, sirve los originales para visor y
+reproductor, **con Range requests** (imprescindible para buscar dentro de
+un MP4 de 800 MB).
+
+Ambos esquemas se declaran en la CSP de `tauri.conf.json` (`img-src` y
+`media-src`) desde el primer commit. Un error aquí se manifiesta como
+imágenes rotas en silencio, difícil de diagnosticar tarde.
+
+### 2.2 El escaneo es un stream de eventos
+
+`scan_folder` no devuelve un array. Devuelve un `scan_id` y emite:
+
+| Evento | Payload | Cuándo |
+|---|---|---|
+| `scan:started` | `{scan_id, root}` | al arrancar |
+| `scan:batch` | `{scan_id, items: MediaItem[]}` | cada 200 archivos o 250ms |
+| `scan:progress` | `{scan_id, dirs, files, bytes}` | throttled a 4/s |
+| `scan:finished` | `{scan_id, totals, camera_model}` | al terminar |
+| `scan:error` | `{scan_id, path, code}` | por entrada, sin abortar |
+
+La galería se llena con los primeros 200 archivos, no a los tres minutos.
+Los lotes se acumulan y se ordenan una vez al final.
+
+`cancel_scan(scan_id)` marca un `AtomicBool` que el walker consulta cada N
+entradas.
+
+### 2.3 Importación en dos fases
+
+`plan_import` no copia nada: recorre el destino, detecta conflictos y
+devuelve un `ImportPlan`. La UI resuelve (SKIP / REPLACE / KEEP BOTH, con
+"aplicar a todos"), y solo entonces `execute_import` escribe.
+
+Evita preguntar 300 veces a mitad de copia y permite mostrar totales antes
+de empezar.
+
+---
+
+## 3. Estructura de carpetas
+
+```
+src/
+  App.tsx                    solo shell + selección de vista. <80 líneas.
+  components/
+    chrome/                  TitleBar, MenuBar, StatusBar, Toolbar, Panel,
+                             Divider, Bevel, GroupBox
+    controls/                Button, ToggleButton, TextField, Slider,
+                             ProgressBar, Checkbox, RadioRail, Select
+    icons/                   sprite SVG propio (16px, crispEdges)
+    overlay/                 Modal, MenuDropdown, Tooltip
+  features/
+    camera/                  DriveList, DrivePanel, CameraInfo, useDrives
+    library/                 LibraryRail, CountsPanel, StoragePanel,
+                             SearchField, FilterRail
+    gallery/                 GalleryGrid, GalleryCell, VideoBadge,
+                             useVirtualGrid, useSelection
+    viewer/                  PhotoViewer, VideoPlayer, ViewerChrome,
+                             useViewerKeys
+    metadata/                InfoPanel, ExifTable, useMetadata
+    import/                  ImportDialog, DestinationPicker,
+                             ConflictDialog, ProgressDialog, ImportResult
+  views/                     HomeView, LibraryView
+  hooks/                     useTauriEvent, useHotkeys, useResizeObserver,
+                             useDebounced, useTheme
+  services/                  fachada tipada sobre invoke()
+  store/                     library.ts, selection.ts, ui.ts, settings.ts
+  types/                     media.ts, metadata.ts, import.ts, ipc.ts
+  utils/                     format.ts, sort.ts, search.ts, keys.ts
+  strings.ts                 todo el copy de UI
+  styles/                    tokens.light.css, tokens.dark.css, chrome.css,
+                             reset.css, fonts.css
+
+src-tauri/src/
+  main.rs                    builder, plugins, protocolos, estado
+  error.rs                   CvError + mensajes de usuario
+  state.rs                   AppState: cache, colas, cancelación
+  commands/                  scan, drives, metadata, import, cache, settings
+  filesystem/                scanner.rs, drives.rs, paths.rs, skip.rs
+  media/                     formats.rs, thumbnail.rs, protocol.rs, queue.rs
+  metadata/                  exif.rs, model.rs
+  import/                    planner.rs, copier.rs, duplicates.rs, layout.rs
+  cache/                     store.rs, key.rs, evict.rs
+```
+
+Dos desviaciones respecto al SPEC sección 34, ambas deliberadas:
+
+- `views/` en vez de `pages/`: no hay router. Llamarlo *pages* invitaría a
+  meter react-router en seis meses.
+- `store/` fuera de `hooks/`: el estado de la biblioteca es global y
+  atraviesa features. Esconderlo en hooks acabaría en prop drilling.
+
+---
+
+## 4. Dependencias
+
+Cada dependencia justifica su peso en el binario o su ahorro en código.
+
+### Rust
+
+| Crate | Para qué | Por qué |
+|---|---|---|
+| `tauri` 2 | runtime | — |
+| `tauri-plugin-dialog` | selector de carpeta nativo | único modo correcto en Windows |
+| `tauri-plugin-opener` | abrir destino en Explorer | en Tauri 2 se separó de `shell` |
+| `tauri-plugin-store` | ajustes en JSON | 0 esquema, 0 migraciones |
+| `tauri-plugin-log` | log a fichero para Diagnostics | — |
+| `walkdir` | recorrido recursivo | no sigue symlinks, errores por entrada |
+| `kamadak-exif` | EXIF | Rust puro, tolerante a EXIF corrupto |
+| `image` | decodificar + redimensionar | **`default-features = false`**, solo jpeg/png/webp/tiff/bmp |
+| `blake3` | clave de caché + hash | ~1 GB/s, por encima de un lector SD |
+| `filetime` | preservar mtime al copiar | sin esto lo importado se ordena mal |
+| `sysinfo` | discos, espacio, flag removable | evita Win32 a mano |
+| `serde`, `serde_json`, `thiserror`, `urlencoding` | — | — |
+
+No se usa `rayon` (Tokio ya viene con Tauri; `spawn_blocking` + `Semaphore`
+basta), ni `num_cpus` (`available_parallelism()` existe), ni `rusqlite`
+(la caché no necesita base de datos).
+
+### Frontend
+
+`react`, `react-dom`, `zustand`, `@tanstack/react-virtual`,
+`@radix-ui/react-menubar`, `@radix-ui/react-dialog`, `lucide-react`,
+`@tauri-apps/api`.
+Dev: `vite`, `typescript`, `@vitejs/plugin-react`, `vitest`,
+`@testing-library/react`.
+
+**Sin Tailwind.** Su vocabulario empuja hacia una escala de espaciado de
+2020 (`p-4`, `rounded-lg`, `shadow-md`). Sería pelear contra la herramienta
+en cada componente. CSS plano con tokens da control total sobre el sistema
+de bevel, que es literalmente la identidad del producto.
+
+**Sin librerías de componentes con estilos.** Traen un lenguaje visual
+moderno que habría que desmontar entero.
+
+**Radix sí, y solo por comportamiento.** `react-menubar` no aporta un píxel;
+aporta el manejo de teclado WAI-ARIA de una barra de menús clásica (Alt,
+flechas, Escape, roving tabindex, typeahead), que es exactamente lo que
+hacía un menú de Windows 2000 y es fácil de implementar mal a mano.
+Accesibilidad moderna bajo piel de 2003.
+
+---
+
+## 5. Sistema visual
+
+### 5.1 Métricas
+
+| Elemento | Medida |
+|---|---|
+| Barra de título | 22px |
+| Barra de menú | 20px |
+| Toolbar | 28px |
+| Panel izquierdo | 176px fijo |
+| Panel derecho de info | 216px colapsable |
+| Barra de acción | 40px |
+| Barra de estado | 22px |
+| Gutter de rejilla | 6px |
+| Padding de panel | 6–8px |
+
+Rejilla de 4px. Texto base 11px, lecturas técnicas 10px, nada por debajo
+de 10px.
+
+### 5.2 Tipografía
+
+```css
+--cv-font-ui:   Tahoma, "Segoe UI", Verdana, sans-serif;
+--cv-font-tech: "Lucida Console", Consolas, "Courier New", monospace;
+```
+
+Tahoma está en todo Windows desde el 98, es *la* fuente de UI de esa época
+y a 11px es perfectamente legible hoy. Las lecturas numéricas van en
+monoespaciada alineadas a la derecha.
+
+Accesibilidad: ajuste de "Texto grande" en Settings que multiplica la
+`font-size` del `:root`. Todas las métricas están en `em` o `calc()` sobre
+tokens, así que el chasis entero escala sin romperse.
+
+### 5.3 Paleta
+
+```css
+/* chasis */
+--cv-face:      #D2D0C8;
+--cv-face-grad: linear-gradient(#EDEBE6, #C9C6BE);
+--cv-hilite:    #FFFFFF;
+--cv-light:     #E8E6E0;
+--cv-shadow:    #9A968E;
+--cv-dark:      #4E4B45;
+
+/* escenario */
+--cv-stage:     #0B0D0C;
+--cv-well:      #17191A;
+--cv-well-line: #2E3234;
+
+/* acento */
+--cv-blue-deep: #12376E;
+--cv-blue:      #2C5C9E;
+--cv-blue-lit:  #6C9BD6;
+--cv-select:    #0A246A;
+
+/* lecturas */
+--cv-phosphor:  #6FE08A;
+--cv-amber:     #E8C25A;
+--cv-red:       #C9524A;
+```
+
+### 5.4 El sistema de relieve
+
+Tres clases componibles en `styles/chrome.css`. Es un sistema, no
+decoración ad hoc.
+
+```css
+/* saliente: botones, paneles, celdas de riel */
+.cv-out {
+  border: 1px solid;
+  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
+  box-shadow: inset  1px  1px 0 var(--cv-light),
+              inset -1px -1px 0 var(--cv-shadow);
+}
+
+/* hundido: campos, pozos, barras de progreso, escenario */
+.cv-in {
+  border: 1px solid;
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow: inset  1px  1px 0 var(--cv-shadow),
+              inset -1px -1px 0 var(--cv-light);
+}
+
+/* pulsado: invierte y desplaza el contenido 1px */
+.cv-out:active { padding: 1px 0 0 1px; }
+```
+
+Reglas duras:
+
+- `border-radius: 0` en todo. Dos excepciones: chasis (3px) y el botón
+  circular de la barra de acción.
+- Sombras = desplazamientos duros de 1px, nunca blur. El único blur
+  permitido es 3px bajo menús y modales, porque flotan.
+- Degradados de 2 paradas recorriendo menos del 12% de luminancia. Un
+  degradado visible es un error.
+- `:focus-visible` = `outline: 1px dotted #000; outline-offset: -3px`. Es
+  literalmente el rectángulo de foco de Windows 2000 y cumple accesibilidad
+  moderna. Convergencia feliz: no hay que elegir.
+
+### 5.5 Layout
+
+```
+┌ CYBERVIEW — E:\ (SONY_CARD)                        ─  □  × ┐
+├ File   View   Camera   Tools   Help                        ┤
+├ [Open▾] [Rescan] │ 🔍 Search media…    │ ALL PHOTOS VIDEOS │ ▤▦ ┤
+│┌ 176 ────────┐┌──────── escenario negro ────────┐┌ 216 ────┐│
+││ CAMERA      ││ ┌────┐ ┌────┐ ┌────┐ ┌────┐    ││FILE INFO││
+││ ▣ ALL   360 ││ │    │ │    │ │    │ │  ▶ │    ││         ││
+││ ▣ PHOTOS 342││ └────┘ └────┘ └────┘ └────┘    ││DSC01234 ││
+││ ▣ VIDEOS  18││ DSC0001 DSC0002 DSC0003 MOV001 ││ .JPG    ││
+││─────────────││ 2.4 MB  2.1 MB  3.0 MB   00:32 ││…        ││
+││ STORAGE     ││                                 ││         ││
+││ 1.42/3.80 GB││ ┌────┐ ┌────┐ ┌────┐ ┌────┐    ││         ││
+││ ███████░░░░ ││ │    │ │▓▓▓▓│ │    │ │    │    ││         ││
+││─────────────││ └────┘ └────┘ └────┘ └────┘    ││         ││
+││ Sony DSC-H70││                                 ││         ││
+│└─────────────┘└─────────────────────────────────┘└─────────┘│
+├ ◀ ▶   3 ITEMS SELECTED · 8.4 MB     ╔═════════╗             ┤
+│                                     ║ IMPORT  ║             │
+├ ● SCAN COMPLETE       342 PHOTOS   18 VIDEOS      00:04.2   ┤
+└────────────────────────────────────────────────────────────┘
+```
+
+El escenario negro hundido en el chasis plateado es el gesto heredado de la
+referencia y lo que impide confundir esto con una web app.
+
+### 5.6 La celda de galería
+
+Miniatura hundida 1px en el escenario, marco negro de 1px, fondo `#17191A`
+mientras carga. Debajo: nombre de archivo (10px, plata, izquierda, ellipsis
+en el medio) y fecha + tamaño (10px mono, verde apagado, derecha).
+
+Seleccionada: relleno `--cv-select`, texto blanco, rectángulo punteado de
+foco. Video: ▶ en esquina inferior izquierda sobre banda semitransparente,
+duración en verde fósforo a la derecha.
+
+Tamaños de miniatura en tres pasos desde el toolbar: 128 / 192 / 256px.
+Columnas calculadas por `ResizeObserver`, no `auto-fill` (hace falta el
+número exacto para virtualizar).
+
+### 5.7 Modo oscuro
+
+No es "fondo #111". Es **el mismo chasis fundido en gunmetal**. Cambia solo
+el bloque de tokens; geometría, bevels, métricas y escenario son idénticos.
+
+```css
+--cv-face:   #3B3A36;
+--cv-hilite: #565550;   /* el highlight sigue existiendo, solo baja */
+--cv-light:  #474641;
+--cv-shadow: #26251F;
+--cv-dark:   #141310;
+```
+
+El escenario ya era negro, así que en oscuro el programa gana coherencia en
+vez de perderla.
+
+---
+
+## 6. Filesystem
+
+`walkdir` con `follow_links(false)` y `max_depth(12)`.
+
+Exclusiones, pensadas para tarjetas reales:
+
+```
+$RECYCLE.BIN, System Volume Information, .Trashes, .Spotlight-V100,
+.fseventsd, MISC, Thumbs.db, desktop.ini
+archivos que empiezan por "._"   ← AppleDouble: cualquier tarjeta que haya
+                                   pasado por un Mac está llena de estos,
+                                   y son JPEG falsos de 4 KB
+```
+
+No se excluye `PRIVATE/`: ahí viven los videos AVCHD.
+
+Por entrada se recoge `path`, `file_name`, `size`, `modified`, `kind` y un
+`id` estable = blake3 corto de la ruta absoluta. **El EXIF no se lee durante
+el escaneo**; triplicaría el tiempo. Se lee bajo demanda (§8).
+
+### Rutas en Windows
+
+- Nunca `path.to_str().unwrap()`. Todo viaja como `PathBuf`; hacia el
+  frontend se serializa con `to_string_lossy()` solo para mostrar, y el
+  identificador real es el `id`, no la cadena.
+- Prefijo `\\?\` para rutas de más de 260 caracteres.
+- Acentos, kanji y emoji funcionan porque `OsString` en Windows es UTF-16.
+
+### Errores por entrada, nunca abortar
+
+Si una carpeta da `EACCES`, se emite `scan:error`, se incrementa un contador
+y el walker continúa. La barra de estado dice "SCAN COMPLETE — 3 folders
+skipped", con el detalle en Tools → Diagnostics.
+
+### Detección de unidades
+
+`sysinfo` da lista de discos, punto de montaje, etiqueta, espacio y flag de
+extraíble. Sondeo cada 2s desde un task de fondo que emite `drives:changed`
+solo cuando el conjunto cambia. Por cada unidad extraíble se comprueba si
+existe `DCIM/` en la raíz y se marca `DCIM DETECTED`.
+
+`WM_DEVICECHANGE` sería la forma correcta de detectar inserción al instante,
+pero requiere enganchar el window procedure de Win32 y añade superficie de
+fallo. Se empieza con sondeo; si los 2s molestan, se cambia en Fase 11.
+
+### Drag & drop
+
+Tauri 2 emite `tauri://drag-drop` con las rutas. Carpeta → escanear;
+conjunto de archivos → biblioteca directa; `DCIM` → escanear desde ahí.
+Un solo punto de entrada que llama al mismo `open_source(path)` que el botón.
+
+---
+
+## 7. Detección de formatos
+
+Fuente única en `src-tauri/src/media/formats.rs`:
+
+```rust
+pub const PHOTO_EXT: &[&str] = &["jpg","jpeg","png","webp","heic","heif",
+                                 "tif","tiff","bmp","mpo"];
+pub const VIDEO_EXT: &[&str] = &["mp4","mov","avi","m4v","mkv","mts","m2ts",
+                                 "3gp","mpg","mpeg","wmv","mod"];
+pub const SIDECAR_EXT: &[&str] = &["thm"];   // no se listan, se consumen
+```
+
+El frontend la obtiene con `get_supported_formats()`. **No hay una segunda
+copia en TypeScript.** Añadir un formato es editar una línea de Rust.
+
+Detalles que vienen de cámaras reales:
+
+- **`.THM`**: Sony y Canon escriben un JPEG hermano de 160×120 junto a cada
+  video (`MOV001.AVI` + `MOV001.THM`). No se muestra como foto; se consume
+  como miniatura del video. Resuelve gran parte del problema sin ffmpeg.
+- **`.MPO`**: fotos 3D de Sony. Es un JPEG con una segunda imagen
+  concatenada; el primer frame decodifica bien. Se trata como foto.
+- **`.MOD`**: videos de JVC/Canon antiguas, en realidad MPEG-2.
+- La extensión se normaliza a minúsculas; las cámaras escriben `.JPG`.
+- Un archivo de 0 bytes o truncado se lista con miniatura de error, no
+  tumba el escaneo.
+
+No se hace sniffing de magic bytes durante el escaneo: con 5.000 archivos
+serían 5.000 aperturas extra por un beneficio marginal. Las cámaras no
+mienten con las extensiones. El sniffing ocurre implícitamente al generar
+la miniatura.
+
+---
+
+## 8. Miniaturas
+
+Cascada de cuatro niveles, de más barato a más caro:
+
+```
+1. ¿Existe en caché en disco?            → servir, ~1 ms
+2. ¿Es video y tiene .THM hermano?       → escalar ese JPEG de 160×120
+3. ¿Tiene JPEG embebido en EXIF (IFD1)?  → preview instantánea, ~3 ms
+4. Decodificar completo + redimensionar  → 40–150 ms
+```
+
+El nivel 3 es el que hace que la galería se sienta instantánea. Casi toda
+cámara de los 2000 embebe un JPEG de 160×120 en el IFD1 del EXIF,
+extraíble sin decodificar la imagen principal. Se sirve como preview
+borrosa inmediata y el nivel 4 la reemplaza en segundo plano.
+
+**Pool**: `tokio::spawn_blocking` limitado por un `Semaphore` con
+`available_parallelism() - 1` permisos. Cola **LIFO**, no FIFO: lo último
+que pidió el usuario es lo que está mirando. Cada petición lleva un token de
+generación; si el `<img>` se desmonta por scroll, la petición muere.
+
+**Redimensionado**: `image::imageops::resize` con Lanczos3 hacia el lado
+largo de 256px, JPEG calidad 82. Existe una optimización adicional
+(decodificación JPEG con escalado DCT, 4–8× más rápida en archivos de
+12 MP); no se compromete de entrada porque depende de qué API expone el
+decoder en la versión concreta del crate. Se mide en Fase 11 con una
+tarjeta real y se incorpora entonces si hace falta.
+
+**Rotación**: se aplica la orientación EXIF (1–8) al generar. Sin esto, la
+mitad de las fotos verticales salen tumbadas.
+
+**HEIC**: `libheif` es pesado y con implicaciones de licencia. Los HEIC se
+listan, cuentan e importan correctamente desde el día uno (copiar no
+requiere decodificar). La previsualización queda como mejora opcional vía
+WIC. Además HEIC viene de iPhones, no de Cyber-shots: es el formato menos
+relevante para este producto.
+
+### Miniaturas de video — decisión de producto
+
+| Vía | Cobertura | Coste |
+|---|---|---|
+| `.THM` hermano | mayoría de cámaras 2000s | cero |
+| Frame vía `<video>` + `<canvas>`, cacheado en Rust | MP4/H.264, algunos MOV | cero |
+| Placeholder de tira de película con contenedor y códec | el resto | cero |
+| ffmpeg empaquetado | todo | **+80 MB al instalador** |
+
+Se descarta ffmpeg. Multiplicaría por diez el instalador para mejorar la
+vista previa de un puñado de AVI, en una app cuyo mandato es ser ligera. El
+placeholder no es una derrota: una celda con tira de película, etiqueta
+`AVI · MJPEG` y duración es lo que PictureGear mostraba en 2004, y es honesta.
+
+### Caché
+
+```
+%LOCALAPPDATA%\com.cyberview.app\cache\thumbs\a3\a3f9c2...e1.jpg
+```
+
+Clave = `blake3(path ‖ mtime ‖ size ‖ target_size ‖ CACHE_VERSION)`,
+primeros 2 hex como directorio para no meter 5.000 archivos en una carpeta
+(NTFS se degrada).
+
+**Sin índice, sin SQLite.** El nombre de archivo *es* la clave: buscar en
+caché es un `File::open`. Detectar cambios es automático (si cambia mtime o
+tamaño, cambia la clave). `CACHE_VERSION` invalida todo si mejora el
+algoritmo de redimensionado.
+
+Purga: task de arranque con 5s de retardo que suma tamaños y borra por
+mtime ascendente hasta bajar de 512 MB. Tools → Cache muestra el tamaño y
+ofrece vaciado.
+
+---
+
+## 9. EXIF
+
+`kamadak-exif` sobre un `BufReader`, **leyendo solo la cabecera**.
+
+| Mostrar | Tag | Si falta |
+|---|---|---|
+| Camera / Model | `Make`, `Model` | fila oculta |
+| Date / Time | `DateTimeOriginal` → `DateTimeDigitized` → mtime | marcada con ° |
+| Resolution | `PixelXDimension` → cabecera de imagen | fila oculta |
+| ISO | `PhotographicSensitivity` | fila oculta |
+| Shutter | `ExposureTime` como 1/250 | fila oculta |
+| Aperture | `FNumber` como F3.5 | fila oculta |
+| Focal length | `FocalLength` en mm | fila oculta |
+| Orientation | `Orientation` | asumir 1 |
+
+**Una fila sin dato se oculta, no muestra "—".** Un panel medio vacío de
+guiones parece roto; un panel corto parece correcto. Sin EXIF en absoluto,
+el panel muestra lo que sabe el filesystem bajo el título FILE INFORMATION
+en vez de CAMERA INFORMATION. Nada se rompe: cambia el título.
+
+Detalles reales:
+
+- EXIF no tiene zona horaria. Fechas como local naive, formateadas con
+  `Intl.DateTimeFormat`. No se inventa un offset.
+- Fechas basura (`0000:00:00 00:00:00`, común en cámaras baratas) se
+  descartan y se cae al mtime.
+- EXIF corrupto devuelve `Err` y se trata como "sin EXIF". Nunca propaga.
+
+**Lectura perezosa y cacheada en memoria.** Una excepción: al terminar el
+escaneo se lee el EXIF de los primeros 20 archivos en segundo plano para
+deducir el modelo predominante y escribir "Sony DSC-H70" en el panel
+izquierdo. Veinte lecturas de cabecera es coste despreciable por un detalle
+que hace mucho por la identidad. Ese modelo alimenta también la búsqueda
+por cámara.
+
+---
+
+## 10. Importación
+
+### Fase 1 — `plan_import(items, destination, options) -> ImportPlan`
+
+Calcula la ruta destino de cada archivo según plantilla, comprueba
+existencia, clasifica en `New | Conflict | IdenticalDuplicate`, devuelve
+totales. No escribe nada.
+
+Plantilla por defecto `{year}/{month}/{type}` sobre `Pictures/CyberView/`,
+con tokens configurables (`{year} {month} {month_num} {day} {date} {camera}
+{type}`). La fecha viene del EXIF `DateTimeOriginal` con mtime de respaldo,
+para que una foto de 2012 aterrice en `2012/September/` y no en hoy.
+
+### Fase 2 — la UI resuelve conflictos
+
+Diálogo con nombre, tamaño y fecha de ambos lados, SKIP / REPLACE /
+KEEP BOTH, y "Apply to all remaining conflicts".
+
+### Fase 3 — `execute_import(plan_id, resolutions)`
+
+```
+1. copiar a  DSC01234.JPG.cvpart
+2. verificar tamaño
+3. aplicar mtime original (filetime)
+4. rename atómico a DSC01234.JPG
+```
+
+El temp + rename es fundamental: si el usuario saca la tarjeta a media
+copia, nunca queda un JPEG truncado con nombre definitivo. Los `.cvpart`
+huérfanos se limpian al arrancar.
+
+`std::fs::copy` por debajo de 64 MB (usa `CopyFileExW`, lo más rápido
+disponible); copia manual en bloques de 8 MB para videos grandes, para
+emitir progreso intra-archivo y atender cancelación.
+
+**Errores por archivo, nunca fatales.** Si tres archivos fallan por sectores
+malos, los otros 339 se copian y el resumen lo dice.
+
+### La invariante en el código
+
+No existe ninguna función de mover ni de borrar en `import/`. No hay una
+opción "move" desactivada en la UI. **La capacidad no está escrita.** Un bug
+no puede borrar las fotos de alguien si el código para borrarlas no existe.
+
+---
+
+## 11. Duplicados
+
+**Nivel 1 — Colisión de ruta.** Único disparador del diálogo.
+
+**Nivel 2 — Huella rápida.** Si colisiona, se comparan `size` y `mtime`. Si
+ambos coinciden, casi con seguridad es el mismo archivo ya importado: se
+marca `IDENTICAL` y se preselecciona SKIP, evitando preguntar lo obvio.
+
+**Nivel 3 — Hash de contenido.** Solo si el tamaño coincide pero el mtime no,
+o si el usuario pulsa "Verify". Fotos: blake3 completo (4 MB ≈ 4 ms).
+Videos > 256 MB: hash de `size ‖ primer MB ‖ último MB`, marcado en la UI
+como verificación rápida para no mentir sobre la garantía.
+
+**KEEP BOTH** genera `DSC01234 (2).JPG`, convención de Windows.
+
+**No se deduplica dentro de la tarjeta.** Hashear 5.000 archivos al escanear
+serían minutos de espera para resolver un problema que las tarjetas no
+tienen: la cámara no duplica archivos. Caso clásico de funcionalidad añadida
+porque es técnicamente posible.
+
+---
+
+## 12. Riesgos
+
+| # | Riesgo | Severidad | Mitigación |
+|---|---|---|---|
+| 1 | **Códecs de WebView2.** Reproduce MP4/H.264 y WebM. No AVI/MJPEG, MKV, MTS ni muchos MOV — precisamente lo que graban las cámaras de los 2000 | **Alta** | El reproductor detecta el fallo y muestra `THIS FORMAT CANNOT BE PLAYED INSIDE CYBERVIEW` + `[ OPEN IN DEFAULT PLAYER ]` vía `tauri-plugin-opener`. La **importación de esos archivos funciona perfectamente**; solo la reproducción interna depende del SO |
+| 2 | Miniaturas de video sin ffmpeg | Media | Cascada `.THM` → frame en webview → placeholder |
+| 3 | **Barra de título propia.** `decorations: false` es necesario para la identidad, pero puede degradar snap (Win+flechas) y bordes de resize | Media | Arrastre con `data-tauri-drag-region` + doble clic para maximizar. **Verificar en Fase 1, no en Fase 14.** Plan B: `decorations: true` con strip interno propio |
+| 4 | Decodificar HEIC | Baja | Se lista e importa siempre; preview opcional vía WIC |
+| 5 | Tarjeta retirada a media operación | Media | Copia atómica; error de IO invalida la biblioteca y muestra `THE MEMORY CARD WAS REMOVED` |
+| 6 | Rutas largas y Unicode en Windows | Media | `PathBuf` en todo, prefijo `\\?\`, cero `unwrap()` sobre `to_str()` |
+| 7 | **Cámaras MTP/PTP** (USB que no montan como unidad) | Fuera de alcance | El SPEC §33 acota a dispositivos montados como unidad. MTP requiere WPD COM, un subproyecto entero. **Documentar explícitamente en el README** |
+| 8 | Congelación de UI con 5.000 archivos | **Alta** | Escaneo en stream, virtualización, protocolo URI, pool acotado |
+| 9 | Crecimiento de la caché | Baja | Presupuesto 512 MB, purga LRU en arranque |
+| 10 | CSP y protocolos propios | Baja | Declarados desde el primer commit |
+| 11 | Fotos rotadas | Baja | Orientación EXIF en miniatura y visor |
+| 12 | Archivos `._*` de macOS | Baja | Excluidos en el escáner |
+
+---
+
+## 13. Decisiones para mantener CyberView ligero
+
+1. **`image` con `default-features = false`.** Los features por defecto
+   arrastran AVIF, OpenEXR, DDS, farbfeld: varios MB por formatos que
+   ninguna cámara produce.
+2. **Sin ffmpeg.** Decisión de producto. 80 MB por miniaturas de AVI es mal
+   intercambio.
+3. **Sin base de datos.** La caché usa el nombre de archivo como clave. Los
+   ajustes son un JSON. La biblioteca vive en memoria y muere al cerrar,
+   porque es una sesión, no un catálogo. CyberView no es un DAM.
+4. **Sin Tailwind ni librería de componentes.** Unos pocos miles de líneas
+   de CSS escritas a propósito, en vez de un framework del que se usa el 8%.
+5. **EXIF perezoso.** Leerlo al escanear triplicaría el tiempo para datos
+   que el usuario mira en tres archivos de cada trescientos.
+6. **Sin router, sin gestor de estado pesado, sin librería de fechas.**
+7. **La UI no almacena bytes de imagen.** El store guarda metadatos; los
+   píxeles los gestiona el navegador con su propio ciclo de vida.
+8. **Sin telemetría, sin actualizador, sin red.** `tauri.conf.json` no
+   declara ninguna capacidad HTTP. La ausencia de red es verificable por
+   cualquiera que abra el archivo, garantía más fuerte que una promesa.
+
+**Objetivos**: instalador < 12 MB. Memoria residente con 3.000 archivos
+cargados < 250 MB.
+
+---
+
+## 14. Decisiones acordadas
+
+- **Idioma de UI**: inglés, centralizado en `src/strings.ts`. El inglés
+  técnico es parte de la textura de época. Español se añade después sin
+  tocar componentes. Documentación y README en español.
+- **Barra de título propia**: `decorations: false`, verificado en Fase 1
+  con snap y resize reales. Plan B disponible (riesgo #3).
+- **Videos AVI/MOV antiguos**: se listan, cuentan, seleccionan e importan
+  siempre. La reproducción interna depende de los códecs del sistema, con
+  salida limpia a reproductor externo.
+
+## 15. Abierto
+
+- **Zoom en el visor** (SPEC §12). Razonable y pequeño, pero roza la regla
+  de simplicidad del SPEC §47. Decidir antes de la Fase 5.
+
+---
+
+## 16. Fases
+
+Cada fase deja el programa funcionando.
+
+| Fase | Contenido |
+|---|---|
+| 1 | Scaffold, sistema visual base, chrome, HomeView, detección de unidades |
+| 2 | Filesystem, Open Folder, escaneo recursivo |
+| 3 | Detección de fotos y videos |
+| 4 | Galería |
+| 5 | Visor de fotos |
+| 6 | Reproductor de video |
+| 7 | Metadata |
+| 8 | Importación |
+| 9 | Duplicados |
+| 10 | Caché de miniaturas |
+| 11 | Performance (medición real con tarjeta) |
+| 12 | Pulido visual |
+| 13 | Accesibilidad |
+| 14 | Build de Windows |
