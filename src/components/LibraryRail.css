@@ -16,7 +16,7 @@
   /* El borde derecho de la teja toca el borde del cuerpo. Es la medida
    * de la referencia y sale sola de los dos tokens, sin número suelto. */
   left: calc(var(--cv-wing-out) - var(--cv-tile));
-  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row) + 3 * var(--cv-u));
+  top: calc(var(--body-top) + 3 * var(--cv-u));
   display: flex;
   flex-direction: column;
   /* El paso lo pone el riel; el hueco es lo que sobra de la teja. Así la
@@ -51,18 +51,21 @@
 
 /* ── Riel ────────────────────────────────────────────────────────── */
 
-/* En la muestra el riel vivía dentro de `.plate`, que le daba el origen
- * y el `--plate-foot`. Aquí cuelga de la carcasa, así que las dos cosas
- * se expresan contra la propia carcasa: arranca bajo la banda superior y
- * termina en el labio inferior. Cuando exista la barra de transporte,
- * `bottom` pasará a descontarla. */
+/* En la muestra el riel vivía dentro de `.plate`, que le daba el origen y
+ * el pie. Aquí cuelga de la carcasa y usa los mismos `--body-top` y
+ * `--body-foot` que el escenario y el panel, declarados en `.shell`.
+ *
+ * Antes tenía los suyos propios y los dos estaban mal: arrancaba contando
+ * unas bandas que en modo mínimo no existen —40px por debajo del
+ * escenario— y terminaba en el labio, o sea corriendo por detrás de la
+ * franja de estado y del transporte. */
 .rail {
   position: absolute;
   z-index: 1;
   left: calc(var(--cv-wing-out) + var(--cv-x-rail));
   width: var(--cv-w-rail);
-  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
-  bottom: var(--cv-lip);
+  top: var(--body-top);
+  bottom: calc(var(--cv-lip) + var(--body-foot));
   padding-top: 0;
   background: var(--cv-rail-grad);
   /* Excepción 2 de 3 al border-radius: redondeado solo por la derecha,

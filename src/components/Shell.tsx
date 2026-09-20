@@ -59,7 +59,6 @@ export default function Shell({ children }: { children: ReactNode }) {
       )}
 
       <ShellBody
-        withBands={mode === "full"}
         rail={rail}
         stageHeader={root !== null ? <StageHeader path={root} /> : undefined}
         stage={children}

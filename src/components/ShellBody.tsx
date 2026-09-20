@@ -28,7 +28,6 @@ export default function ShellBody({
   side,
   status,
   transport,
-  withBands,
 }: {
   rail?: ReactNode;
   /** La ruta, flotando sobre el campo negro. Parte del escenario, no de
@@ -38,10 +37,7 @@ export default function ShellBody({
   side?: ReactNode;
   status?: ReactNode;
   transport?: ReactNode;
-  /** A tamaño completo hay que bajar por debajo de título y menú. */
-  withBands: boolean;
 }) {
-  const top = withBands ? "has-bands" : "";
   /* Sin panel, el escenario llega al borde. Reservarle sitio a algo que
    * no está deja una franja de chasis vacía a la derecha, que es la mitad
    * de lo que hacía que esto pareciera roto. */
@@ -51,7 +47,7 @@ export default function ShellBody({
     <>
       {rail}
 
-      <div className={`body-stage cv-in ${top} ${wide}`}>
+      <div className={`body-stage cv-in ${wide}`}>
         {stageHeader}
         <div className="body-stage-content">{stage}</div>
       </div>
@@ -59,7 +55,7 @@ export default function ShellBody({
       {/* El rótulo del panel va SOBRE la carcasa, encima del panel, no
           como cabecera dentro de él: en la referencia "CARD INFO" está
           impreso en el chasis. */}
-      {side !== undefined && <aside className={`body-side ${top}`}>{side}</aside>}
+      {side !== undefined && <aside className="body-side">{side}</aside>}
 
       {status !== undefined && <div className="body-status">{status}</div>}
       {transport !== undefined && <div className="body-transport">{transport}</div>}

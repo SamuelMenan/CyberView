@@ -11,12 +11,27 @@
  */
 
 /* Lo que ocupan la franja de estado y el transporte juntos, más sus
- * canales. El escenario y el panel se apoyan en esto para saber dónde
- * terminar, así que existe una vez y no cuatro. */
-.shell :is(.body-stage, .body-side) {
+ * canales, y dónde empieza el cuerpo.
+ *
+ * Van en `.shell` y no en las cajas que los usan porque el riel también
+ * los necesita: estaba declarado solo sobre el escenario y el panel, así
+ * que el riel se quedaba sin él y corría por detrás de la franja de
+ * estado hasta el labio. */
+.shell {
   --body-foot: calc(
     var(--cv-h-transport) + var(--cv-h-readout) + 5 * var(--cv-u)
   );
+
+  /* Modo mínimo: sin bandas de título ni de menú encima. */
+  --body-top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
+}
+
+/* Modo completo: hay que bajar por debajo de las dos bandas. Se marca en
+ * la carcasa y no en cada caja para que riel, escenario y panel no puedan
+ * discrepar — que es justo lo que pasaba: el riel arrancaba 42du más
+ * abajo que el escenario. */
+.shell:has(.shell-menubar) {
+  --body-top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
 }
 
 /* `--cv-x-stage` está medido desde el borde del CUERPO, no desde el de la
@@ -30,8 +45,7 @@
   left: calc(var(--cv-wing-out) + var(--cv-x-stage));
   /* El panel derecho más su canal. */
   right: calc(var(--cv-w-panel-right) + 14 * var(--cv-u));
-  /* Modo mínimo: sin bandas encima, el cuerpo arranca bajo el orbe. */
-  top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
+  top: var(--body-top);
   bottom: calc(var(--cv-lip) + var(--body-foot));
   overflow: hidden;
   background: var(--cv-stage);
@@ -56,7 +70,7 @@
   z-index: 1;
   right: calc(8 * var(--cv-u));
   width: var(--cv-w-panel-right);
-  top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
+  top: var(--body-top);
   bottom: calc(var(--cv-lip) + var(--body-foot));
   overflow: hidden auto;
   background: var(--cv-panel);
@@ -99,11 +113,6 @@
 /* Sin panel derecho el escenario llega hasta el borde. */
 .body-stage.is-wide {
   right: calc(8 * var(--cv-u));
-}
-
-/* Modo completo: por debajo de la franja de título y la barra de menús. */
-:is(.body-stage, .body-side).has-bands {
-  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
 }
 
 /* La franja de estado: un campo negro que abarca escenario y panel, como
