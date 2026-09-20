@@ -231,6 +231,8 @@ Lo que funcionó, en orden de utilidad:
 - **Teclado** en el menú del orbe y en el modal. Son pieles estáticas a
   propósito; Radix (`react-dropdown-menu`, `react-dialog`) entra en la
   sesión 5 y aporta comportamiento, no píxeles.
-- **Ejecutar `npm run tauri dev`.** Todo se ha verificado en Chrome. Es el
-  mismo motor que WebView2, pero la ventana sin decoración y transparente
-  sobre el escritorio real no se ha visto nunca.
+- ~~**Ejecutar `npm run tauri dev`.**~~ Hecho en la sesión 5. Compila
+  limpio (6,9 s, cero errores) y la ventana sin decoración y transparente
+  abre bien sobre el escritorio real. El riesgo que Chrome no podía
+  descartar queda descartado: `decorations: false` + `transparent: true`
+  se comportan como se esperaba en WebView2.
