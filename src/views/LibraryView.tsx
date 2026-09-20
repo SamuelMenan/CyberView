@@ -52,8 +52,16 @@ function cellMeta(item: MediaItem): string {
 }
 
 export default function LibraryView() {
-  const items = useLibrary((s) => s.items);
+  const all = useLibrary((s) => s.items);
+  const filter = useUi((s) => s.filter);
   const setView = useUi((s) => s.setView);
+
+  /* El filtro del riel. Se aplica aquí y no en el store porque la lista
+   * escaneada no cambia: lo que cambia es qué parte se enseña. */
+  const items = useMemo(
+    () => (filter === "all" ? all : all.filter((item) => item.kind === filter)),
+    [all, filter],
+  );
   const selectedId = useSelection((s) => s.selectedId);
   const select = useSelection((s) => s.select);
 

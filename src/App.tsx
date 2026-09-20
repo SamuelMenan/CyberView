@@ -1,11 +1,16 @@
+import { useCallback } from "react";
+
 import "./App.css";
 
+import LibraryRail, { type RailTab } from "./components/LibraryRail";
 import ShellChrome from "./components/ShellChrome";
 import ShellFrame from "./components/ShellFrame";
 import HomeView from "./views/HomeView";
 import ImportView from "./views/ImportView";
 import LibraryView from "./views/LibraryView";
+import { useLibrary } from "./store/library";
 import { useUi } from "./store/ui";
+import { STRINGS } from "./strings";
 
 /* La carcasa y la elección de vista. Nada más.
  *
@@ -14,14 +19,39 @@ import { useUi } from "./store/ui";
  * importación, se convierte en el sitio donde acaba todo lo que no tiene
  * casa. La vista sale de `store/ui.ts`, no de un router.
  */
+
+type RailId = "all" | "image" | "video" | "import";
+
+const TABS: RailTab<RailId>[] = [
+  { id: "all", label: STRINGS.rail.all },
+  { id: "image", label: STRINGS.rail.photos },
+  { id: "video", label: STRINGS.rail.videos },
+  { id: "import", label: STRINGS.rail.import },
+];
+
 export default function App() {
   const view = useUi((s) => s.view);
+  const filter = useUi((s) => s.filter);
+  const setView = useUi((s) => s.setView);
+  const setFilter = useUi((s) => s.setFilter);
+  const hasMedia = useLibrary((s) => s.items.length > 0);
+
+  const active: RailId = view === "import" ? "import" : filter;
+
+  const select = useCallback(
+    (id: RailId) => (id === "import" ? setView("import") : setFilter(id)),
+    [setFilter, setView],
+  );
 
   return (
     <ShellFrame className="app-shell">
       <ShellChrome />
 
-      <div className="app-stage">
+      {/* Sin nada escaneado el riel no lleva a ninguna parte, así que no
+          se enseña: una fila de pestañas muertas es peor que ninguna. */}
+      {hasMedia && <LibraryRail tabs={TABS} active={active} onSelect={select} />}
+
+      <div className={hasMedia ? "app-stage has-rail" : "app-stage"}>
         {view === "import" ? (
           <ImportView />
         ) : view === "library" ? (

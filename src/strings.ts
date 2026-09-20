@@ -47,6 +47,16 @@ export const STRINGS = {
     back: "BACK",
   },
 
+  /* Las pestañas del riel. Solo las que hacen algo: una pestaña inerte
+   * es la misma mentira que un botón inerte, y ya se aplicó ese criterio
+   * al orbe. SETTINGS entra cuando exista. */
+  rail: {
+    all: "ALL MEDIA",
+    photos: "PHOTOS",
+    videos: "VIDEOS",
+    import: "IMPORT",
+  },
+
   /* La ficha del archivo. Dos títulos: con datos de cámara es
    * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
    * no se rompe nada por no haber EXIF, solo cambia el título. */

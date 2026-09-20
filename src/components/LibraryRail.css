@@ -1,0 +1,108 @@
+/* CyberView — el riel y las tejas del saliente.
+ *
+ * Mudado desde StyleSample.css, que se borra. Mezcla los dos sistemas de
+ * profundidad a propósito y con la frontera visible: las tejas son
+ * CARCASA (redondeadas, brillo blando) porque viven sobre el saliente;
+ * el riel es chrome de carcasa con las pestañas de interior encima.
+ *
+ * Solo depende de tokens, que main.tsx carga en la raíz.
+ */
+
+/* ── Columna de iconos, sobre el saliente ────────────────────────── */
+
+.tiles {
+  position: absolute;
+  /* El borde derecho de la teja toca el borde del cuerpo. Es la medida
+   * de la referencia y sale sola de los dos tokens, sin número suelto. */
+  left: calc(var(--cv-wing-out) - var(--cv-tile));
+  top: calc(44 * var(--cv-u));
+  display: flex;
+  flex-direction: column;
+  /* El paso lo pone el riel; el hueco es lo que sobra de la teja. Así la
+   * teja i y la pestaña i no pueden desalinearse. */
+  gap: calc(var(--cv-tab-pitch) - var(--cv-tile));
+}
+
+.tile {
+  width: var(--cv-tile);
+  height: var(--cv-tile);
+  border-radius: calc(3 * var(--cv-u));
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-tile-grad);
+}
+
+/* No hay teja "activa". En la referencia las cinco se distinguen por su
+ * icono, no por un estado, y marcar una mientras no hay glifos las
+ * convierte en una fila de casillas de verificación. */
+
+/* ── Placa interior ──────────────────────────────────────────────── */
+
+.plate {
+  position: absolute;
+  inset: var(--cv-h-shell-top) 0 var(--cv-lip) var(--cv-wing-out);
+
+  /* Lo que ocupan lecturas + transporte + sus dos canales. Las tres
+   * columnas del cuerpo se apoyan en él para saber dónde terminar. */
+  --plate-foot: calc(
+    var(--cv-h-transport) + var(--cv-h-readout) + 5 * var(--cv-u)
+  );
+}
+
+/* ── Riel ────────────────────────────────────────────────────────── */
+
+/* En la muestra el riel vivía dentro de `.plate`, que le daba el origen
+ * y el `--plate-foot`. Aquí cuelga de la carcasa, así que las dos cosas
+ * se expresan contra la propia carcasa: arranca bajo la banda superior y
+ * termina en el labio inferior. Cuando exista la barra de transporte,
+ * `bottom` pasará a descontarla. */
+.rail {
+  position: absolute;
+  left: calc(var(--cv-wing-out) + var(--cv-x-rail));
+  width: var(--cv-w-rail);
+  top: var(--cv-h-shell-top);
+  bottom: var(--cv-lip);
+  padding-top: 0;
+  background: var(--cv-rail-grad);
+  /* Excepción 2 de 3 al border-radius: redondeado solo por la derecha,
+   * contra el escenario. */
+  border-radius: 0 var(--cv-radius-tab) var(--cv-radius-tab) 0;
+}
+
+.rail-tab {
+  display: flex;
+  align-items: center;
+  height: var(--cv-tab-pitch);
+  padding-left: calc(8 * var(--cv-u));
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink);
+  /* Una pestaña parte en dos líneas rompe el paso del riel y desalinea la
+   * columna de iconos entera. Si algún día una etiqueta no cabe, que se
+   * recorte: el paso es inviolable. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sin relleno: el riel ya es casi blanco y el fondo --cv-hilite que
+ * llevaba antes era literalmente invisible encima. En la referencia la
+ * activa se distingue por el peso del trazo, nada más. */
+.rail-tab.is-active {
+  font-weight: 700;
+}
+
+/* Las pestañas eran `div` en la muestra, que no se podían pulsar ni
+ * enfocar. Ahora son botones, así que hay que reponer lo que el reset
+ * les quita y quitarles lo que el navegador les pone. */
+.rail-tab {
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.rail-tab:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(-3 * var(--cv-u));
+}

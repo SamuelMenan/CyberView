@@ -27,3 +27,12 @@
   bottom: var(--cv-grid-3);
   overflow: hidden;
 }
+
+/* Con riel, el escenario empieza donde el riel acaba. El canal entre los
+ * dos es el mismo `--cv-x-rail` que separa el riel del borde, para que la
+ * columna respire igual por los dos lados. */
+.app-stage.has-rail {
+  left: calc(
+    var(--cv-wing-out) + var(--cv-x-rail) + var(--cv-w-rail) + var(--cv-x-rail)
+  );
+}

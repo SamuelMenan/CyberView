@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Instaladores y archivos comprimidos de las referencias. Las capturas sí
+# entran —son la referencia visual y pesan kilobytes— pero un .rar de
+# 54 MB y cuatro .exe no pintan nada en el historial del proyecto.
+referencias/**/*.exe
+referencias/*.rar
+referencias/*.zip
