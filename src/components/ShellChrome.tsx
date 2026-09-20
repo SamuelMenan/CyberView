@@ -1,5 +1,6 @@
 import "./ShellChrome.css";
 
+import ShellMenu, { type ShellMenuActions } from "./ShellMenu";
 import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "../services/window";
 import { STRINGS } from "../strings";
 
@@ -17,19 +18,35 @@ import { STRINGS } from "../strings";
  *
  * Maximizar no tiene botón: se resuelve con doble clic en la banda, como
  * en la referencia. Un tercer botón rompería la simetría del hombro.
+ *
+ * La barra de menús vive aquí, a la derecha del orbe. En WMP9 va sobre
+ * una barra de título del sistema; aquí no hay ninguna, así que comparte
+ * banda con el orbe y los botones de ventana.
  * ═══════════════════════════════════════════════════════════════════════ */
 
-export default function ShellChrome() {
+export default function ShellChrome({
+  menu,
+  hasMedia,
+}: {
+  menu: ShellMenuActions;
+  hasMedia: boolean;
+}) {
   return (
     <div
       className="shell-top"
       data-tauri-drag-region
       onDoubleClick={() => void toggleMaximizeWindow()}
     >
-      {/* El orbe es el menú (SPEC §21). Todavía no despliega nada, así
+      {/* El orbe sigue siendo la identidad de la esquina, en WMP8 y en
+          WMP9. Todavía no despliega nada —eso lo hace ya la barra— así
           que va como `span` y no como `button`: algo que parece pulsable
           y no hace nada es peor que algo que no lo parece. */}
       <span className="orb" aria-hidden="true" />
+
+      {/* La zona de arrastre no debe tragarse los clics del menú. */}
+      <div className="shell-menu" data-tauri-drag-region={undefined}>
+        <ShellMenu actions={menu} hasMedia={hasMedia} />
+      </div>
 
       <span className="win">
         <button

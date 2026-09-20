@@ -259,8 +259,12 @@
 
   /* ─── Métricas (§5.1) ───────────────────────────────────────────── */
   --cv-h-titlebar: calc(22 * var(--cv-u));
-  /* --cv-h-menubar se ha borrado: no hay barra de menú. El único punto
-   * de entrada es el orbe (SPEC §21, CLAUDE.md). */
+  /* Restaurado. Estuvo borrado con la nota "no hay barra de menú, el
+   * único punto de entrada es el orbe"; esa decisión se revirtió al fijar
+   * WMP9 como referencia de la disposición a tamaño completo. La barra
+   * existe y vive DENTRO de la carcasa — no cuelga de un marco de
+   * sistema, porque sigue sin haberlo. El orbe se queda. */
+  --cv-h-menu: calc(20 * var(--cv-u));
   --cv-h-toolbar: calc(28 * var(--cv-u));
   --cv-h-actionbar: calc(40 * var(--cv-u));
   --cv-h-statusbar: calc(22 * var(--cv-u));

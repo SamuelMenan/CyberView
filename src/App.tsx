@@ -8,6 +8,7 @@ import ShellFrame from "./components/ShellFrame";
 import HomeView from "./views/HomeView";
 import ImportView from "./views/ImportView";
 import LibraryView from "./views/LibraryView";
+import { useShellMenu } from "./hooks/useShellMenu";
 import { useLibrary } from "./store/library";
 import { useUi } from "./store/ui";
 import { STRINGS } from "./strings";
@@ -43,9 +44,11 @@ export default function App() {
     [setFilter, setView],
   );
 
+  const menu = useShellMenu();
+
   return (
     <ShellFrame className="app-shell">
-      <ShellChrome />
+      <ShellChrome menu={menu} hasMedia={hasMedia} />
 
       {/* Sin nada escaneado el riel no lleva a ninguna parte, así que no
           se enseña: una fila de pestañas muertas es peor que ninguna. */}

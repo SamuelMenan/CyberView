@@ -82,3 +82,13 @@
   cursor: default;
   padding: 0;
 }
+
+/* El menú, a la derecha del orbe y alineado con él. La banda entera es
+ * zona de arrastre, así que esta caja tiene que estar por encima o los
+ * clics del menú se los comería el arrastre de la ventana. */
+.shell-menu {
+  position: absolute;
+  left: calc(var(--cv-orb) + 14 * var(--cv-u));
+  top: calc(9 * var(--cv-u));
+  z-index: 3;
+}

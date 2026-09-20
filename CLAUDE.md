@@ -5,7 +5,15 @@ Desktop app to view and import photos/videos from digital cameras
 Tauri 2 + React + TypeScript + Vite. Windows 10/11 is the target.
 
 Visual language: Windows Media Player 7/8 skins — see `referencias/`.
-WMP8 (`windows-media-player.webp`) is canonical. Engineering: 2026.
+WMP8 (`windows-media-player.webp`) is canonical for the **skin**: the
+palette, the airbrushed casing, the silhouette. Engineering: 2026.
+
+For the **full-size layout**, the reference is WMP9 in its docked mode
+(`Windows-Media-Player-9.png`): wing and rail on the left, black stage in
+the centre, panel on the right, status strip and transport bar at the
+foot. It should end up practically identical in arrangement and in which
+controls exist — read as Windows 11 would render it, not as Windows XP
+did. Its Luna title bar is not part of the reference; the chassis floats.
 
 NOT a Windows 2000 dialog box. The reference is a cornflower-blue
 airbrushed shell around a pure black stage, not a silver chassis. If the
@@ -36,12 +44,21 @@ Rules that follow from that:
 What stays wrong: parody, pixel art, gamer aesthetics, and a modern SaaS
 UI with a retro filter on top.
 
-**The window is a floating chassis.** No title bar, no menu bar, no system
-frame. The silhouette is non-rectangular and flies over the desktop
+**The window is a floating chassis.** No title bar, no system frame. The
+silhouette is non-rectangular and flies over the desktop
 (`decorations: false`, `transparent: true` — both are load-bearing). Every
-control is integrated into the casing. The menu is the orb at the top
-left, as in the WMP reference; there is no strip of menu titles, and
-adding one is a bug.
+control is integrated into the casing.
+
+**There is a menu bar**, as in the WMP9 reference, and it lives *inside*
+the casing — it is not a system menu bar hanging off a system frame,
+because there is no system frame. Earlier this file forbade it outright
+and routed everything through the orb; that was decided against, and the
+reasoning is worth keeping: the orb alone had nowhere to put the dozen
+commands a full-size layout needs, and hiding them all behind one circle
+is a worse answer than the one the reference already gives.
+
+The orb stays. It is the identity of the top-left corner in both WMP8 and
+WMP9, and it holds what a menu bar is bad at.
 
 Reference docs, read on demand — do not load unless relevant to the task:
 - `PLAN.md` — architecture decisions and rationale
@@ -116,8 +133,10 @@ If a task seems to require writing to the source, stop and ask.
 - Spacing grid is 4px. Panel padding 6–8px. Nothing below 10px font size.
 - `:focus-visible` is `outline: 1px dotted; outline-offset: -3px`.
 - No Tailwind, shadcn, MUI, or any component library that ships styles.
-  Radix is allowed for behavior only (dropdown menu, dialog) with zero
-  imported CSS. Not menubar: there is no menu bar.
+  Radix is allowed for behavior only (dropdown menu, dialog, menubar)
+  with zero imported CSS. `react-menubar` is allowed now that the menu
+  bar exists — keyboard traversal across a menu bar is exactly the kind
+  of behaviour worth not hand-rolling.
 
 If something resembles a landing page, a dashboard, a SaaS card or a
 2026 sidebar, it is wrong. Dense and utilitarian beats airy.

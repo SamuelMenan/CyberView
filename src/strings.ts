@@ -18,6 +18,31 @@ export const STRINGS = {
     name: "CYBERVIEW",
   },
 
+  /* La barra de menús, como en la referencia WMP9. Vive DENTRO de la
+   * carcasa: no hay marco de sistema del que colgar una de verdad.
+   *
+   * Los nombres siguen a la referencia donde tienen sentido y al dominio
+   * donde no: un visor de fotos no tiene "Play". Solo entran las entradas
+   * que hacen algo — una opción gris que no se puede pulsar enseña el
+   * mismo tipo de mentira que un botón inerte. */
+  menu: {
+    file: "File",
+    open: "Open Folder…",
+    importMedia: "Import…",
+    exit: "Exit",
+
+    view: "View",
+    viewAll: "All Media",
+    viewPhotos: "Photos",
+    viewVideos: "Videos",
+
+    tools: "Tools",
+    rescan: "Rescan Folder",
+
+    help: "Help",
+    about: "About CyberView",
+  },
+
   /* Los controles de la ventana. Con `decorations: false` no hay marco
    * de sistema, así que estos nombres son lo único que un lector de
    * pantalla va a encontrar. */

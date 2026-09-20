@@ -1,0 +1,42 @@
+/* Qué hace cada entrada de la barra de menús.
+ *
+ * Vive aquí y no en `App.tsx` por la regla de las 80 líneas de
+ * CLAUDE.md, que no es un capricho de formato: en cuanto App empieza a
+ * saber de escaneos, de filtros y de salir del programa, se convierte en
+ * el sitio donde acaba todo lo que no tiene casa. Esto es lo que la
+ * regla estaba protegiendo.
+ *
+ * `ShellMenu` es presentación pura y recibe estas funciones sin saber
+ * qué significan.
+ */
+
+import { useMemo } from "react";
+
+import type { ShellMenuActions } from "../components/ShellMenu";
+import { useScan } from "./useScan";
+import { closeWindow } from "../services/window";
+import { useUi } from "../store/ui";
+
+export function useShellMenu(): ShellMenuActions {
+  const setView = useUi((s) => s.setView);
+  const setFilter = useUi((s) => s.setFilter);
+
+  /* Escanear es lo único de aquí que toca el disco. Los errores van a la
+   * consola: el menú no tiene dónde enseñarlos, y `HomeView` ya los
+   * enseña cuando el escaneo se pide desde allí. */
+  const { pickAndScan } = useScan((error) => console.error(error.message));
+
+  return useMemo(
+    () => ({
+      onOpenFolder: () => void pickAndScan(),
+      /* "Volver a escanear" es, por ahora, elegir carpeta otra vez. La
+       * ruta anterior está en el store, pero re-escanearla sin preguntar
+       * necesita su propio camino y todavía no existe. */
+      onRescan: () => void pickAndScan(),
+      onImport: () => setView("import"),
+      onExit: () => void closeWindow(),
+      onFilter: setFilter,
+    }),
+    [pickAndScan, setFilter, setView],
+  );
+}
