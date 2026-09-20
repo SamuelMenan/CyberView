@@ -1,26 +1,36 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import "./ImportView.css";
 
 import { chooseFolder } from "../services/dialog";
 import { defaultDestination, planImport } from "../services/import";
+import { useImportRun } from "../hooks/useImportRun";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import type { CvErrorPayload } from "../types/ipc";
 import type { ImportEntry, ImportPlan, ImportStatus } from "../types/import";
+import type { Resolution } from "../types/importRun";
 
-/* Lo que va a pasar, antes de que pueda pasar.
+/* Lo que va a pasar, y la decisión sobre cada conflicto.
  *
- * `PLAN.md` §10 parte la importación en dos fases y esta vista es la
- * primera: enseña el destino calculado de cada archivo y qué haría con
- * él. **Todavía no existe el código que copia**, y el botón lo dice en
- * vez de fingir lo contrario.
+ * `PLAN.md` §10 llama "diálogo" a la resolución de conflictos, pero
+ * describe una tabla: nombre, tamaño y fecha de los dos lados, tres
+ * opciones por fila y "aplicar a todos". Con 40 conflictos eso no cabe
+ * en un modal sin empeorarlo — un modal con scroll interno es una
+ * pantalla peor, y encima tapa el plan que se está juzgando.
  *
- * Ese orden es deliberado. Poder mirar el plan mientras la capacidad de
- * escribir aún no existe es la única ocasión de revisar la aritmética de
- * rutas sin arriesgar un archivo.
+ * Así que se resuelve EN la fila. La vista ya lista cada archivo con su
+ * destino y su estado; añadir ahí el control es lo que hace que el
+ * usuario decida sobre lo que tiene delante. Radix entrará cuando haga
+ * falta un modal de verdad (el orbe, Settings), no para esto.
  */
+
+const RESOLUTIONS: { value: Resolution; label: string }[] = [
+  { value: "skip", label: STRINGS.import.skip },
+  { value: "replace", label: STRINGS.import.replace },
+  { value: "keepBoth", label: STRINGS.import.keepBoth },
+];
 
 function statusLabel(status: ImportStatus): string {
   switch (status) {
@@ -38,13 +48,50 @@ function relativeTo(root: string, destination: string): string {
   return destination.startsWith(root) ? destination.slice(root.length + 1) : destination;
 }
 
-function Row({ entry, root }: { entry: ImportEntry; root: string }) {
+function Row({
+  entry,
+  root,
+  resolution,
+  onResolve,
+  disabled,
+}: {
+  entry: ImportEntry;
+  root: string;
+  resolution: Resolution | undefined;
+  onResolve: (id: string, value: Resolution) => void;
+  disabled: boolean;
+}) {
+  const needsChoice = entry.status === "conflict";
+
   return (
     <div className={`plan-row is-${entry.status}`}>
       <span className="plan-name">{entry.fileName}</span>
       <span className="plan-dest">{relativeTo(root, entry.destination)}</span>
       <span className="plan-size">{formatSize(entry.size)}</span>
-      <span className="plan-status">{statusLabel(entry.status)}</span>
+
+      {needsChoice ? (
+        <span className="plan-choice">
+          {RESOLUTIONS.map((option) => (
+            <label key={option.value} className="plan-opt">
+              <input
+                type="radio"
+                className="cv-radio"
+                name={`res-${entry.id}`}
+                value={option.value}
+                /* Sin elegir, la fila queda en SKIP: es lo que hará Rust
+                 * si no se manda resolución, así que la pantalla no debe
+                 * enseñar otra cosa. */
+                checked={(resolution ?? "skip") === option.value}
+                disabled={disabled}
+                onChange={() => onResolve(entry.id, option.value)}
+              />
+              {option.label}
+            </label>
+          ))}
+        </span>
+      ) : (
+        <span className="plan-status">{statusLabel(entry.status)}</span>
+      )}
     </div>
   );
 }
@@ -56,9 +103,11 @@ export default function ImportView() {
   const [destination, setDestination] = useState<string | null>(null);
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [error, setError] = useState<CvErrorPayload | null>(null);
+  const [resolutions, setResolutions] = useState<Record<string, Resolution>>({});
 
-  /* El destino sugerido se pide una vez al entrar. Es solo una
-   * propuesta: `Pictures/CyberView` según `PLAN.md` §10. */
+  const handleError = useCallback((next: CvErrorPayload) => setError(next), []);
+  const run = useImportRun(handleError);
+
   useEffect(() => {
     let current = true;
     defaultDestination()
@@ -74,13 +123,16 @@ export default function ImportView() {
     };
   }, []);
 
-  /* Cada vez que cambia el destino se recalcula. Es barato —no escribe
-   * nada— y evita que el plan en pantalla describa otra carpeta. */
+  /* Cada cambio de destino recalcula. Es barato —no escribe nada— y
+   * evita que el plan en pantalla describa otra carpeta. Las
+   * resoluciones se olvidan a propósito: son de ESE plan, y mantenerlas
+   * aplicaría a un conflicto decisiones tomadas sobre otro. */
   useEffect(() => {
     if (destination === null || items.length === 0) return;
 
     let current = true;
     setError(null);
+    setResolutions({});
 
     planImport(
       items.map((item) => item.path),
@@ -101,6 +153,22 @@ export default function ImportView() {
     };
   }, [destination, items]);
 
+  const conflicts = useMemo(
+    () => plan?.entries.filter((entry) => entry.status === "conflict") ?? [],
+    [plan],
+  );
+
+  const resolve = useCallback((id: string, value: Resolution) => {
+    setResolutions((prev) => ({ ...prev, [id]: value }));
+  }, []);
+
+  const applyToAll = useCallback(
+    (value: Resolution) => {
+      setResolutions(Object.fromEntries(conflicts.map((entry) => [entry.id, value])));
+    },
+    [conflicts],
+  );
+
   const changeDestination = useCallback(() => {
     void chooseFolder()
       .then((folder) => {
@@ -109,12 +177,18 @@ export default function ImportView() {
       .catch((rejection: CvErrorPayload) => setError(rejection));
   }, []);
 
+  const busy = run.status === "running";
   const totals = plan?.totals;
 
   return (
     <div className="import">
       <div className="import-bar">
-        <button type="button" className="import-btn cv-out" onClick={() => setView("library")}>
+        <button
+          type="button"
+          className="import-btn cv-out"
+          onClick={() => setView("library")}
+          disabled={busy}
+        >
           {STRINGS.import.back}
         </button>
         <h4 className="import-title">{STRINGS.import.title}</h4>
@@ -123,7 +197,12 @@ export default function ImportView() {
       <div className="import-dest">
         <span className="import-key">{STRINGS.import.destination}</span>
         <span className="import-path">{destination ?? "—"}</span>
-        <button type="button" className="import-btn cv-out" onClick={changeDestination}>
+        <button
+          type="button"
+          className="import-btn cv-out"
+          onClick={changeDestination}
+          disabled={busy}
+        >
           {STRINGS.import.change}
         </button>
       </div>
@@ -153,22 +232,82 @@ export default function ImportView() {
         </div>
       )}
 
+      {conflicts.length > 0 && (
+        <div className="import-applyall">
+          <span className="import-key">{STRINGS.import.applyAll}</span>
+          {RESOLUTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className="import-btn cv-out"
+              onClick={() => applyToAll(option.value)}
+              disabled={busy}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {plan !== null && plan.entries.length > 0 ? (
         <div className="import-list">
           {plan.entries.map((entry) => (
-            <Row key={entry.id} entry={entry} root={plan.destinationRoot} />
+            <Row
+              key={entry.id}
+              entry={entry}
+              root={plan.destinationRoot}
+              resolution={resolutions[entry.id]}
+              onResolve={resolve}
+              disabled={busy}
+            />
           ))}
         </div>
       ) : (
         <p className="import-empty">{STRINGS.import.empty}</p>
       )}
 
-      {/* Deshabilitado y con el texto diciendo por qué. Un botón que
-          promete copiar cuando el comando no existe sería una mentira
-          especialmente fea en esta operación. */}
-      <button type="button" className="import-btn cv-out" disabled>
-        {STRINGS.import.pending}
-      </button>
+      <div className="import-foot">
+        {busy ? (
+          <>
+            <button type="button" className="import-btn cv-out" onClick={run.cancel}>
+              {STRINGS.import.cancel}
+            </button>
+            <span className="import-status is-running">
+              {STRINGS.import.copying} {run.done}/{run.total}
+            </span>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="import-btn cv-out"
+            onClick={() => plan !== null && run.start(plan.id, resolutions)}
+            disabled={plan === null || plan.entries.length === 0}
+          >
+            {STRINGS.import.start}
+          </button>
+        )}
+
+        {/* Se dice antes de copiar, no después: un conflicto sin tocar se
+            salta, y eso tiene que saberse mientras aún se puede cambiar. */}
+        {!busy && conflicts.length > 0 && run.summary === null && (
+          <span className="import-note">{STRINGS.import.unresolved}</span>
+        )}
+
+        {run.summary !== null && (
+          <span className="import-status">
+            {run.summary.cancelled ? STRINGS.import.stopped : STRINGS.import.done} ·{" "}
+            {STRINGS.import.copied} {run.summary.copied} · {STRINGS.import.skipped}{" "}
+            {run.summary.skipped}
+            {run.summary.failed > 0 && ` · ${STRINGS.import.failed} ${run.summary.failed}`}
+          </span>
+        )}
+      </div>
+
+      {run.failures.length > 0 && (
+        <p className="import-error">
+          {STRINGS.import.failed}: {run.failures.join(", ")}
+        </p>
+      )}
     </div>
   );
 }

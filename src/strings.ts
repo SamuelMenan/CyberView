@@ -67,7 +67,21 @@ export const STRINGS = {
     /* No dice "IMPORT NOW" porque todavía no se puede: el comando que
      * escribe no existe. Mentir en un botón de esta operación sería
      * especialmente feo. */
-    pending: "COPYING NOT AVAILABLE YET",
+    start: "COPY",
+    cancel: "CANCEL",
+    copying: "COPYING",
+    done: "IMPORT COMPLETE",
+    stopped: "IMPORT CANCELLED",
+    /* Las tres resoluciones de `PLAN.md` §10. Se resuelven EN la fila,
+     * no en un modal: con 40 conflictos esto es una tabla de trabajo, y
+     * un modal taparía justo lo que hay que juzgar. */
+    skip: "SKIP",
+    replace: "REPLACE",
+    keepBoth: "KEEP BOTH",
+    applyAll: "APPLY TO ALL CONFLICTS",
+    copied: "COPIED",
+    failed: "FAILED",
+    unresolved: "UNRESOLVED CONFLICTS ARE SKIPPED",
     newFiles: "NEW",
     conflicts: "CONFLICTS",
     duplicates: "ALREADY IMPORTED",
