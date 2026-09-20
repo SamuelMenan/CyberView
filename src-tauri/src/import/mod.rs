@@ -8,3 +8,4 @@
 //! el disco. Copiar es cosa de `copier`, que llega después.
 
 pub mod layout;
+pub mod planner;
