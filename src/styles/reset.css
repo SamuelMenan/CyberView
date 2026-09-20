@@ -90,11 +90,20 @@ canvas {
   max-width: 100%;
 }
 
-/* Iconografía y miniaturas: píxel duro, sin interpolar al escalar. */
-img,
-svg {
-  image-rendering: crisp-edges;
-}
+/* NO se toca `image-rendering` de forma global.
+ *
+ * Aquí había `img, svg { image-rendering: crisp-edges }` con la intención
+ * de "píxel duro" para la iconografía. Es correcto para un icono o para
+ * pixel art, y **destroza una fotografía**: en Chromium, `crisp-edges`
+ * apaga la interpolación suave y escala por vecino más cercano, así que
+ * a cualquier ratio no entero duplica y tira filas enteras. Una foto de
+ * cámara sale con dientes de sierra y detalle perdido, y el síntoma se
+ * confunde con "la miniatura se genera mal".
+ *
+ * El valor por defecto (`auto`) es el que quiere una foto. Lo que de
+ * verdad necesite píxel duro lo pide por su cuenta con una clase; hoy no
+ * hay nada así, porque la iconografía del chasis es SVG y se dibuja
+ * vectorial. */
 
 table {
   border-collapse: collapse;

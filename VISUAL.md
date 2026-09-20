@@ -202,6 +202,7 @@ construyó, se miró y se quitó.
 | **Líneas de barrido y retícula de fondo** | El barrido caía sobre miniaturas —un CRT encima de una foto no tiene sentido— y la retícula era relleno de plantilla. |
 | **`--cv-hilite` como fondo de campo** | En claro es blanco y cuela; en oscuro es el canto del bisel, así que los campos salían **más claros** que el chasis. Existe `--cv-field`. |
 | **`position: relative` en `.stage`** | Pisaba el `absolute` del bloque de carcasa: el escenario colapsaba a la altura de su texto. Un elemento `absolute` ya establece bloque contenedor. |
+| **`image-rendering: crisp-edges` global sobre `img`** | Se puso pensando en la iconografía —"píxel duro, sin interpolar"— y es correcto para un icono o para pixel art. Sobre una **fotografía** apaga la interpolación de Chromium y escala por vecino más cercano: a cualquier ratio no entero duplica y tira filas, así que las miniaturas salían con dientes de sierra. El síntoma engaña, porque parece que la miniatura se genera mal. La iconografía del chasis es SVG y se dibuja vectorial, así que la regla no servía ni para lo que se puso. |
 
 ---
 
