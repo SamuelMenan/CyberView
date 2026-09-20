@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import InfoPanel from "./InfoPanel";
+import CardInfo from "./CardInfo";
 import LibraryRail from "./LibraryRail";
 import OrbMenu from "./OrbMenu";
 import ShellBody from "./ShellBody";
@@ -14,6 +14,7 @@ import { useShellMenu } from "../hooks/useShellMenu";
 import { useShellRail } from "../hooks/useShellRail";
 import { useWindowMode } from "../hooks/useWindowMode";
 import { useLibrary } from "../store/library";
+import { STRINGS } from "../strings";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * Shell — el aparato entero, menos lo que se enseña dentro.
@@ -62,7 +63,8 @@ export default function Shell({ children }: { children: ReactNode }) {
         rail={rail}
         stageHeader={root !== null ? <StageHeader path={root} /> : undefined}
         stage={children}
-        side={hasMedia ? <InfoPanel /> : undefined}
+        side={hasMedia ? <CardInfo /> : undefined}
+        sideLabel={STRINGS.meta.card}
         status={
           <StatusStrip
             status={foot.status}

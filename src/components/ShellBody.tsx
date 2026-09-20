@@ -26,6 +26,7 @@ export default function ShellBody({
   stageHeader,
   stage,
   side,
+  sideLabel,
   status,
   transport,
 }: {
@@ -35,6 +36,8 @@ export default function ShellBody({
   stageHeader?: ReactNode;
   stage: ReactNode;
   side?: ReactNode;
+  /** El rótulo impreso en el chasis sobre el panel. */
+  sideLabel?: string;
   status?: ReactNode;
   transport?: ReactNode;
 }) {
@@ -55,10 +58,15 @@ export default function ShellBody({
         <div className="body-stage-content">{stage}</div>
       </div>
 
-      {/* El rótulo del panel va SOBRE la carcasa, encima del panel, no
-          como cabecera dentro de él: en la referencia "CARD INFO" está
-          impreso en el chasis. */}
-      {side !== undefined && <aside className="body-side">{side}</aside>}
+      {/* El rótulo va SOBRE la carcasa, encima del panel, no como
+          cabecera dentro de él: en la referencia "CARD INFO" está impreso
+          en el aparato, como la serigrafía de una cámara. */}
+      {side !== undefined && (
+        <>
+          <div className="body-side-label">{sideLabel}</div>
+          <aside className="body-side">{side}</aside>
+        </>
+      )}
 
       {status !== undefined && <div className={`body-status ${flush}`}>{status}</div>}
       {transport !== undefined && <div className={`body-transport ${flush}`}>{transport}</div>}

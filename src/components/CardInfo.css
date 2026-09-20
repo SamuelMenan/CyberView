@@ -1,0 +1,59 @@
+/* CyberView — el panel derecho.
+ *
+ * Mudado desde StyleSample.css. El panel entero es `--cv-panel`, el azul
+ * profundo del que WMP8 saca su modo oscuro; la miniatura va en un pozo
+ * hundido y la fila de selección a sangre.
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid-2);
+  padding-top: var(--cv-grid-2);
+  height: 100%;
+}
+
+/* El pozo de la miniatura. Alto fijo: el panel no puede cambiar de
+ * geometría según la foto que se elija. */
+.side-art {
+  flex: 0 0 auto;
+  height: calc(87 * var(--cv-u));
+  margin: 0 calc(6 * var(--cv-u));
+  background: var(--cv-well);
+  overflow: hidden;
+}
+
+/* `contain` y no `cover`: aquí la foto se está mirando, no reconociendo.
+ * Recortarla para llenar el pozo escondería justo lo que se quiere ver,
+ * que es lo contrario de lo que toca en la cuadrícula. */
+.side-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* A sangre: el azul toca los dos bordes del panel. */
+.side-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-grid);
+  height: calc(17 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  font-size: var(--cv-fs-tech);
+  background: var(--cv-select);
+  color: var(--cv-ink-on-select);
+}
+
+.side-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-t {
+  flex: 0 0 auto;
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+}

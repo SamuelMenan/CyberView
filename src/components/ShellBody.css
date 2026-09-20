@@ -24,6 +24,13 @@
 
   /* Modo mínimo: sin bandas de título ni de menú encima. */
   --body-top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
+
+  /* El panel derecho arranca MÁS ABAJO que el escenario, y no es un
+   * descuadre: en la referencia deja sitio al rótulo `CARD INFO`, que va
+   * impreso en el chasis por encima de él. Medido sobre
+   * `referenciafinal copy.jpg`: botones de ventana a 8–24du, rótulo a
+   * 36–44du, panel desde 52du. */
+  --body-side-top: calc(var(--body-top) + 20 * var(--cv-u));
 }
 
 /* Modo completo: hay que bajar por debajo de las dos bandas. Se marca en
@@ -65,12 +72,30 @@
   min-height: 0;
 }
 
+/* El rótulo impreso en el chasis. La negrita no es decoración: es lo que
+ * mete este texto en el umbral de "texto grande" de AA (≥18.66px en
+ * negrita), donde basta 3:1. Con peso normal haría falta 4.5:1 y ningún
+ * azul aciano llega ahí. */
+.body-side-label {
+  position: absolute;
+  z-index: 1;
+  right: calc(8 * var(--cv-u));
+  width: var(--cv-w-panel-right);
+  top: calc(var(--body-top) + 2 * var(--cv-u));
+  text-align: center;
+  font-size: var(--cv-fs-ui);
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-on-select);
+  text-shadow: 0 var(--cv-hairline) 0 var(--cv-shell-edge);
+}
+
 .body-side {
   position: absolute;
   z-index: 1;
   right: calc(8 * var(--cv-u));
   width: var(--cv-w-panel-right);
-  top: var(--body-top);
+  top: var(--body-side-top);
   bottom: calc(var(--cv-lip) + var(--body-foot));
   overflow: hidden auto;
   background: var(--cv-panel);

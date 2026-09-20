@@ -87,6 +87,8 @@ export const STRINGS = {
    * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
    * no se rompe nada por no haber EXIF, solo cambia el título. */
   meta: {
+    /* Serigrafiado en el chasis sobre el panel, como en la referencia. */
+    card: "CARD INFO",
     camera: "CAMERA INFORMATION",
     file: "FILE INFORMATION",
     empty: "NO FILE SELECTED",
