@@ -35,8 +35,9 @@ use serde::Serialize;
 /// - `tif` — la forma que escriben de verdad las cámaras y escáneres
 ///   viejos; el SPEC solo nombra la larga.
 /// - `mpo` — par estéreo de los modelos con 3D Sweep Panorama (2010 en
-///   adelante). Son dos JPEG concatenados: si no estuviera aquí, una
-///   tarjeta con panorámicas 3D perdería fotos sin avisar.
+///   adelante). Son dos JPEG concatenados y el primero decodifica bien,
+///   así que es una foto de pleno derecho (`PLAN.md` §6). Si no estuviera
+///   aquí, una tarjeta con panorámicas 3D perdería fotos sin avisar.
 /// - `arw` — raw de Sony. Ninguna compacta de los 2000 lo escribe, pero
 ///   sí la R1 y las que comparten lector de tarjetas con una alfa. Se
 ///   lista; decodificarlo es otra cosa (ver `DECODABLE_EXTENSIONS`).
@@ -59,17 +60,26 @@ const IMAGE_EXTENSIONS: &[&str] =
 ///   que el walker no puede limitarse a `DCIM/`.
 /// - `avi` — MJPEG; poco Sony y mucho de todo lo demás. El SPEC ya lo
 ///   pedía y el §33 dice que no se asuma almacenamiento solo Sony.
+/// - `mod` — JVC y Canon antiguas; es MPEG-2 con otro nombre
+///   (`PLAN.md` §6). Ojo: `.mod` es vídeo, `.modd` es un sidecar de Sony.
+///   Se parecen en el nombre y no tienen nada que ver.
 const VIDEO_EXTENSIONS: &[&str] =
-    &["mp4", "mov", "avi", "m4v", "mkv", "mpg", "mpeg", "mts", "m2ts"];
+    &["mp4", "mov", "avi", "m4v", "mkv", "mpg", "mpeg", "mts", "m2ts", "mod"];
 
 /// Acompañantes que **no** son medios y no deben aparecer en la
 /// biblioteca. No hace falta listarlos para excluirlos —cualquier cosa
 /// fuera de las dos listas ya cae en `Unsupported`— pero están aquí con
 /// nombre para que una prueba lo fije: son justo los que parecen medios.
 ///
-/// `thm` es la miniatura que la cámara deja al lado del vídeo, y `modd` /
-/// `moff` son los sidecar de metadatos que Sony escribe junto a sus MP4.
-/// Colarlos duplicaría cada vídeo en la cuadrícula.
+/// `thm` es el JPEG de 160×120 que Sony y Canon dejan junto a cada vídeo
+/// (`MOV001.AVI` + `MOV001.THM`), y `modd` / `moff` son los sidecar de
+/// metadatos que Sony escribe junto a sus MP4. Colarlos duplicaría cada
+/// vídeo en la cuadrícula.
+///
+/// Que no sea biblioteca no quiere decir que no sirva: `PLAN.md` §6 usa
+/// el `.THM` como miniatura del vídeo, que resuelve buena parte del
+/// problema sin ffmpeg. Eso lo hará `thumbnail.rs` buscándolo por nombre
+/// hermano — no se muestra como foto, se consume.
 #[cfg(test)]
 const SIDECAR_EXTENSIONS: &[&str] = &["thm", "modd", "moff"];
 
@@ -81,13 +91,15 @@ const SIDECAR_EXTENSIONS: &[&str] = &["thm", "modd", "moff"];
 /// lo soporta, pero ninguna cámara escribe BMP y el SPEC no lo lista.
 /// Poder decodificarlo no es razón para meterlo en la biblioteca.
 ///
-/// Fuera se quedan tres que sí son biblioteca: `heic` (falta el feature),
-/// `arw` (haría falta un decodificador de raw) y `mpo`. El MPO empieza
-/// por un JPEG válido y es probable que un decodificador de JPEG lea el
-/// primer fotograma, pero *probable* no basta para prometerlo: se queda
-/// fuera hasta que se pruebe con un archivo real, y mientras tanto sale
-/// con miniatura de reserva en vez de con una miniatura a medias.
-const DECODABLE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "tiff", "tif", "bmp"];
+/// `mpo` sí está: es un JPEG con una segunda imagen concatenada y el
+/// primer fotograma decodifica bien, que es lo que `PLAN.md` §6 ya había
+/// decidido ("se trata como foto").
+///
+/// Fuera se quedan dos que sí son biblioteca: `heic` (falta el feature) y
+/// `arw` (haría falta un decodificador de raw). Salen con miniatura de
+/// reserva, nunca con un hueco vacío.
+const DECODABLE_EXTENSIONS: &[&str] =
+    &["jpg", "jpeg", "png", "webp", "tiff", "tif", "bmp", "mpo"];
 
 /// Los tres estados del SPEC §8, literalmente.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -180,16 +192,24 @@ mod tests {
         }
     }
 
-    /// Las tres que no decodifica el crate `image` pero sí son
-    /// biblioteca. Están juntas porque comparten destino: miniatura de
-    /// reserva, nunca un hueco vacío.
+    /// Las dos que no decodifica el crate `image` pero sí son
+    /// biblioteca. Comparten destino: miniatura de reserva, nunca un
+    /// hueco vacío.
     #[test]
     fn listed_but_not_decodable() {
-        for ext in ["heic", "arw", "mpo"] {
+        for ext in ["heic", "arw"] {
             let p = PathBuf::from(format!("X.{ext}"));
             assert_eq!(kind_for_path(&p), MediaKind::Image, "{ext}");
             assert!(!can_decode(&p), "{ext}");
         }
+    }
+
+    /// `.mod` es vídeo de JVC/Canon; `.modd` es un sidecar de Sony. Se
+    /// parecen en el nombre y acaban en sitios opuestos.
+    #[test]
+    fn mod_is_video_but_modd_is_a_sidecar() {
+        assert_eq!(kind_for_path(&PathBuf::from("MOV001.MOD")), MediaKind::Video);
+        assert_eq!(kind_for_path(&PathBuf::from("MAH00001.MODD")), MediaKind::Unsupported);
     }
 
     /// Sin esto no se reconocería un solo archivo de cámara real.
@@ -263,6 +283,15 @@ mod tests {
         let p = PathBuf::from("IMG_0001.HEIC");
         assert_eq!(kind_for_path(&p), MediaKind::Image);
         assert!(!can_decode(&p), "el crate image no trae HEIC");
+    }
+
+    /// PLAN.md §6: el primer fotograma de un MPO decodifica bien, así que
+    /// se trata como foto de pleno derecho.
+    #[test]
+    fn mpo_decodes_as_a_plain_photo() {
+        let p = PathBuf::from("DSC01235.MPO");
+        assert_eq!(kind_for_path(&p), MediaKind::Image);
+        assert!(can_decode(&p));
     }
 
     /// Y el simétrico: decodificable no significa que sea biblioteca.
