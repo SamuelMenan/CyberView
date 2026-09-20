@@ -143,6 +143,9 @@ export const STRINGS = {
    * referencia dicen SCAN COMPLETE / 342 PHOTOS • 18 VIDEOS a la
    * izquierda y los totales a la derecha. */
   foot: {
+    /* El botón redondo del pie. Todavía no reproduce nada — no hay
+     * visor — así que va deshabilitado con su nombre puesto. */
+    play: "PLAY",
     idle: "NO SOURCE",
     photos: "PHOTOS",
     videos: "VIDEOS",

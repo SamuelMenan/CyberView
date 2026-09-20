@@ -21,15 +21,43 @@ import "./TransportBar.css";
 export default function TransportBar({
   progress,
   readout,
+  onPlay,
+  playLabel,
 }: {
   /** 0–1, o `null` si no hay nada en curso. */
   progress: number | null;
   readout?: string;
+  /** Sin manejador, el botón existe pero está deshabilitado. */
+  onPlay?: () => void;
+  playLabel: string;
 }) {
   const pct = progress === null ? 0 : Math.round(Math.min(1, Math.max(0, progress)) * 100);
 
   return (
     <>
+      {/* El botón redondo. Quinta excepción al `border-radius: 0` que
+          CLAUDE.md reconoce: la forma ES el significado del control.
+          
+          Sobresale por debajo de la barra —`margin-bottom` negativo—
+          porque en la referencia se apoya en el tramo GRUESO del marco,
+          que ShellFrame dibuja asomando bajo el tramo fino. No es un
+          desalineado: es la pieza encajando en el hueco que el chasis le
+          deja.
+          
+          Va deshabilitado mientras no haya reproductor: un botón de play
+          que no reproduce nada sería la misma mentira que un menú que no
+          abre. */}
+      <button
+        type="button"
+        className="transport-btn"
+        title={playLabel}
+        aria-label={playLabel}
+        disabled={onPlay === undefined}
+        onClick={onPlay}
+      >
+        <i className="transport-glyph" />
+      </button>
+
       <div className="transport-bar cv-in">
         <div className="transport-fill" style={{ width: `${pct}%` }} />
       </div>

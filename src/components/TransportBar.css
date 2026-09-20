@@ -4,6 +4,52 @@
  * cuadrado, bisel duro de 1px vía chrome.css.
  */
 
+/* El botón redondo, apoyado en el tramo grueso del marco. Es CARCASA:
+ * redondo, con brillo blando y sin bisel duro. Se hunde con luz, porque
+ * invertir un bisel de 1px en una pieza redonda mezclaría los dos
+ * sistemas de profundidad. */
+.transport-btn {
+  flex: 0 0 auto;
+  width: calc(28 * var(--cv-u));
+  height: calc(28 * var(--cv-u));
+  margin-bottom: calc(-9 * var(--cv-u));
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shadow);
+  background: var(--cv-gloss), var(--cv-knob-grad);
+  cursor: default;
+}
+
+.transport-btn:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.transport-btn:disabled .transport-glyph {
+  border-left-color: var(--cv-ink-dim);
+}
+
+.transport-btn:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(2 * var(--cv-u));
+}
+
+/* El triángulo se DIBUJA con bordes, no se escribe: el glifo ▶ sale de
+ * una fuente distinta en cada equipo y con una caja que no se puede
+ * centrar. Tres bordes y una caja de 0×0 dan siempre el mismo triángulo.
+ *
+ * El margen izquierdo compensa el centro óptico: un triángulo centrado
+ * geométricamente se ve desplazado a la izquierda dentro de un círculo. */
+.transport-glyph {
+  width: 0;
+  height: 0;
+  margin-left: calc(2 * var(--cv-u));
+  border-top: calc(4 * var(--cv-u)) solid transparent;
+  border-bottom: calc(4 * var(--cv-u)) solid transparent;
+  border-left: calc(7 * var(--cv-u)) solid var(--cv-ink);
+}
+
 .transport-bar {
   flex: 1 1 auto;
   height: calc(8 * var(--cv-u));

@@ -74,7 +74,13 @@ export default function Shell({ children }: { children: ReactNode }) {
             lit={foot.running}
           />
         }
-        transport={<TransportBar progress={foot.progress} readout={foot.readout} />}
+        transport={
+          <TransportBar
+            progress={foot.progress}
+            readout={foot.readout}
+            playLabel={STRINGS.foot.play}
+          />
+        }
       />
     </ShellFrame>
   );
