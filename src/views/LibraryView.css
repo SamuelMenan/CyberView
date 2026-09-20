@@ -1,0 +1,58 @@
+/* CyberView — la cuadrícula.
+ *
+ * La disposición de las celdas (`.cells`) la trae GalleryCell.css, que
+ * la incluye a propósito: el contrato de tamaño solo se sostiene si la
+ * rejilla y la celda van juntas. Aquí solo va el contenedor que
+ * desplaza.
+ */
+
+.library {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--cv-stage);
+}
+
+.library.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.library-empty {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd-dim);
+}
+
+.library.is-empty {
+  flex-direction: column;
+  gap: var(--cv-grid-3);
+}
+
+/* La barra de vuelta. Provisional: cuando exista la banda superior de la
+ * carcasa, navegar es cosa del riel y esta barra desaparece. */
+.library-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--cv-grid-2);
+  background: var(--cv-stage);
+}
+
+.library-back {
+  --btn-pad-y: var(--cv-grid);
+  --btn-pad-x: var(--cv-grid-3);
+
+  padding: var(--btn-pad-y) var(--btn-pad-x);
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+.library-back:active {
+  padding: calc(var(--btn-pad-y) + 1px) var(--btn-pad-x) var(--btn-pad-y)
+    calc(var(--btn-pad-x) + 1px);
+}

@@ -4,6 +4,7 @@ import "./HomeView.css";
 
 import { useScan } from "../hooks/useScan";
 import { useLibrary } from "../store/library";
+import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import type { CvErrorPayload } from "../types/ipc";
 
@@ -25,6 +26,7 @@ export default function HomeView() {
 
   const handleError = useCallback((next: CvErrorPayload) => setError(next), []);
   const { pickAndScan, cancel } = useScan(handleError);
+  const setView = useUi((s) => s.setView);
 
   const scanning = status === "scanning";
 
@@ -76,13 +78,21 @@ export default function HomeView() {
 
       {error !== null && <p className="home-hint">{error.message}</p>}
 
-      <button
-        type="button"
-        className="home-btn cv-out"
-        onClick={scanning ? () => void cancel() : choose}
-      >
-        {scanning ? STRINGS.scan.cancel : STRINGS.home.choose}
-      </button>
+      <div className="home-actions">
+        <button
+          type="button"
+          className="home-btn cv-out"
+          onClick={scanning ? () => void cancel() : choose}
+        >
+          {scanning ? STRINGS.scan.cancel : STRINGS.home.choose}
+        </button>
+
+        {!scanning && items.length > 0 && (
+          <button type="button" className="home-btn cv-out" onClick={() => setView("library")}>
+            {STRINGS.library.view}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

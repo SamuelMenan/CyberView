@@ -2,6 +2,7 @@ import "./App.css";
 
 import ShellFrame from "./components/ShellFrame";
 import HomeView from "./views/HomeView";
+import LibraryView from "./views/LibraryView";
 import { useUi } from "./store/ui";
 
 /* La carcasa y la elección de vista. Nada más.
@@ -23,9 +24,7 @@ export default function App() {
       <div className="app-drag" data-tauri-drag-region />
 
       <div className="app-stage">
-        {/* `library` todavía no tiene vista; cae en Home a propósito en
-            vez de en una pantalla en blanco. */}
-        {view === "home" || view === "library" ? <HomeView /> : null}
+        {view === "library" ? <LibraryView /> : <HomeView />}
       </div>
     </ShellFrame>
   );

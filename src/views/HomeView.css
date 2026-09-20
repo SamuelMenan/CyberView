@@ -111,3 +111,8 @@
   font-size: var(--cv-fs-tech);
   color: var(--cv-osd-dim);
 }
+
+.home-actions {
+  display: flex;
+  gap: var(--cv-grid-2);
+}

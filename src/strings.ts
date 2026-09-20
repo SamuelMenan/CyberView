@@ -34,6 +34,11 @@ export const STRINGS = {
     empty: "NO MEDIA FOUND",
   },
 
+  library: {
+    view: "VIEW MEDIA",
+    back: "BACK",
+  },
+
   /* Rótulos de lectura. Van en un pozo, en monoespaciada, alineados a la
    * derecha — son valores técnicos, no prosa. */
   readout: {

@@ -1,3 +1,4 @@
+pub mod cache;
 pub mod commands;
 pub mod error;
 pub mod filesystem;
@@ -9,6 +10,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .register_asynchronous_uri_scheme_protocol(
+            media::protocol::SCHEME,
+            |ctx, request, responder| media::protocol::handle(ctx.app_handle(), request, responder),
+        )
         .manage(state::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::formats::get_supported_formats,
