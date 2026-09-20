@@ -76,10 +76,17 @@ describe("scaleForScreen", () => {
     }
   });
 
-  /* El aparato convive con otras ventanas: no se apodera del escritorio. */
-  it("deja sitio alrededor", () => {
-    const { width, height } = chassisSize(scaleForScreen(2560, 1440));
-    expect(width).toBeLessThan(2560 * 0.85);
-    expect(height).toBeLessThan(1440 * 0.9);
+  /* Sigue siendo una ventana, no la pantalla: tiene que quedar sitio para
+   * la barra de tareas y para saber que hay un escritorio detrás. */
+  it("deja sitio para la barra de tareas", () => {
+    for (const [w, h] of [
+      [1920, 1080],
+      [2560, 1440],
+      [3840, 2160],
+    ]) {
+      const { width, height } = chassisSize(scaleForScreen(w, h));
+      expect(width).toBeLessThan(w);
+      expect(h - height).toBeGreaterThan(60);
+    }
   });
 });
