@@ -45,26 +45,57 @@ The intended visual language is specifically:
 - Windows 2000/XP-era multimedia applications
 - software shipped on CDs with digital cameras around 2000–2005
 
-### Do NOT interpret "retro" as:
+### The register is RETRO-FUTURIST, not period reproduction
 
+An earlier version of this section banned neon, CRT, glitch, cyberpunk,
+vaporwave and synthwave outright. That was too restrictive and it was
+distorting the product: it pushed every decision toward a literal 2004
+reproduction and left no room for the "cyber" half of Cyber-shot.
+
+The chassis is the 2004 artifact — Sony camera software, WMP-era casing,
+1px bevels, dense technical readouts. **The register laid over it is openly
+cybernetic** — but it comes from the screen of the camera itself, not from
+a futuristic palette. White data, amber for what is active, green for
+confirmation, red for error. That set is specific, and specificity is what
+keeps it from looking generated.
+
+Explicitly allowed, and wanted:
+
+- a camera's own on-screen display as the signal language
+- long luminous gradients on the shell and chrome
+- a retro-futurist reading of the 2000s, not a museum piece
+
+A correction to an earlier draft of this list: it asked for neon as a
+first-class colour, glow on every live readout, and scan lines and grids.
+That produced generic science fiction — cyan with a halo is the default
+look of every UI template, and it made the product read as generated
+rather than designed. The register is specific or it is nothing: it comes
+from the screen of a camera, not from a futuristic palette. Glow is for
+lamps; scan lines over a photograph make no sense.
+
+### Still wrong
+
+- parody or pastiche of old software
 - pixel art
-- vaporwave
-- synthwave
-- cyberpunk
-- CRT effects
-- glitch
-- VHS
-- neon
 - gamer aesthetics
-- a modern UI with a retro filter
-
-The target is **authentic early-2000s desktop multimedia software**.
+- a modern SaaS UI with a retro filter dropped on top
+- decoration that carries no information
 
 The product should feel like:
 
-> "The official software that could have shipped with a digital camera in 2004, but somehow kept working and evolving until 2026."
+> "The official software that could have shipped with a digital camera in
+> 2004 — if that camera had been built for a future that never arrived."
 
-Visual technology can be nostalgic; engineering must be modern.
+Visual technology is nostalgic and futurist at once; engineering must be
+modern.
+
+### The window is a floating chassis
+
+CyberView is **not** a classic window. It has no title bar and no menu bar.
+The silhouette is non-rectangular and it flies over the desktop, clipped
+against whatever is behind it. Every control is integrated into the casing:
+the rail, the transport bar, the icon column, and the orb at the top left —
+which is the menu, exactly as it is in the WMP reference.
 
 ---
 
@@ -83,14 +114,26 @@ The UI should be:
 
 Use primarily:
 
-- metallic grays
-- silver
-- black
-- dark gray
-- white
-- blue
-- small green status indicators
-- yellow only when appropriate
+- cornflower blue for the casing — this is the Cyber-shot identity
+- metallic grays, silver, chrome
+- black for the stage and deep navy for panels
+- white and pale blue for interior panels
+
+And, as first-class colours rather than sparing accents:
+
+- **white** for data — most of what is on screen
+- **amber** for whatever is active or in progress: the selected mode, the
+  running import, the chosen frame
+- **phosphor green** for confirmation: counts, durations, completed work
+- **red** for recording and for error
+
+These four belong on the stage, in wells and on dark surfaces, where they
+read. On the pale interior they do not contrast and they are the wrong
+tool — that is a contrast fact, not a stylistic restriction.
+
+Glow is for lamps only: an LED blooms, a number on a screen does not.
+A halo on every value is what makes an interface look like an effect was
+applied to it.
 
 Controls may use:
 
@@ -173,18 +216,20 @@ Do not use Electron unless there is a strong technical reason.
 
 ## 6. Main window
 
-The application should visually resemble classic desktop multimedia software.
-
-Suggested structure:
+CyberView is a **floating chassis**, not a classic window. No title bar, no
+menu bar, no system frame. The silhouette is non-rectangular and flies over
+the desktop.
 
 ### Top
 
-- CyberView
-- Archivo / File
-- Ver / View
-- Cámara / Camera
-- Herramientas / Tools
-- Ayuda / Help
+The casing itself. It carries, and nothing else:
+
+- the **orb** at the top left — the menu (see §21)
+- the window buttons at the top right: minimise and close, and no more
+- the label over the information panel
+
+There is no strip of menu titles. Every command lives where it is used, or
+behind the orb.
 
 ### Main area
 
@@ -596,15 +641,17 @@ This is primarily a visual/UX element and should remain compact.
 
 ## 21. Menus
 
-Use classic desktop-style menus:
+**There is no menu bar.** An earlier version of this section asked for a
+classic strip of menu titles; that contradicts §6 — the chassis floats and
+has no system frame to hang a menu bar on.
 
-- File
-- View
-- Camera
-- Tools
-- Help
+The single entry point is the **orb** at the top left of the casing. It is
+the same control the WMP reference has in the same place, and it opens one
+menu with everything in it. Secondary entry: right-click on the gallery, a
+cell or a panel, for the actions that belong to that thing.
 
-Possible actions:
+The groups below survive as the *structure of that menu*, not as titles in
+a bar:
 
 ### File
 

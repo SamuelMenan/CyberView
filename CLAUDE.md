@@ -4,12 +4,52 @@ Desktop app to view and import photos/videos from digital cameras
 (especially 2000s compacts like Sony Cyber-shot).
 Tauri 2 + React + TypeScript + Vite. Windows 10/11 is the target.
 
-Visual language: Windows 2000/XP-era multimedia software (Windows Media
-Player, Sony PictureGear). Engineering: 2026.
+Visual language: Windows Media Player 7/8 skins — see `referencias/`.
+WMP8 (`windows-media-player.webp`) is canonical. Engineering: 2026.
+
+NOT a Windows 2000 dialog box. The reference is a cornflower-blue
+airbrushed shell around a pure black stage, not a silver chassis. If the
+palette drifts toward warm grey, it is wrong.
+
+**Retro-futurist, not period reproduction.** The chassis is the 2004
+artifact; the register laid over it is openly cybernetic.
+
+**The signal language is a camera's OSD, not a neon palette.** White for
+data, amber (`--cv-active`) for whatever is active or in progress, green
+for confirmation, red for recording or error. That set is specific, which
+is the whole point — an earlier version used cyan with glow everywhere and
+it read as generic sci-fi, the default output of any UI template. The
+"cyber" in Cyber-shot was never cyan neon; it was silver-and-blue
+industrial design with a white-amber-green screen.
+
+Rules that follow from that:
+
+- **Glow is for lamps only.** An LED blooms; a number on a screen does
+  not. Today that means two LED dots and nothing else. If you find
+  yourself adding `text-shadow` to a value, you are decorating.
+- **No coloured seams on panels.** A 1px lit edge on every well is the
+  sci-fi UI-kit move. The 1px hard bevel already separates them.
+- **No scan lines over content, no background grids.** They were tried
+  and removed: a CRT overlay on top of a photo makes no sense, and the
+  grid was template filler.
+
+What stays wrong: parody, pixel art, gamer aesthetics, and a modern SaaS
+UI with a retro filter on top.
+
+**The window is a floating chassis.** No title bar, no menu bar, no system
+frame. The silhouette is non-rectangular and flies over the desktop
+(`decorations: false`, `transparent: true` — both are load-bearing). Every
+control is integrated into the casing. The menu is the orb at the top
+left, as in the WMP reference; there is no strip of menu titles, and
+adding one is a bug.
 
 Reference docs, read on demand — do not load unless relevant to the task:
 - `PLAN.md` — architecture decisions and rationale
 - `SPEC.md` — full product specification
+- `VISUAL.md` — the visual system as built: what each piece does, where it
+  lives, and **what was tried and discarded**. Read it before touching
+  anything visual; its last sections exist to stop the same three mistakes
+  being repeated.
 
 ---
 
@@ -40,25 +80,53 @@ If a task seems to require writing to the source, stop and ask.
 
 ## Visual rules — non-negotiable
 
-- `border-radius: 0` everywhere. Two exceptions: window chassis (3px),
-  circular transport button in the action bar.
-- Depth comes from **1px hard offsets**, never blur. The only blur in the
-  entire app is 3px under dropdown menus and modals.
+- **Two depth systems, with an explicit border between them.**
+  SHELL (outer casing, library rail, transport bar): airbrushed — long
+  gradients, soft shading, rounded corners. INTERIOR (anything inside a
+  panel: buttons, fields, wells, cells, bars): hard 1px bevel, square.
+  A component belongs to one system or the other, never both. Collapsing
+  them into one is what turns this into a Windows 2000 dialog.
+- `border-radius: 0` on every interior control.
+  Five exceptions, and only five: the outer window shell
+  (`--cv-radius-shell`), the library rail tabs (right edge rounded), the
+  circular transport button, the radio button, and the LED dot. The rule
+  exists so that **rectangles** never get rounded — that is what turns
+  this into a 2020 UI. The last two are round because the shape *is* the
+  meaning of the control: a square radio is a checkbox, a square LED is
+  not an LED. When in doubt, it is square.
+- **Depth** comes from 1px hard offsets, never blur. Shell depth may use
+  soft shading (`--cv-shell-shade`), as may menus and modals.
+  **Light is not depth**, but it is also not free: emission is for lamps
+  only — see the OSD rules above. A blurred *shadow* under an interior
+  control is still wrong.
+- Interior gradients stay under 12% luminance travel. Shell and chrome
+  gradients have no limit — the reference transport bar travels 31.8%,
+  and that travel *is* the gesture. Neon gradients on the stage are
+  exempt: they are light, and the 12% rule is about shading a surface.
 - Relief uses the `.cv-out` / `.cv-in` / pressed classes in
   `styles/chrome.css`. Do not invent new bevels inside components.
+- `--cv-osd`, `--cv-active`, `--cv-phosphor`, `--cv-amber` and `--cv-red`
+  are readout colors: **stage and well only**. This is arithmetic, not
+  taste — no hex passes AA on both the pale chassis and the black stage.
+  For error text on chassis use `--cv-red-ink`; for live values, put them
+  in a well.
 - Colors come from `--cv-*` tokens only. Zero literal hex in components.
 - Type: Tahoma 11px for UI, monospace 10px for technical readouts
   (sizes, resolutions, durations, ISO), right-aligned.
 - Spacing grid is 4px. Panel padding 6–8px. Nothing below 10px font size.
 - `:focus-visible` is `outline: 1px dotted; outline-offset: -3px`.
 - No Tailwind, shadcn, MUI, or any component library that ships styles.
-  Radix is allowed for behavior only (menubar, dialog) with zero imported CSS.
+  Radix is allowed for behavior only (dropdown menu, dialog) with zero
+  imported CSS. Not menubar: there is no menu bar.
 
 If something resembles a landing page, a dashboard, a SaaS card or a
 2026 sidebar, it is wrong. Dense and utilitarian beats airy.
 
-Dark mode is the same chassis cast in gunmetal — same geometry, same
-bevels, same metrics. Only the token block changes. Never `#111` + cards.
+Dark mode is the same shell cast in navy — same geometry, same bevels,
+same metrics. Only the token block changes. Never `#111` + cards.
+WMP8 already contains its own dark palette in its deep panels (`#313C66`)
+and transport strip (`#1D2239`); dark mode is taken from there, not
+invented. Light is canonical and decides visual questions.
 
 ---
 

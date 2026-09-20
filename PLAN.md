@@ -33,10 +33,13 @@ el gris ni los degradados. Son cuatro cosas:
 
 - **Densidad**: barra de título 22px, menú 20px, texto 11px. Poco chrome,
   mucho contenido.
-- **Profundidad por líneas de 1px**, no por blur. Cada control es un par
-  highlight/shadow de un píxel. No hay una sola sombra difusa.
-- **Escenario negro, chasis plateado.** El área de contenido es un pozo
-  oscuro hundido en un marco claro. Esa es la firma.
+- **Dos sistemas de profundidad, no uno.** La carcasa exterior es
+  aerografiada: degradados largos, sombreado suave, esquinas redondeadas.
+  El interior es duro: cada control es un par highlight/shadow de 1px, sin
+  una sola sombra difusa. Confundir los dos sistemas es lo que convierte
+  esto en un cuadro de diálogo de Windows 2000.
+- **Escenario negro dentro de una carcasa azul.** El área de contenido es
+  un pozo negro empotrado en un aparato de color. Esa es la firma.
 - **Lecturas técnicas en verde fósforo** alineadas a la derecha.
 
 CyberView hereda esa gramática, no el dibujo. El riel de pestañas de WMP se
@@ -214,7 +217,7 @@ basta), ni `num_cpus` (`available_parallelism()` existe), ni `rusqlite`
 ### Frontend
 
 `react`, `react-dom`, `zustand`, `@tanstack/react-virtual`,
-`@radix-ui/react-menubar`, `@radix-ui/react-dialog`, `lucide-react`,
+`@radix-ui/react-dropdown-menu`, `@radix-ui/react-dialog`, `lucide-react`,
 `@tauri-apps/api`.
 Dev: `vite`, `typescript`, `@vitejs/plugin-react`, `vitest`,
 `@testing-library/react`.
@@ -227,11 +230,16 @@ de bevel, que es literalmente la identidad del producto.
 **Sin librerías de componentes con estilos.** Traen un lenguaje visual
 moderno que habría que desmontar entero.
 
-**Radix sí, y solo por comportamiento.** `react-menubar` no aporta un píxel;
-aporta el manejo de teclado WAI-ARIA de una barra de menús clásica (Alt,
-flechas, Escape, roving tabindex, typeahead), que es exactamente lo que
-hacía un menú de Windows 2000 y es fácil de implementar mal a mano.
-Accesibilidad moderna bajo piel de 2003.
+**Radix sí, y solo por comportamiento.** `react-dropdown-menu` no aporta un
+píxel; aporta el manejo de teclado WAI-ARIA de un menú clásico (flechas,
+Escape, roving tabindex, typeahead, foco que vuelve al disparador), que es
+exactamente lo que hacía un menú de Windows 2000 y es fácil de implementar
+mal a mano. Accesibilidad moderna bajo piel de 2003.
+
+Era `react-menubar`, y se cambió al corregir SPEC §21: la carcasa flota y
+no tiene barra de menús donde colgarlo. El único punto de entrada es el
+orbe de arriba a la izquierda, que es **un** menú desplegable, no una barra
+de varios.
 
 ---
 
@@ -241,8 +249,7 @@ Accesibilidad moderna bajo piel de 2003.
 
 | Elemento | Medida |
 |---|---|
-| Barra de título | 22px |
-| Barra de menú | 20px |
+| Barra de título | 22px — solo para modales; la ventana no tiene |
 | Toolbar | 28px |
 | Panel izquierdo | 176px fijo |
 | Panel derecho de info | 216px colapsable |
@@ -250,6 +257,10 @@ Accesibilidad moderna bajo piel de 2003.
 | Barra de estado | 22px |
 | Gutter de rejilla | 6px |
 | Padding de panel | 6–8px |
+
+La **barra de menú (20px) se ha eliminado** de esta tabla y del token
+`--cv-h-menubar`: la carcasa flota y no tiene dónde colgarla (SPEC §6 y
+§21). El menú es el orbe.
 
 Rejilla de 4px. Texto base 11px, lecturas técnicas 10px, nada por debajo
 de 10px.
@@ -271,31 +282,83 @@ tokens, así que el chasis entero escala sin romperse.
 
 ### 5.3 Paleta
 
+Muestreada de `referencias/windows-media-player.webp` (WMP8), que es la
+referencia canónica. El reparto de la referencia es: **carcasa exterior
+azul aciano, interior azul pálido casi blanco, paneles profundos navy,
+escenario negro puro.**
+
+No es un chasis plateado. La versión anterior de esta sección
+(`--cv-face: #D2D0C8`, hue 48°, saturación 10%) describía un cuadro de
+diálogo de Windows 2000, que es otro artefacto: la referencia está en
+hue 222–243° con saturación 36–72%. Es el color opuesto de la rueda.
+
 ```css
-/* chasis */
---cv-face:      #D2D0C8;
---cv-face-grad: linear-gradient(#EDEBE6, #C9C6BE);
+/* carcasa exterior — sistema blando */
+--cv-shell:        #6E9AEF;
+--cv-shell-grad:   linear-gradient(#B0C6F7, #4C7FE0);
+--cv-shell-hilite: #C6DAFB;
+--cv-shell-edge:   #1E3F80;
+
+/* chrome de transporte */
+--cv-chrome:      #CFDDF6;
+--cv-chrome-grad: linear-gradient(#E8F0FD, #8FA6C6);
+--cv-chrome-deep: #1D2239;
+
+/* interior — sistema duro */
+--cv-face:      #EFF4FB;
+--cv-face-grad: linear-gradient(#FAFDFF, #E2EAF6);
 --cv-hilite:    #FFFFFF;
---cv-light:     #E8E6E0;
---cv-shadow:    #9A968E;
---cv-dark:      #4E4B45;
+--cv-light:     #F8FAFE;
+--cv-shadow:    #A8B0C2;
+--cv-dark:      #4A5268;
+--cv-panel:     #313C66;
 
 /* escenario */
---cv-stage:     #0B0D0C;
---cv-well:      #17191A;
---cv-well-line: #2E3234;
+--cv-stage:     #000000;
+--cv-well:      #12161F;
+--cv-well-line: #2A3348;
 
 /* acento */
---cv-blue-deep: #12376E;
---cv-blue:      #2C5C9E;
---cv-blue-lit:  #6C9BD6;
---cv-select:    #0A246A;
+--cv-blue-deep: #223E7A;
+--cv-blue:      #4C7FE0;
+--cv-blue-lit:  #95B6FF;
+--cv-select:    #2F5BB8;
 
-/* lecturas */
---cv-phosphor:  #6FE08A;
---cv-amber:     #E8C25A;
---cv-red:       #C9524A;
+/* OSD — solo sobre pozo o escenario.
+   El lenguaje de señal sale de la pantalla de una cámara, no de una
+   paleta futurista. Hubo aquí un cian #3FE0FF con halo y un magenta:
+   se quitaron porque cian sobre negro con resplandor es la firma más
+   manoseada del género y hacía que la interfaz pareciera generada. */
+--cv-osd:          #F0F4FA;  /* blanco: los datos */
+--cv-osd-dim:      #96A2B8;  /* rótulos y unidades */
+--cv-active:       #FF9E2C;  /* ámbar: lo activo, lo que está en marcha */
+--cv-phosphor:     #6FE08A;  /* verde: confirmado, ya contado */
+--cv-phosphor-dim: #4A8F5C;
+--cv-amber:        #E8C25A;
+--cv-red:          #C9524A;
+
+/* emisión: SOLO para lámparas. Un LED florece; un número en una
+   pantalla, no. Hoy son los dos puntos de LED y nada más. */
+--cv-glow-lock:  0 0 4px rgb(111 224 138 / 55%);
+--cv-glow-amber: 0 0 4px rgb(255 158 44 / 55%);
+
+/* tinta */
+--cv-ink:            #121620;
+--cv-ink-dim:        #4E5670;
+--cv-ink-stage:      #C8D0E0;
+--cv-red-ink:        #B02F26;  /* error sobre chasis */
+--cv-ink-on-select:  #FFFFFF;
 ```
+
+El interior pálido contra el escenario negro da **19.0:1**, mejor que el
+12.6:1 del plateado: el escenario se lee como pantalla empotrada con más
+fuerza, no menos.
+
+**Ámbar y rojo son colores de lectura.** Ningún hex pasa AA sobre chasis
+y sobre escenario a la vez — el ámbar da 12.30:1 en escenario y 1.55:1
+en chasis. No es un valor mal elegido: son dos problemas distintos. Van
+en el pozo. Para texto de error sobre chasis existe `--cv-red-ink`, que
+sí se redefine por tema.
 
 ### 5.4 El sistema de relieve
 
@@ -325,12 +388,25 @@ decoración ad hoc.
 
 Reglas duras:
 
-- `border-radius: 0` en todo. Dos excepciones: chasis (3px) y el botón
-  circular de la barra de acción.
-- Sombras = desplazamientos duros de 1px, nunca blur. El único blur
-  permitido es 3px bajo menús y modales, porque flotan.
-- Degradados de 2 paradas recorriendo menos del 12% de luminancia. Un
-  degradado visible es un error.
+- `border-radius: 0` en todos los controles interiores: botones, campos,
+  paneles, pozos, celdas de galería, barras.
+  Excepciones, y son las únicas tres: la carcasa exterior de la ventana
+  (`--cv-radius-shell`, 7px), las pestañas del riel de biblioteca
+  (borde derecho redondeado) y el botón circular de la barra de
+  transporte. Las tres están en las referencias. Si dudas, es cuadrado.
+- **La frontera entre los dos sistemas de profundidad es explícita.**
+  Carcasa, riel y barra de transporte: sombreado blando y degradados
+  largos. Todo lo que vive dentro de un panel: bisel duro de 1px. Un
+  componente pertenece a un sistema o al otro, nunca a los dos.
+- Interior: sombras = desplazamientos duros de 1px, nunca blur.
+- Carcasa: blur permitido (`--cv-shell-shade`), igual que bajo menús y
+  modales, porque la carcasa es un objeto físico y ellos flotan.
+- Degradados del interior: 2 paradas recorriendo menos del 12% de
+  luminancia. Un degradado visible dentro de un panel es un error.
+- Degradados de la carcasa y del chrome: sin límite. La barra de
+  transporte de la referencia recorre 31.8%, y ese recorrido *es* el
+  gesto. La regla del 12% aplicada a la carcasa prohibía justamente lo
+  que hay que imitar.
 - `:focus-visible` = `outline: 1px dotted #000; outline-offset: -3px`. Es
   literalmente el rectángulo de foco de Windows 2000 y cumple accesibilidad
   moderna. Convergencia feliz: no hay que elegir.
@@ -338,8 +414,8 @@ Reglas duras:
 ### 5.5 Layout
 
 ```
-┌ CYBERVIEW — E:\ (SONY_CARD)                        ─  □  × ┐
-├ File   View   Camera   Tools   Help                        ┤
+   ╭─ platillo ─────────────────────────╮   ╭─ hombro ──╮
+ ◉ │  (orbe = menú)                      ╰───╯       ─  × │
 ├ [Open▾] [Rescan] │ 🔍 Search media…    │ ALL PHOTOS VIDEOS │ ▤▦ ┤
 │┌ 176 ────────┐┌──────── escenario negro ────────┐┌ 216 ────┐│
 ││ CAMERA      ││ ┌────┐ ┌────┐ ┌────┐ ┌────┐    ││FILE INFO││
@@ -359,8 +435,18 @@ Reglas duras:
 └────────────────────────────────────────────────────────────┘
 ```
 
-El escenario negro hundido en el chasis plateado es el gesto heredado de la
+El escenario negro hundido en la carcasa aciano es el gesto heredado de la
 referencia y lo que impide confundir esto con una web app.
+
+Dos correcciones sobre la versión anterior de este esquema:
+
+1. **No hay barra de título ni barra de menú.** El dibujo las tenía y era
+   un residuo de pensar esto como una ventana clásica. No lo es: la
+   carcasa flota, el canto superior es el platillo con el hombro derecho
+   (ver `components/ShellFrame.tsx`), y el único punto de entrada de menú
+   es el orbe.
+2. El chasis no es plateado. Es azul aciano — ver el encabezado de
+   CLAUDE.md, que ya lo decía, y §5.3.
 
 ### 5.6 La celda de galería
 
@@ -391,6 +477,13 @@ el bloque de tokens; geometría, bevels, métricas y escenario son idénticos.
 
 El escenario ya era negro, así que en oscuro el programa gana coherencia en
 vez de perderla.
+
+El modo oscuro es, estructuralmente, el hermano débil de esta estética. La
+identidad de la referencia vive en el salto de luminancia entre el chasis
+plateado y el escenario negro, y en oscuro ese salto se comprime. Por eso el
+tema claro es el canónico: es el que se usa para evaluar decisiones
+visuales. El oscuro se calibra después, para que el relieve siga siendo
+legible.
 
 ---
 
