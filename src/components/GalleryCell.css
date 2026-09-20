@@ -1,0 +1,143 @@
+/* CyberView — estilos de GalleryCell.
+ *
+ * Vive JUNTO al componente y no en StyleSample.css, que se borra en la
+ * sesión 5. Estaba allí por accidente y el día del borrado la celda se
+ * habría quedado desnuda — el componente sobrevive, así que su hoja
+ * también tiene que sobrevivir.
+ *
+ * Solo depende de tokens y de chrome.css, que main.tsx carga en la raíz.
+ * .cells es la CUADRÍCULA y la pone quien coloca las celdas; se incluye
+ * aquí porque el contrato de tamaño (celda de ancho fijo, etiqueta de una
+ * fila) solo se sostiene si las dos van juntas.
+ */
+
+.cells {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cv-grid-3);
+  padding: var(--cv-grid-3);
+  background: var(--cv-stage);
+  outline: var(--cv-hairline) solid var(--cv-stage-edge, transparent);
+}
+
+/* El ancho lo fija la miniatura, no el contenido: si la etiqueta pudiera
+ * ensanchar la celda, una fila con un nombre largo desalinearía toda la
+ * cuadrícula — y el virtualizador de la sesión 5 necesita celdas de
+ * tamaño predecible. */
+.cell {
+  position: relative;
+  z-index: 1;
+  width: var(--cell-thumb);
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--cv-u));
+  padding: calc(3 * var(--cv-u));
+  min-width: 0;
+}
+
+/* El foco sobre escenario no puede ser el punteado casi negro de
+ * chrome.css: ahí desaparece. */
+.cell:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-osd);
+  outline-offset: -1px;
+}
+
+/* Seleccionada: relleno azul —la convención de selección de siempre—
+ * más un canto ÁMBAR, que es como una cámara marca el fotograma
+ * elegido en reproducción. Sin halo: el marco basta. */
+.cell.is-selected {
+  background: var(--cv-select);
+  outline: var(--cv-hairline) solid var(--cv-active);
+  outline-offset: calc(-1 * var(--cv-hairline));
+}
+
+.cell.is-selected .cell-name,
+.cell.is-selected .cell-meta {
+  color: var(--cv-ink-on-select);
+}
+
+.cell-well {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--cv-well);
+  overflow: hidden;
+}
+
+.cell-well img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Banda del vídeo: va sobre la miniatura, que puede ser cualquier foto,
+ * así que el fondo es opaco de sobra (--cv-band, 66%). */
+.cell-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(12 * var(--cv-u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(3 * var(--cv-u));
+  background: var(--cv-band);
+}
+
+.cell-play {
+  width: 0;
+  height: 0;
+  border-top: calc(3 * var(--cv-u)) solid transparent;
+  border-bottom: calc(3 * var(--cv-u)) solid transparent;
+  border-left: calc(5 * var(--cv-u)) solid var(--cv-ink-stage);
+}
+
+.cell-dur {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-phosphor);
+}
+
+/* UNA fila, y de altura fija. Es lo que hace la celda medible sin
+ * renderizarla. */
+.cell-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cv-grid);
+  height: var(--cv-lh-tech);
+  min-width: 0;
+}
+
+/* El recorte por el medio: la cabeza encoge con ellipsis, la cola nunca.
+ * Así la extensión sobrevive siempre. */
+.cell-name {
+  display: flex;
+  min-width: 0;
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+  color: var(--cv-ink-stage);
+}
+
+.cell-name-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-name-tail {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.cell-meta {
+  flex: 0 0 auto;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-phosphor-dim);
+}

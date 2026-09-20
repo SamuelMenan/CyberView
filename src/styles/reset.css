@@ -106,9 +106,11 @@ ol {
   list-style: none;
 }
 
+/* --cv-ink-on-select y no --cv-hilite: en oscuro, hilite es un azul
+ * medio y el contraste del texto seleccionado se hundía a 2.6:1. */
 ::selection {
   background: var(--cv-select);
-  color: var(--cv-hilite);
+  color: var(--cv-ink-on-select);
 }
 
 /* El foco lo define chrome.css. Aquí no se apaga ningún outline:

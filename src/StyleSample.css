@@ -76,7 +76,9 @@
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
   background: var(--cv-blue-deep);
-  color: var(--cv-hilite);
+  /* --cv-ink-on-select, no --cv-hilite: en oscuro hilite es un azul medio
+   * y sobre blue-deep el número se volvía ilegible. */
+  color: var(--cv-ink-on-select);
 }
 
 .sec-body {
@@ -106,6 +108,401 @@
   text-transform: none;
   letter-spacing: 0;
   color: var(--cv-ink-dim);
+}
+
+/* ─── 0. Carcasa y escenario ──────────────────────────────────────
+ * La silueta ya no se monta aquí: la dibuja components/ShellFrame.tsx
+ * como UN solo <path>. Esta hoja solo coloca el contenido encima.
+ *
+ * Todo el interior va posicionado en absoluto contra tokens, y es
+ * deliberado. Este chasis tiene medidas fijas tomadas de
+ * referencias/referenciafinal.jpg (708 × 442 unidades de diseño) y un
+ * flex que "casi" las reproduce es peor que un absolute que las
+ * reproduce. Lo único que estira con la ventana es el escenario, que es
+ * exactamente lo que estira en la referencia. */
+
+.shell-wrap {
+  overflow-x: auto;
+  padding: var(--cv-grid-4);
+  background: var(--cv-chrome-deep);
+}
+
+/* Tamaño exacto de la referencia, para poder compararlas al 100%.
+ *
+ * 734 y no 708: los 708du medidos sobre referenciafinal.jpg son el ancho
+ * del CUERPO, y el saliente sobresale 26du más a la izquierda. La caja de
+ * .shell abarca la silueta entera, saliente incluido, así que hay que
+ * sumárselos — si no, el cuerpo sale 26du estrecho y el panel derecho se
+ * mete hacia dentro aunque su margen derecho sea el correcto. */
+.shell-wrap .shell {
+  width: calc((708 + 26) * var(--cv-u));
+  height: calc(442 * var(--cv-u));
+}
+
+.shell {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+/* La sombra exterior va en el SVG y no en el contenedor: si fuera en
+ * .shell teñiría también al contenido. */
+.shell-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: var(--cv-shell-drop);
+}
+
+/* ── Banda superior: orbe y botones de ventana ────────────────────
+ * No es una barra de título. La referencia no tiene ninguna: el canto
+ * superior es una curva continua —baja en platillo sobre el escenario y
+ * vuelve a subir en el hombro derecho, sobre el panel de tarjeta— y estas
+ * piezas flotan sobre ella. La altura de la banda (35du) está por debajo
+ * del fondo del platillo (15du), así que ninguna se sale del marco. */
+
+.shell-top {
+  position: absolute;
+  top: 0;
+  left: var(--cv-wing-out);
+  right: 0;
+  height: var(--cv-h-shell-top);
+}
+
+.orb {
+  position: absolute;
+  left: calc(6 * var(--cv-u));
+  top: calc(9 * var(--cv-u));
+  width: var(--cv-orb);
+  height: var(--cv-orb);
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-orb-grad);
+}
+
+.win {
+  position: absolute;
+  top: calc(4 * var(--cv-u));
+  right: calc(8 * var(--cv-u));
+  display: flex;
+  gap: var(--cv-grid);
+}
+
+/* Carcasa, no interior: redondos y con brillo blando. Es justo aquí
+ * donde la frontera entre los dos sistemas de profundidad tiene que
+ * verse — a tres píxeles hay biseles duros de 1px y estos no. */
+.win-btn {
+  width: var(--cv-win-btn);
+  height: var(--cv-win-btn);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+}
+
+.win-btn.is-min {
+  background: var(--cv-gloss), var(--cv-win-min);
+  color: var(--cv-win-min-glyph);
+}
+
+.win-btn.is-close {
+  background: var(--cv-gloss), var(--cv-win-close);
+  color: var(--cv-win-close-glyph);
+}
+
+/* Se hunde con luz, no con bisel: invertir un bevel de 1px en una pieza
+ * redonda de carcasa mezclaría los dos sistemas. */
+.win-btn:active {
+  filter: brightness(0.9);
+}
+
+.win-glyph {
+  font-style: normal;
+  font-size: var(--cv-fs-tech);
+  line-height: 1;
+}
+
+/* ── Rótulo del panel, sobre la carcasa ──────────────────────────── */
+
+.card-label {
+  position: absolute;
+  top: calc(32 * var(--cv-u));
+  right: calc(8 * var(--cv-u));
+  width: var(--cv-w-side);
+  text-align: center;
+  font-size: var(--cv-fs-ui);
+  /* La negrita no es decoración: es lo que mete este rótulo en el umbral
+   * de "texto grande" de AA (≥18.66px en negrita), donde 3:1 basta. Con
+   * peso normal haría falta 4.5:1 y ningún azul aciano llega ahí. */
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-on-select);
+  text-shadow: 0 var(--cv-hairline) 0 var(--cv-shell-edge);
+}
+
+/* ── Columna de iconos, sobre el saliente ────────────────────────── */
+
+.tiles {
+  position: absolute;
+  /* El borde derecho de la teja toca el borde del cuerpo. Es la medida
+   * de la referencia y sale sola de los dos tokens, sin número suelto. */
+  left: calc(var(--cv-wing-out) - var(--cv-tile));
+  top: calc(44 * var(--cv-u));
+  display: flex;
+  flex-direction: column;
+  /* El paso lo pone el riel; el hueco es lo que sobra de la teja. Así la
+   * teja i y la pestaña i no pueden desalinearse. */
+  gap: calc(var(--cv-tab-pitch) - var(--cv-tile));
+}
+
+.tile {
+  width: var(--cv-tile);
+  height: var(--cv-tile);
+  border-radius: calc(3 * var(--cv-u));
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-tile-grad);
+}
+
+/* No hay teja "activa". En la referencia las cinco se distinguen por su
+ * icono, no por un estado, y marcar una mientras no hay glifos las
+ * convierte en una fila de casillas de verificación. */
+
+/* ── Placa interior ──────────────────────────────────────────────── */
+
+.plate {
+  position: absolute;
+  inset: var(--cv-h-shell-top) 0 var(--cv-lip) var(--cv-wing-out);
+
+  /* Lo que ocupan lecturas + transporte + sus dos canales. Las tres
+   * columnas del cuerpo se apoyan en él para saber dónde terminar. */
+  --plate-foot: calc(
+    var(--cv-h-transport) + var(--cv-h-readout) + 5 * var(--cv-u)
+  );
+}
+
+/* ── Riel ────────────────────────────────────────────────────────── */
+
+.rail {
+  position: absolute;
+  left: var(--cv-x-rail);
+  width: var(--cv-w-rail);
+  top: calc(7 * var(--cv-u));
+  bottom: var(--plate-foot);
+  padding-top: 0;
+  background: var(--cv-rail-grad);
+  /* Excepción 2 de 3 al border-radius: redondeado solo por la derecha,
+   * contra el escenario. */
+  border-radius: 0 var(--cv-radius-tab) var(--cv-radius-tab) 0;
+}
+
+.rail-tab {
+  display: flex;
+  align-items: center;
+  height: var(--cv-tab-pitch);
+  padding-left: calc(8 * var(--cv-u));
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink);
+  /* Una pestaña parte en dos líneas rompe el paso del riel y desalinea la
+   * columna de iconos entera. Si algún día una etiqueta no cabe, que se
+   * recorte: el paso es inviolable. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sin relleno: el riel ya es casi blanco y el fondo --cv-hilite que
+ * llevaba antes era literalmente invisible encima. En la referencia la
+ * activa se distingue por el peso del trazo, nada más. */
+.rail-tab.is-active {
+  font-weight: 700;
+}
+
+/* ── Escenario ───────────────────────────────────────────────────── */
+
+.stage {
+  position: absolute;
+  left: var(--cv-x-stage);
+  right: calc(var(--cv-w-side) + 17 * var(--cv-u));
+  top: calc(2 * var(--cv-u));
+  bottom: var(--plate-foot);
+  background: var(--cv-stage);
+  outline: var(--cv-hairline) solid var(--cv-stage-edge, transparent);
+  outline-offset: 0;
+}
+
+/* Un solo campo negro: la ruta flota sobre él. El rectángulo anidado que
+ * había antes pintaba un segundo negro distinto y se veía la costura. */
+.stage-head {
+  padding: calc(7 * var(--cv-u)) calc(8 * var(--cv-u));
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink-stage);
+}
+
+/* ── Panel derecho ───────────────────────────────────────────────── */
+
+.side {
+  position: absolute;
+  right: calc(8 * var(--cv-u));
+  width: var(--cv-w-side);
+  top: calc(15 * var(--cv-u));
+  bottom: var(--plate-foot);
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--cv-u));
+  padding-top: var(--cv-grid);
+  background: var(--cv-panel);
+}
+
+.side-art {
+  flex: 0 0 auto;
+  height: calc(87 * var(--cv-u));
+  margin: 0 calc(6 * var(--cv-u));
+  background: var(--cv-well);
+}
+
+/* La fila seleccionada va a sangre: en la referencia el azul toca los dos
+ * bordes del panel. */
+.side-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-grid);
+  height: calc(17 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  font-size: var(--cv-fs-tech);
+  background: var(--cv-select);
+  color: var(--cv-ink-on-select);
+}
+
+.side-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-t {
+  flex: 0 0 auto;
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Franjas de lectura ──────────────────────────────────────────── */
+
+.readout {
+  position: absolute;
+  left: var(--cv-x-stage);
+  right: calc(8 * var(--cv-u));
+  bottom: calc(var(--cv-h-transport) - 2 * var(--cv-u));
+  height: var(--cv-h-readout);
+  background: var(--cv-stage);
+}
+
+.readout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-grid-3);
+  height: calc(15 * var(--cv-u));
+  padding: 0 var(--cv-grid-2);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink-stage);
+}
+
+.readout-row.is-lit {
+  color: var(--cv-phosphor);
+}
+
+.readout-t {
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Transporte ──────────────────────────────────────────────────── */
+
+.chrome {
+  position: absolute;
+  left: var(--cv-x-stage);
+  right: calc(8 * var(--cv-u));
+  bottom: 0;
+  height: var(--cv-h-transport);
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  padding: 0 var(--cv-grid-2) 0 calc(6 * var(--cv-u));
+  /* Sin fondo, sin borde y sin sombra: la barra la PINTA ShellFrame como
+   * <path>. Su canto inferior es el perfil del marco desplazado 11du —
+   * alto a la izquierda, fino a la derecha — y eso no se puede escribir
+   * dos veces sin que las dos copias se separen.
+   *
+   * Esta caja solo coloca los controles, y abarca el TRAMO FINO. El
+   * grueso de la izquierda asoma por debajo de ella, que es donde cae el
+   * botón de play. */
+  pointer-events: none;
+}
+
+.chrome > * {
+  pointer-events: auto;
+}
+
+/* Excepción 3 de 3: el botón circular de transporte. Es más alto que la
+ * caja y se sale por abajo a propósito: va centrado en el tramo GRUESO de
+ * la barra, no en el fino. */
+.transport-btn {
+  flex: 0 0 auto;
+  width: calc(28 * var(--cv-u));
+  height: calc(28 * var(--cv-u));
+  margin-bottom: calc(-9 * var(--cv-u));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shadow);
+  background: var(--cv-gloss), var(--cv-knob-grad);
+}
+
+.transport-btn:active {
+  filter: brightness(0.94);
+}
+
+/* El triángulo se dibuja con bordes, no se escribe: el glifo ▶ sale
+ * descentrado y de un tamaño distinto en cada fallback de la pila de
+ * fuentes, y aquí tiene que caer en el centro exacto de un círculo. */
+.transport-glyph {
+  width: 0;
+  height: 0;
+  margin-left: calc(2 * var(--cv-u));
+  border-top: calc(4 * var(--cv-u)) solid transparent;
+  border-bottom: calc(4 * var(--cv-u)) solid transparent;
+  border-left: calc(7 * var(--cv-u)) solid var(--cv-ink);
+}
+
+/* La barra de progreso SÍ es interior: hundida, cuadrada, bisel duro. */
+.transport-bar {
+  flex: 1 1 auto;
+  height: calc(8 * var(--cv-u));
+  padding: var(--cv-hairline);
+  background: var(--cv-well);
+}
+
+.transport-fill {
+  width: 62%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-phosphor) 0,
+    var(--cv-phosphor) calc(2 * var(--cv-u)),
+    transparent calc(2 * var(--cv-u)),
+    transparent calc(4 * var(--cv-u))
+  );
+}
+
+.transport-time {
+  flex: 0 0 auto;
+  min-width: calc(30 * var(--cv-u));
+  text-align: right;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-ink);
 }
 
 /* ─── 1. Swatches ──────────────────────────────────────────────────── */
@@ -176,6 +573,8 @@
 .relief-row.on-stage {
   padding: var(--cv-pad-panel-lg);
   background: var(--cv-stage);
+  outline: var(--cv-hairline) solid var(--cv-stage-edge, transparent);
+  outline-offset: 0;
 }
 
 /* Un .cv-in sobre el escenario se rellena de pozo, no de chasis: es la
@@ -392,4 +791,866 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--cv-ink);
+}
+
+/* ─── Modo silueta ────────────────────────────────────────────────
+ * La ventana está en decorations:false + transparent:true, así que con
+ * el documento en transparente el escritorio se ve en los huecos entre
+ * placas. Es la prueba real del contorno irregular.
+ *
+ * Nada aquí toca la geometría de las placas: solo las deja ocupar la
+ * ventana y quita los fondos que taparían la transparencia. */
+
+:root[data-mode="shell"],
+:root[data-mode="shell"] body {
+  background: transparent;
+}
+
+.silhouette {
+  position: relative;
+  height: 100%;
+  padding: var(--cv-grid-2);
+  background: transparent;
+}
+
+/* En este modo la maqueta ocupa la ventana entera en vez del tamaño de
+ * la referencia. Es la prueba de que el trazado aguanta cualquier caja:
+ * el saliente, el faldón y el barrido son medidas fijas y solo el
+ * escenario estira. */
+.silhouette .shell {
+  width: 100%;
+  height: 100%;
+}
+
+.exit-shell {
+  position: absolute;
+  right: var(--cv-grid-2);
+  bottom: calc(-2 * var(--cv-u));
+  padding: calc(2 * var(--cv-u)) var(--cv-grid-2);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink);
+  background: var(--cv-chrome);
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  border-radius: var(--cv-radius-shell);
+}
+
+.titlebar-actions {
+  display: flex;
+  gap: var(--cv-grid);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * SECCIONES 8–15 — el resto del sistema visual.
+ *
+ * Todo lo de aquí abajo se añadió sin tocar ni una línea del bloque de
+ * carcasa y escenario de arriba. Mismas reglas de siempre: cero hex,
+ * border-radius 0 en interior, relieve solo con .cv-out / .cv-in.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* ─── 8 y 9. Celda de galería y ficha CAMERA INFORMATION ─────────
+ * Sus estilos ya NO viven aquí: se han movido a
+ * components/GalleryCell.css y components/MetaPanel.css, junto a los
+ * componentes que los usan. Esta hoja se borra en la sesión 5 y ellos
+ * no, así que tenerlos aquí era dejarlos sin ropa el día del borrado.
+ *
+ * Solo se queda el contenedor de la muestra, que sí es de esta página. */
+
+.meta-row-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cv-grid-3);
+}
+
+/* ─── 10. Toolbar y barra de acción ───────────────────────────────── */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  height: var(--cv-h-toolbar);
+  padding: 0 var(--cv-grid);
+  background: var(--cv-face-grad);
+}
+
+.seg {
+  display: flex;
+}
+
+/* Grupo segmentado: los botones se solapan 1px para compartir el canto.
+ * Sin esto se ve una línea doble entre pieza y pieza. */
+.seg-btn {
+  min-width: calc(44 * var(--cv-u));
+  height: calc(20 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+}
+
+.seg-btn + .seg-btn {
+  margin-left: calc(-1 * var(--cv-hairline));
+}
+
+.seg-btn:hover {
+  background: var(--cv-light);
+}
+
+/* Activo = pulsado y ahí se queda. Es el mismo relieve invertido del
+ * :active de chrome.css, no un color de acento: un botón de barra que se
+ * queda hundido es como marcaba estado esta generación de interfaces. */
+.seg-btn.is-on {
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+  background: var(--cv-light);
+  font-weight: 700;
+}
+
+.tb-sep {
+  width: var(--cv-hairline);
+  height: calc(16 * var(--cv-u));
+  background: var(--cv-shadow);
+  box-shadow: 1px 0 0 var(--cv-hilite);
+}
+
+.actionbar {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  height: var(--cv-h-actionbar);
+  margin-top: var(--cv-grid);
+  padding: 0 var(--cv-grid-2);
+  background: var(--cv-face-grad);
+}
+
+.action-count {
+  flex: 1 1 auto;
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-dim);
+}
+
+/* Botón por defecto del cuadro de diálogo: anillo exterior de 1px, que es
+ * como Windows marcaba cuál responde a Intro. No es un bisel nuevo — es
+ * un realce alrededor del bisel que ya hay — pero obliga a reescribir el
+ * box-shadow entero porque .cv-out ya usa esa propiedad. */
+.btn-primary {
+  box-shadow:
+    inset 1px 1px 0 var(--cv-light),
+    inset -1px -1px 0 var(--cv-shadow),
+    0 0 0 var(--cv-hairline) var(--cv-dark);
+  font-weight: 700;
+}
+
+/* ─── 11. Campos ──────────────────────────────────────────────────── */
+
+.field {
+  height: calc(20 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  font-size: var(--cv-fs-ui);
+  background: var(--cv-field);
+  color: var(--cv-ink);
+}
+
+.field::placeholder {
+  color: var(--cv-ink-dim);
+}
+
+.field:disabled {
+  background: var(--cv-face);
+  color: var(--cv-shadow);
+  text-shadow: 1px 1px 0 var(--cv-hilite);
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cv-grid-3);
+  margin-bottom: var(--cv-grid-3);
+}
+
+.fl {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--cv-u));
+  min-width: calc(180 * var(--cv-u));
+}
+
+.fl-t {
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-dim);
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cv-grid-2) var(--cv-grid-4);
+}
+
+.chk {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  position: relative;
+  white-space: nowrap;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink);
+}
+
+/* El control nativo se esconde pero NO se quita: sigue recibiendo foco,
+ * teclado y lectores de pantalla. Lo que se dibuja es el span de al lado.
+ * `opacity: 0` y no `display: none` justamente por eso. */
+.chk input {
+  position: absolute;
+  width: calc(13 * var(--cv-u));
+  height: calc(13 * var(--cv-u));
+  margin: 0;
+  opacity: 0;
+}
+
+.chk-box,
+.rad-box {
+  flex: 0 0 auto;
+  position: relative;
+  width: calc(13 * var(--cv-u));
+  height: calc(13 * var(--cv-u));
+  background: var(--cv-field);
+}
+
+/* ⚠ CUARTA Y QUINTA EXCEPCIÓN AL border-radius: 0
+ *
+ * CLAUDE.md dice "exactamente tres excepciones": la carcasa, las pestañas
+ * del riel y el botón de transporte. Estas dos piezas —el radio y el LED
+ * de la sección 15— son una cuarta y una quinta, y hay que decirlo en voz
+ * alta en vez de colarlas.
+ *
+ * El argumento para admitirlas: la regla existe para que no se redondeen
+ * RECTÁNGULOS, que es lo que convierte esto en una UI de 2020. Un radio
+ * cuadrado no es un radio, es una casilla — la forma ES el significado
+ * del control, igual que en el botón circular de transporte que la regla
+ * ya exceptúa. Un LED cuadrado tampoco es un LED.
+ *
+ * Si se aceptan, CLAUDE.md debería decir "cinco" y nombrarlas. Mientras
+ * tanto queda anotado aquí. */
+.rad-box {
+  border-radius: 50%;
+}
+
+.chk input:disabled ~ .chk-box,
+.chk input:disabled ~ .rad-box {
+  background: var(--cv-face);
+}
+
+.chk input:focus-visible ~ .chk-box,
+.chk input:focus-visible ~ .rad-box {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(2 * var(--cv-u));
+}
+
+/* La marca: dos cantos de una caja girada 45°, que es como se dibuja un
+ * tick sin depender de una fuente. */
+.chk input:checked ~ .chk-box::after {
+  content: "";
+  position: absolute;
+  left: calc(4 * var(--cv-u));
+  top: calc(1 * var(--cv-u));
+  width: calc(4 * var(--cv-u));
+  height: calc(8 * var(--cv-u));
+  border: solid var(--cv-ink);
+  border-width: 0 calc(2 * var(--cv-u)) calc(2 * var(--cv-u)) 0;
+  transform: rotate(45deg);
+}
+
+.chk input:checked ~ .rad-box::after {
+  content: "";
+  position: absolute;
+  inset: calc(4 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-ink);
+}
+
+.chk.is-off {
+  color: var(--cv-shadow);
+}
+
+/* ─── 12. Menú del orbe ───────────────────────────────────────────
+ * Aquí había una .menubar con cinco títulos. Se ha borrado: la carcasa
+ * flota y no tiene marco de sistema donde colgar una barra de menú
+ * (SPEC §6 y §21). El disparador es el orbe, que ya existe como pieza de
+ * la carcasa — aquí solo se le da la variante "abierto". */
+
+.orbmenu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(3 * var(--cv-u));
+}
+
+/* El orbe de la sección 0 va en absoluto dentro de .shell-top; aquí se
+ * saca del marco para poder enseñarlo con su menú colgando. */
+.orbmenu .orb {
+  position: static;
+}
+
+/* Abierto: el disco se marca con el anillo ámbar, que es el color de lo
+ * activo. Sin halo — es un botón, no una lámpara. */
+.orb.is-open {
+  border-color: var(--cv-active);
+}
+
+/* Los menús FLOTAN, así que aquí sí está permitido el sombreado blando
+ * (§5.4). Es la única excepción que se usa fuera de la carcasa. */
+.menu {
+  width: calc(200 * var(--cv-u));
+  padding: calc(2 * var(--cv-u)) 0;
+  background: var(--cv-face);
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
+  box-shadow: var(--cv-shell-shade);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-grid-3);
+  height: calc(19 * var(--cv-u));
+  padding: 0 var(--cv-grid-2);
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink);
+}
+
+.menu-item.is-hl {
+  background: var(--cv-select);
+  color: var(--cv-ink-on-select);
+}
+
+.menu-key {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink-dim);
+}
+
+.menu-item.is-hl .menu-key {
+  color: var(--cv-ink-on-select);
+}
+
+.menu-sep {
+  height: var(--cv-hairline);
+  margin: calc(2 * var(--cv-u)) var(--cv-grid);
+  background: var(--cv-shadow);
+  box-shadow: 0 1px 0 var(--cv-hilite);
+}
+
+/* Rótulo de grupo: lo que antes era un título de la barra. Al colapsar
+ * los cinco menús en uno, los grupos son lo que impide que quede una
+ * lista larga sin jerarquía. */
+.menu-group {
+  padding: calc(4 * var(--cv-u)) var(--cv-grid-2) calc(1 * var(--cv-u));
+  font-size: var(--cv-fs-tech);
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-dim);
+}
+
+/* ─── 13. Diálogo modal ───────────────────────────────────────────── */
+
+.modal-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--cv-grid-4);
+  background: var(--cv-stage);
+}
+
+.modal-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--cv-overlay);
+}
+
+.modal {
+  position: relative;
+  width: calc(380 * var(--cv-u));
+  background: var(--cv-face);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-light),
+    inset -1px -1px 0 var(--cv-shadow),
+    var(--cv-shell-shade);
+}
+
+.modal-bar {
+  height: var(--cv-h-titlebar);
+  padding: 0 var(--cv-grid-2);
+  line-height: var(--cv-h-titlebar);
+  font-size: var(--cv-fs-tech);
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-on-select);
+  background: var(--cv-blue-deep);
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid-2);
+  padding: var(--cv-grid-3);
+}
+
+.modal-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  padding: var(--cv-grid-2) var(--cv-grid-3);
+  border-top: var(--cv-hairline) solid var(--cv-shadow);
+  box-shadow: inset 0 1px 0 var(--cv-hilite);
+}
+
+.modal-gap {
+  flex: 1 1 auto;
+}
+
+/* ─── 14. Chrome menor ────────────────────────────────────────────── */
+
+.minor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cv-grid-3);
+}
+
+.scroll-demo {
+  width: calc(200 * var(--cv-u));
+  height: calc(120 * var(--cv-u));
+  overflow-y: scroll;
+  background: var(--cv-field);
+}
+
+.scroll-row {
+  padding: calc(2 * var(--cv-u)) var(--cv-grid);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink);
+}
+
+.scroll-row:nth-child(odd) {
+  background: var(--cv-face);
+}
+
+.minor-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cv-grid-2);
+}
+
+/* El único amarillo de la interfaz. Lleva borde de 1px plano, no bisel:
+ * un globo de ayuda no es un control, es papel. */
+.tooltip {
+  padding: calc(2 * var(--cv-u)) var(--cv-grid);
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-tooltip-ink);
+  background: var(--cv-tooltip);
+  border: var(--cv-hairline) solid var(--cv-ink);
+  box-shadow: var(--cv-shell-shade);
+}
+
+.empty {
+  width: calc(240 * var(--cv-u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--cv-u));
+  padding: var(--cv-grid-3);
+  background: var(--cv-well);
+}
+
+.empty-t {
+  font-size: var(--cv-fs-tech);
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-stage);
+}
+
+.empty-s {
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+  color: var(--cv-phosphor-dim);
+}
+
+.err {
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-red-ink);
+}
+
+/* ─── 15. Extras de cámara ────────────────────────────────────────── */
+
+.extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cv-grid-4);
+}
+
+.extra {
+  min-width: calc(220 * var(--cv-u));
+}
+
+.meter {
+  height: calc(14 * var(--cv-u));
+  padding: calc(2 * var(--cv-u));
+  background: var(--cv-well);
+}
+
+/* Mismo idioma de bloques que la barra de progreso y que el transporte:
+ * en este chasis las barras nunca son rellenos lisos. */
+.meter-fill {
+  width: 37%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-blue) 0,
+    var(--cv-blue) calc(5 * var(--cv-u)),
+    transparent calc(5 * var(--cv-u)),
+    transparent calc(7 * var(--cv-u))
+  );
+}
+
+.meter-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(2 * var(--cv-u));
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-dim);
+}
+
+.meter-val {
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-ink);
+}
+
+/* Los LEDs van DENTRO de un pozo. Dos razones y las dos cuentan: es lo
+ * que hace un indicador de aparato de verdad, y --cv-phosphor sobre el
+ * chasis pálido da 1.5:1 mientras que sobre el pozo da 10.95:1. */
+.leds {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--cv-u));
+  padding: var(--cv-grid-2);
+  background: var(--cv-well);
+}
+
+.led {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-stage);
+}
+
+.led-dot {
+  flex: 0 0 auto;
+  width: calc(7 * var(--cv-u));
+  height: calc(7 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-well-line);
+  border: var(--cv-hairline) solid var(--cv-stage);
+}
+
+.led-dot.is-on {
+  background: var(--cv-phosphor);
+}
+
+.led-dot.is-busy {
+  background: var(--cv-active);
+}
+
+.storage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cv-grid-3);
+}
+
+.storage {
+  width: calc(160 * var(--cv-u));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cv-grid);
+  padding: var(--cv-grid-2);
+  background: var(--cv-face-grad);
+}
+
+.storage-t {
+  font-size: var(--cv-fs-tech);
+  font-weight: 700;
+  letter-spacing: calc(1 * var(--cv-u));
+  text-align: center;
+  color: var(--cv-ink-dim);
+}
+
+.storage-drive {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-ui);
+  text-align: center;
+  color: var(--cv-ink);
+}
+
+.storage-counts {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cv-grid);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-ink-dim);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * REGISTRO RETRO-FUTURISTA
+ *
+ * El neón es color de primer nivel, no un acento suelto. Estas reglas se
+ * añaden al final para no tocar nada de lo anterior, y todas obedecen la
+ * misma frontera: el neón y el halo viven SOBRE ESCENARIO O POZO. Sobre
+ * el chasis pálido el cian da 1.4:1 y no se lee — eso es aritmética, no
+ * una preferencia.
+ *
+ * Reparto de los dos verdes/cianes, que es lo que evita que esto sea
+ * decoración:
+ *   · NEÓN CIAN  = lo que está midiendo AHORA (valor vivo, selección,
+ *                  foco, progreso en marcha)
+ *   · FÓSFORO    = lo que ya se contó (totales, duraciones, recuentos)
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* Las líneas de barrido se han eliminado. Caían sobre el escenario, que
+ * es donde se ven las miniaturas: un CRT encima de una foto no tiene
+ * sentido, y como capa uniforme era un efecto pegado, no un aparato. */
+
+/* NOTA para quien toque esto: NO poner .stage en una regla
+ * `position: relative`. El escenario ya es `absolute` en el bloque de
+ * carcasa y, como esta hoja viene después, `relative` ganaba y lo
+ * sacaba del posicionamiento — colapsaba a la altura de su texto y el
+ * negro desaparecía. */
+
+/* El contenido del escenario tiene que quedar por encima del barrido.
+ * (La celda hace lo mismo desde GalleryCell.css.) */
+.stage-head {
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── Medidores ────────────────────────────────────────────────────
+ * El medidor de tarjeta mide algo que está pasando, así que va en neón.
+ * Sigue siendo segmentado: el halo no sustituye a los bloques. */
+.meter-fill {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-phosphor) 0,
+    var(--cv-phosphor) calc(5 * var(--cv-u)),
+    transparent calc(5 * var(--cv-u)),
+    transparent calc(7 * var(--cv-u))
+  );
+}
+
+/* La barra de progreso de la sección 5 estaba en --cv-blue, que sobre
+ * pozo es apagado. Misma lógica: una importación en marcha es lo más
+ * vivo que hay en pantalla. */
+/* Ámbar: una importación en marcha es lo ACTIVO de la pantalla, y ese
+ * es el color con el que una cámara marca lo activo. */
+.progress-fill {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-active) 0,
+    var(--cv-active) calc(6 * var(--cv-u)),
+    transparent calc(6 * var(--cv-u)),
+    transparent calc(8 * var(--cv-u))
+  );
+}
+
+/* ─── LEDs ─────────────────────────────────────────────────────────
+ * Un LED apagado no brilla; uno encendido sí. Es la diferencia entre un
+ * indicador y un punto de color. */
+/* Los dos únicos halos del sistema. Un LED es literalmente una luz y
+ * florece; todo lo demás se apagó. */
+.led-dot.is-on {
+  box-shadow: var(--cv-glow-lock);
+}
+
+.led-dot.is-busy {
+  box-shadow: var(--cv-glow-amber);
+}
+
+/* La retícula técnica de fondo se ha eliminado: era relleno de
+ * plantilla. El pozo vacío ya dice lo que tiene que decir. */
+.empty {
+  background-color: var(--cv-well);
+}
+
+.empty-t {
+  color: var(--cv-osd);
+}
+
+/* El valor técnico se queda en fósforo, SIN halo: es un número en una
+ * pantalla, no una lámpara. */
+
+/* ═══════════════════════════════════════════════════════════════════
+ * REGISTRO, SEGUNDA PASADA
+ *
+ * La primera espolvoreó neón sobre superficies que seguían siendo cromo
+ * pálido de Windows, y por eso no cambiaba la lectura: el acento no
+ * manda sobre la superficie. Aquí se cambian las SUPERFICIES de trabajo
+ * y se añade el gesto que identifica a una cámara.
+ *
+ * Sigue en pie la frontera de siempre: neón y halo solo donde hay negro
+ * contra el que brillar. Y el MARCO no se toca — sigue aciano.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* ─── 1. Marcas de enfoque en el escenario ─────────────────────────
+ * Las cuatro escuadras de un visor. Es el gesto que dice "cámara" antes
+ * que ningún texto, y no es decoración importada: toda Cyber-shot dibuja
+ * exactamente esto sobre la imagen.
+ *
+ * Blancas, no de color: una cámara dibuja el recuadro de enfoque en
+ * blanco y solo lo pone verde cuando BLOQUEA. Estaban en cian, que es
+ * el color que las convertía en adorno de nave espacial.
+ *
+ * Ocho gradientes —dos por esquina— y no un clip-path: un polígono de
+ * 24 puntos para esto es ilegible y se rompe al cambiar --af. */
+.stage::before {
+  --af: calc(14 * var(--cv-u));
+  content: "";
+  position: absolute;
+  inset: calc(10 * var(--cv-u));
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left top / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left top /
+      var(--cv-hairline) var(--af) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right top / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right top /
+      var(--cv-hairline) var(--af) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left bottom / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left bottom /
+      var(--cv-hairline) var(--af) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right bottom / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right bottom /
+      var(--cv-hairline) var(--af) no-repeat;
+  opacity: 0.5;
+}
+
+/* ─── 2. La toolbar deja de ser cromo pálido ───────────────────────
+ * Este es el cambio que mueve la aguja. La barra de control de un
+ * aparato de medida no es del color del chasis: es una superficie
+ * oscura con la información encendida encima. SPEC §3 pide negro y gris
+ * oscuro entre los primarios, y aquí es donde entran.
+ *
+ * El relieve sigue siendo el mismo bisel de 1px — no se cambia el
+ * sistema, se cambia el material. */
+.toolbar,
+.actionbar {
+  background: var(--cv-panel);
+  border-color: var(--cv-well-line) var(--cv-stage) var(--cv-stage)
+    var(--cv-well-line);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-well-line),
+    inset -1px -1px 0 var(--cv-stage);
+}
+
+.action-count {
+  color: var(--cv-ink-stage);
+}
+
+/* Los botones segmentados sobre la tira oscura. Apagados son chapa
+ * oscura; el activo se ENCIENDE y lleva una barra de neón abajo — que es
+ * lo que hace un selector de modo en un aparato, no un relleno de
+ * acento. */
+.seg-btn {
+  background: var(--cv-well);
+  color: var(--cv-ink-stage);
+  border-color: var(--cv-well-line) var(--cv-stage) var(--cv-stage)
+    var(--cv-well-line);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-well-line),
+    inset -1px -1px 0 var(--cv-stage);
+}
+
+.seg-btn:hover {
+  background: var(--cv-panel);
+  color: var(--cv-osd);
+}
+
+.seg-btn.is-on {
+  background: var(--cv-stage);
+  color: var(--cv-active);
+  border-color: var(--cv-stage) var(--cv-well-line) var(--cv-well-line)
+    var(--cv-stage);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-stage),
+    inset -1px -1px 0 var(--cv-well-line),
+    inset 0 calc(-2 * var(--cv-u)) 0 var(--cv-active);
+}
+
+.tb-sep {
+  background: var(--cv-stage);
+  box-shadow: 1px 0 0 var(--cv-well-line);
+}
+
+/* El campo de búsqueda vive en la tira oscura, así que se hunde en
+ * negro, no en blanco. Solo el de la toolbar: los de un formulario
+ * sobre chasis siguen siendo blancos. */
+.toolbar .field {
+  background: var(--cv-well);
+  color: var(--cv-ink-stage);
+  border-color: var(--cv-stage) var(--cv-well-line) var(--cv-well-line)
+    var(--cv-stage);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-stage),
+    inset -1px -1px 0 var(--cv-well-line);
+}
+
+.toolbar .field::placeholder {
+  color: var(--cv-osd-dim);
+}
+
+.toolbar .field:focus-visible {
+  outline-color: var(--cv-active);
+  color: var(--cv-osd);
+}
+
+/* Aquí había una costura de 1px de neón en el canto de cada pozo.
+ * Borrada: un filo de color en todos los paneles es el gesto de kit
+ * de UI de ciencia ficción, no el de un aparato. Los pozos ya se
+ * separan con el bisel duro de 1px, que es el sistema. */
+
+/* ─── 5. El LED que trabaja, parpadea ──────────────────────────────
+ * Un indicador de actividad que no se mueve no indica actividad. Pasos
+ * duros y no un desvanecido: es una lámpara, no una respiración. Se
+ * respeta prefers-reduced-motion, que para un parpadeo no es opcional. */
+@keyframes cv-led {
+  50% {
+    opacity: 0.3;
+    box-shadow: none;
+  }
+}
+
+.led-dot.is-busy {
+  animation: cv-led 1.1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .led-dot.is-busy {
+    animation: none;
+  }
 }

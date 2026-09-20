@@ -6,38 +6,138 @@
  *  borrarlo.
  * ═══════════════════════════════════════════════════════════════════
  *
- * El modo oscuro no es "fondo #111 con tarjetas". Es el MISMO chasis
- * fundido en gunmetal: idéntica geometría, idénticos bevels, idénticas
- * métricas. Cambia el bloque de color y nada más.
+ * El modo oscuro no es "fondo #111 con tarjetas". Es la MISMA carcasa
+ * fundida en navy: idéntica geometría, idénticos bevels, idénticas
+ * métricas.
  *
- * El escenario ya era negro en claro, así que en oscuro el programa gana
- * coherencia en vez de perderla: no se redefine.
+ * Aquí hay una comodidad que da la referencia: WMP8 ya contiene su
+ * propio tema oscuro en los paneles profundos (#313C66) y en la zona de
+ * transporte (#1D2239). El oscuro de CyberView no se inventa, se toma
+ * de ahí y se calibra.
+ *
+ * Aun así, el oscuro es estructuralmente el hermano débil de esta
+ * estética: la identidad vive en el salto de luminancia entre carcasa y
+ * escenario negro, y aquí ese salto se comprime. El tema CLARO es el
+ * canónico y el que decide las cuestiones visuales (§5.7).
  */
 
 [data-theme="dark"] {
-  /* ─── Chasis (§5.7 literal) ─────────────────────────────────────── */
-  --cv-face: #3B3A36;
-  --cv-hilite: #565550; /* el highlight sigue existiendo, solo baja */
-  --cv-light: #474641;
-  --cv-shadow: #26251F;
-  --cv-dark: #141310;
+  /* ═══ CARCASA EXTERIOR — sistema blando ═══════════════════════════ */
+  --cv-shell: #33447A;
+  /* Las dos placas siguen siendo dos, con la base más clara que la
+   * superior: si en oscuro se igualan, la depresión de la esquina
+   * inferior izquierda desaparece y con ella la mitad del relieve. El
+   * recorrido se comprime porque aquí todo el chasis vive en un tramo de
+   * luminancia más corto. */
+  --cv-shell-a: #2F3F72;
+  --cv-shell-b: #2A3968;
+  --cv-base-a: #44568C;
+  --cv-base-b: #475A92;
+  --cv-plate-shadow: #070C1C;
+  --cv-shell-rim: #6E82B4;
+
+  /* La sombra de la barra de transporte se profundiza: sobre navy, la
+   * del tema claro apenas se separa del fondo y la barra deja de leerse
+   * levantada, que es justo lo que tiene que hacer. */
+  --cv-chrome-lift: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
+    rgb(0 0 0 / 55%);
+  --cv-shell-hilite: #6E8CC8;
+  --cv-shell-edge: #070C1C;
+
+  /* Botones de ventana: el ámbar y el rojo se apagan un punto para no
+   * quedar fosforescentes sobre el navy, y los glifos se recalculan. */
+  --cv-win-min: #C79B2C;
+  --cv-win-min-glyph: #2B1E03;
+  --cv-win-close: #B03A32;
+  --cv-win-close-glyph: #FFDEDB;
+
+  --cv-tile-grad: linear-gradient(#4E5F8E, #2B3757);
+
+  /* El brillo se apaga a la mitad: sobre navy, el mismo 58% de blanco que
+   * en claro convierte cada pieza redonda en una bombilla. */
+  --cv-gloss: radial-gradient(
+    circle at 34% 26%,
+    rgb(255 255 255 / 26%),
+    rgb(255 255 255 / 0) 62%
+  );
+
+  --cv-knob-grad: linear-gradient(#4C5E8C, #313F66);
+  --cv-orb-grad: linear-gradient(#22315A, #3D4E7E);
+
+  --cv-chrome: #3A4764;
+  --cv-chrome-grad: linear-gradient(#49587C, #28324C);
+  --cv-chrome-deep: #10141F;
+  --cv-chrome-a: #4C5C82;
+  --cv-chrome-b: #28324C;
+
+  --cv-rail: #2C3654;
+  --cv-rail-grad: linear-gradient(#374266, #232C46);
+
+  /* ═══ INTERIOR — sistema duro ═════════════════════════════════════
+   * face se sube a #323D5E respecto al navy crudo de la referencia
+   * (#232B41) para dar sitio al bisel. Con #232B41 el recorrido
+   * hilite→dark caía a 0.066, peor que el gunmetal que sustituye;
+   * con #323D5E sube a 0.177, que es el mejor oscuro que hemos tenido.
+   * De paso mejora la separación con el escenario (1.96:1 vs 1.49:1). */
+  --cv-face: #323D5E;
+  --cv-face-grad: linear-gradient(#3C4970, #2A3350);
+  --cv-hilite: #6175AC;
+  --cv-light: #47557E;
+  --cv-shadow: #1A2133;
+  --cv-dark: #0C1119;
+
+  /* Más OSCURO que --cv-face, no más claro: un campo está hundido, y en
+   * un tema oscuro lo hundido es lo que menos luz recibe. --cv-ink sobre
+   * él da 11.9:1. */
+  --cv-field: #1E2740;
+
+  --cv-panel: #1A2236;
+
+  /* ─── Tinta ─────────────────────────────────────────────────────
+   * Negro sobre navy es ilegible, así que la tinta se invierte. La del
+   * escenario no, porque el escenario sigue siendo negro en ambos
+   * temas. --cv-red-ink se aclara: el rojo de chasis del tema claro
+   * (#B02F26) da 1.4:1 sobre este navy. */
+  --cv-ink: #DCE4F2;
+  --cv-ink-dim: #A1ADC6; /* 4.74:1 sobre face; #9AA6C0 daba 4.37 */
+  --cv-red-ink: #F98C82; /* 4.63:1 sobre face; #F07A70 daba 3.93 */
+
+  /* Foco: el punteado negro de §5.4 da 1.3:1 sobre este navy y
+   * desaparece. Se aclara para que el rectángulo de foco siga siendo
+   * visible, que es su único trabajo. */
+  --cv-focus: #C6DAFB;
 
   /* ─── DERIVADO, no está en §5.7 ─────────────────────────────────
-   * §5.7 lista cinco tokens y no menciona --cv-face-grad. Sin esta
-   * línea el chasis gunmetal hereda el degradado CLARO
-   * (#EDEBE6 → #C9C6BE) y se ve roto.
-   * Mismo recorrido de luminancia que el claro (~±8%, por debajo del
-   * 12% que exige §5.4), centrado en el face oscuro. */
-  --cv-face-grad: linear-gradient(#454440, #333230);
+   * En claro, el escenario (#000000) se lee como pantalla empotrada
+   * porque contrasta 19:1 con el interior pálido. En oscuro el interior
+   * baja a #323D5E y quedan a 1.96:1: el pozo deja de ser un aparato y
+   * se funde con la carcasa.
+   *
+   * Este hilo claro le devuelve el canto. Se aplica con `outline`, NO
+   * con `border`: un borde que solo existe en oscuro desplazaría el
+   * layout 1px y rompería la invariante de que alternar tema no mueve
+   * un píxel. En claro el token no existe y el fallback lo resuelve a
+   * `transparent`, así tokens.light.css no se toca. */
+  --cv-stage-edge: #5A6A94;
 
-  /* ─── DERIVADO, no está en §5.7 ─────────────────────────────────
-   * Tampoco hay tinta en §5.3, y negro sobre #3B3A36 es ilegible.
-   * La tinta se invierte; la del escenario no, porque el escenario
-   * sigue siendo negro en ambos temas. */
-  --cv-ink: #E8E6E0;
-  --cv-ink-dim: #8A8880;
+  /* ─── Flotantes ─────────────────────────────────────────────────
+   * El tooltip amarillo pálido sobre un escritorio oscuro grita. Se baja
+   * a un ámbar apagado, que es lo que hacía el propio Windows en sus
+   * temas oscuros, y la tinta se aclara para mantener el contraste.
+   * El velo se profundiza porque aquí tiene que oscurecer un navy, no un
+   * azul claro; --cv-band no se redefine: va sobre la miniatura, que es
+   * la misma foto en los dos temas. */
+  --cv-tooltip: #4A4326;
+  --cv-tooltip-ink: #F2EBD0; /* 8.28:1 sobre el globo oscuro */
+  --cv-overlay: rgb(2 5 14 / 68%);
 
   /* Escenario (--cv-stage, --cv-well, --cv-well-line), acentos
-   * (--cv-blue*, --cv-select) y lecturas (--cv-phosphor, --cv-amber,
-   * --cv-red) NO se redefinen: heredan de tokens.light.css a propósito. */
+   * (--cv-blue*, --cv-select), OSD (--cv-osd, --cv-osd-dim,
+   * --cv-active, --cv-phosphor, --cv-amber, --cv-red), emisión
+   * (--cv-glow-*) y --cv-ink-stage NO se redefinen: heredan de
+   * tokens.light.css a propósito.
+   *
+   * El motivo es el mismo para todos: viven sobre escenario o pozo, y el
+   * escenario es negro en los dos temas. Un neón que cambiara de tono al
+   * pasar a oscuro estaría diciendo que la lectura cambió, que es mentira. */
 }

@@ -55,3 +55,64 @@
   outline: var(--cv-hairline) dotted var(--cv-focus);
   outline-offset: -3px;
 }
+
+/* Deshabilitado: texto GRABADO, no texto gris.
+ *
+ * La convención de la época no baja la opacidad — dibuja el texto en la
+ * sombra y repite una copia 1px abajo a la derecha en la luz, con lo que
+ * la etiqueta parece hundida en la chapa. Es el mismo relieve de
+ * desplazamientos duros de 1px que el resto del sistema, aplicado a
+ * glifos en vez de a cajas, y por eso vive aquí y no suelto en un
+ * componente.
+ *
+ * Ojo con el contraste: --cv-shadow sobre --cv-face da 1.97:1, que NO
+ * cumple AA. No es un descuido — un control deshabilitado está fuera del
+ * flujo de interacción y WCAG 1.4.3 lo exceptúa expresamente. Lo que no
+ * se puede hacer es usar esta clase para texto secundario vivo; para eso
+ * está --cv-ink-dim, que sí cumple. */
+.cv-engraved {
+  color: var(--cv-shadow);
+  text-shadow: 1px 1px 0 var(--cv-hilite);
+}
+
+/* ─── Barra de desplazamiento ───────────────────────────────────────
+ * El único control que dibuja el motor por nosotros, así que se le aplica
+ * el sistema de relieve desde fuera. Se queda en este archivo justamente
+ * por eso: es relieve, no decoración de una pantalla concreta.
+ *
+ * Cuadrada y con bisel duro, como todo el interior. El pulgar sale
+ * (.cv-out), el canal se hunde (.cv-in) — pero escritos a mano, porque un
+ * pseudo-elemento no puede llevar clase. */
+::-webkit-scrollbar {
+  width: calc(16 * var(--cv-u));
+  height: calc(16 * var(--cv-u));
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cv-well);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cv-face);
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-light),
+    inset -1px -1px 0 var(--cv-shadow);
+}
+
+::-webkit-scrollbar-thumb:active {
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+}
+
+/* La esquina donde se cruzan las dos barras. Sin esto el motor la deja
+ * en blanco y se ve un cuadrado luminoso sobre el chasis. */
+::-webkit-scrollbar-corner {
+  background: var(--cv-face);
+}
