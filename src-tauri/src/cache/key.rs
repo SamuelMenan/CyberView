@@ -21,7 +21,8 @@ use std::path::{Path, PathBuf};
 /// redimensionado, la calidad JPEG, aplicar o no la rotación EXIF.
 ///
 /// v2: se pasó de escalar al lado largo a recortar cuadrado.
-pub const CACHE_VERSION: u32 = 2;
+/// v3: calidad JPEG 82 → 90.
+pub const CACHE_VERSION: u32 = 3;
 
 /// `blake3(path ‖ mtime ‖ size ‖ target ‖ CACHE_VERSION)`.
 ///

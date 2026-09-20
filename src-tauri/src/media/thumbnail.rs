@@ -19,27 +19,45 @@ use image::DynamicImage;
 use crate::error::{CvError, CvResult};
 use crate::media::formats;
 
-/// Calidad JPEG de `PLAN.md` §8. Subirla infla la caché sin que se note
-/// a 256px; bajarla saca artefactos en los cielos, que es donde más se
-/// ven en fotos de cámara.
-const JPEG_QUALITY: u8 = 82;
+/// `PLAN.md` §8 fija 82. Se sube a 90 a la vista de cómo se veía.
+///
+/// El razonamiento del 82 vale para fotos —un cielo tolera bien la
+/// cuantización— pero la biblioteca también enseña capturas y fotos con
+/// texto o rótulos, y ahí el 82 se lleva por delante los bordes finos.
+/// El coste es caché: a 90 un cuadrado de 448px pasa de ~45 KB a ~70 KB,
+/// y el presupuesto son 512 MB.
+///
+/// El croma NO se submuestrea: el encoder de `image` usa `h:1, v:1` en
+/// los tres componentes, o sea 4:4:4. Se comprobó en su fuente antes de
+/// tocar este número, porque un 4:2:0 habría sido la causa más probable
+/// y subir la calidad no lo habría arreglado.
+const JPEG_QUALITY: u8 = 90;
 
-/// Los tamaños que se pueden pedir, **en píxeles reales**.
+/// El tamaño se pide **en píxeles exactos**, dentro de un rango.
 ///
-/// No son los tres pasos del toolbar. El toolbar habla en unidades de
-/// diseño (128/192/256), y una unidad de diseño **no es un píxel**: con
-/// `--cv-scale: 1.75` una celda de 256du se dibuja a 448px, y encima
-/// Windows puede estar al 125 % o al 150 %. Pedir 256px para una caja de
-/// 448 es ampliar un 175 %, que es exactamente como se ve.
+/// # Por qué un rango y no una lista de pasos
 ///
-/// Así que aquí van píxeles, en pasos, y el frontend elige el primero que
-/// cubre lo que de verdad va a dibujar. La lista sigue siendo cerrada
-/// porque el tamaño llega por URL y sin validar, un `…/99999/…` pediría
-/// redimensionar a 99999px.
-pub const THUMB_SIZES: &[u32] = &[128, 192, 256, 384, 512, 768, 1024];
+/// Porque cualquier paso que no coincida con la caja obliga al navegador
+/// a reescalar, y reescalar ablanda. Una celda de 256 unidades de diseño
+/// con `--cv-scale: 1.75` mide 448px; el paso más cercano por arriba era
+/// 512, así que el navegador reducía 1,14× con filtro bilineal. Poco,
+/// pero visible, y **encadenado con la compresión** es justo lo que se
+/// veía como "baja calidad".
+///
+/// Pidiendo el tamaño exacto la correspondencia es 1:1 y no hay
+/// resampleado ninguno. El rango sigue acotando el daño: el tamaño llega
+/// por URL, y sin validar un `…/99999/…` pediría redimensionar a
+/// 99999px. El techo cubre una celda grande en una pantalla al 200 %
+/// (256 × 1,75 × 2 = 896) con holgura.
+///
+/// Ojo: unidades de diseño **no** son píxeles. El toolbar habla de
+/// 128/192/256 unidades; cuántos píxeles son eso lo decide `--cv-scale`
+/// y la densidad de la pantalla, y lo calcula el frontend.
+pub const MIN_THUMB: u32 = 64;
+pub const MAX_THUMB: u32 = 2048;
 
 pub fn is_valid_size(target: u32) -> bool {
-    THUMB_SIZES.contains(&target)
+    (MIN_THUMB..=MAX_THUMB).contains(&target)
 }
 
 /// Decodifica, rota y redimensiona. Devuelve JPEG.
@@ -266,26 +284,28 @@ mod tests {
         assert_eq!(read_orientation(&[]), 1);
     }
 
+    /// Un tamaño cualquiera del rango vale, que es lo que permite pedir
+    /// exactamente lo que se va a dibujar y no reescalar nada.
     #[test]
-    fn only_the_listed_sizes_are_valid() {
-        for size in THUMB_SIZES {
-            assert!(is_valid_size(*size));
+    fn any_size_inside_the_range_is_valid() {
+        for size in [MIN_THUMB, 128, 448, 672, 896, MAX_THUMB] {
+            assert!(is_valid_size(size), "{size}");
         }
-        for size in [0, 1, 127, 257, 449, 99999] {
+    }
+
+    /// Y el rango sigue acotando: el tamaño llega por URL.
+    #[test]
+    fn sizes_outside_the_range_are_rejected() {
+        for size in [0, 1, 63, MAX_THUMB + 1, 99999, u32::MAX] {
             assert!(!is_valid_size(size), "{size}");
         }
     }
 
-    /// La celda grande con `--cv-scale: 1.75` se dibuja a 448px, y en un
-    /// monitor al 150 % son 672. Si la lista se quedara en 256, volvería
-    /// la borrosidad que esto arregla.
+    /// El techo cubre la celda grande en una pantalla al 200 %.
     #[test]
-    fn the_list_covers_a_scaled_large_cell_on_a_dense_screen() {
-        let needed = (256.0_f32 * 1.75 * 1.5).ceil() as u32; // 672
-        assert!(
-            THUMB_SIZES.iter().any(|s| *s >= needed),
-            "ningún paso cubre {needed}px"
-        );
+    fn the_ceiling_covers_a_scaled_large_cell_on_a_dense_screen() {
+        let needed = (256.0_f32 * 1.75 * 2.0).ceil() as u32; // 896
+        assert!(is_valid_size(needed), "{needed}px queda fuera del rango");
     }
 
     /// El PNG con alfa llega como RGBA y el codificador JPEG lo rechaza.

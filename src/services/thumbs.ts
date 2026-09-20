@@ -11,10 +11,9 @@
  * qué lado está la frontera.
  */
 
-/** Los tamaños que Rust acepta, **en píxeles reales**. Su espejo. */
-export const THUMB_SIZES = [128, 192, 256, 384, 512, 768, 1024] as const;
-
-export type ThumbSize = (typeof THUMB_SIZES)[number];
+/** El rango que Rust acepta, en píxeles. Su espejo. */
+export const MIN_THUMB = 64;
+export const MAX_THUMB = 2048;
 
 /** Los tres pasos del toolbar, en unidades de diseño. */
 export const THUMB_STEPS = [128, 192, 256] as const;
@@ -36,21 +35,21 @@ function designUnitInPixels(): number {
 }
 
 /**
- * De unidades de diseño a los píxeles que hay que pedir.
+ * De unidades de diseño a los píxeles **exactos** que se van a pintar.
  *
- * Multiplica por la escala del chasis **y** por la densidad de la
- * pantalla: una celda de 256du con `--cv-scale: 1.75` en un monitor al
- * 150 % ocupa 672 píxeles físicos, y servirle una miniatura de 256 se ve
- * exactamente como se veía — borrosa.
+ * Multiplica por la escala del chasis y por la densidad de la pantalla:
+ * una celda de 256du con `--cv-scale: 1.75` mide 448px, y en un monitor
+ * al 150 % son 672 píxeles físicos.
  *
- * Redondea hacia arriba al siguiente paso permitido. Nunca hacia abajo:
- * quedarse corto es el defecto que esto viene a arreglar.
+ * Devuelve el número exacto y no un paso de una lista, para que la
+ * correspondencia sea 1:1 y el navegador no tenga que reescalar. Un
+ * reescalado del 14 % ya ablanda lo suficiente como para notarse.
  */
-export function pixelsFor(step: ThumbStep): ThumbSize {
+export function pixelsFor(step: ThumbStep): number {
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-  const needed = Math.ceil(step * designUnitInPixels() * dpr);
+  const exact = Math.ceil(step * designUnitInPixels() * dpr);
 
-  return THUMB_SIZES.find((size) => size >= needed) ?? THUMB_SIZES[THUMB_SIZES.length - 1];
+  return Math.min(Math.max(exact, MIN_THUMB), MAX_THUMB);
 }
 
 /* En Windows los esquemas propios NO se sirven como `cvthumb://`.
@@ -65,9 +64,7 @@ export function pixelsFor(step: ThumbStep): ThumbSize {
  *
  * CyberView solo apunta a Windows, pero la otra rama se deja escrita: es
  * una línea y evita que esto falle en silencio si algún día se prueba
- * fuera. La detección va contra el user agent porque es lo único
- * disponible de forma síncrona, y `thumbUrl` se llama una vez por celda
- * durante el render. */
+ * fuera. */
 const IS_WINDOWS =
   typeof navigator !== "undefined" && navigator.userAgent.includes("Windows");
 
@@ -78,7 +75,7 @@ const IS_WINDOWS =
  * rutas de Windows van llenas de `\` y `:`, y `encodeURI` los deja pasar
  * tal cual, con lo que la URL se parte por donde no debe.
  */
-export function thumbUrl(path: string, size: ThumbSize): string {
+export function thumbUrl(path: string, size: number): string {
   const encoded = encodeURIComponent(path);
   return IS_WINDOWS
     ? `http://cvthumb.localhost/${size}/${encoded}`

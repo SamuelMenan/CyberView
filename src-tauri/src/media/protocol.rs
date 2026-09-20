@@ -28,7 +28,7 @@
 //! El handler recibe una ruta arbitraria desde la página, así que filtra
 //! antes de abrir nada:
 //!
-//! - el tamaño tiene que ser uno de los tres del toolbar; si no, un
+//! - el tamaño tiene que caer dentro del rango permitido; si no, un
 //!   `…/99999/…` pediría redimensionar a 99999 px;
 //! - la extensión tiene que ser decodificable, así que esto **solo puede
 //!   leer imágenes** — no un `.env`, no un `.exe`, no un documento.
@@ -229,17 +229,20 @@ mod tests {
         }
     }
 
+    /// Cualquier tamaño del rango, que es lo que permite pedir justo lo
+    /// que se va a dibujar sin que el navegador reescale.
     #[test]
-    fn accepts_the_three_toolbar_sizes() {
-        for size in thumbnail::THUMB_SIZES {
+    fn accepts_any_size_inside_the_range() {
+        for size in [thumbnail::MIN_THUMB, 128, 448, 672, 896, thumbnail::MAX_THUMB] {
             assert!(parse(&uri(&size.to_string(), "a.jpg")).is_some(), "{size}");
         }
     }
 
     /// Sin esto, una URL pediría redimensionar a 99999 px.
     #[test]
-    fn rejects_sizes_outside_the_toolbar() {
-        for size in ["0", "1", "255", "257", "99999", "-1", "abc", ""] {
+    fn rejects_sizes_outside_the_range() {
+        let too_big = (thumbnail::MAX_THUMB + 1).to_string();
+        for size in ["0", "1", "63", &too_big, "99999", "-1", "abc", ""] {
             assert!(parse(&uri(size, "a.jpg")).is_none(), "{size}");
         }
     }
