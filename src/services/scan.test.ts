@@ -92,7 +92,7 @@ describe("cancelScan", () => {
 describe("subscribeToScan", () => {
   it("escucha los cinco eventos del contrato", async () => {
     const { unlistens } = wireListen();
-    await subscribeToScan("scan-0", {});
+    await subscribeToScan({});
 
     expect(listen).toHaveBeenCalledTimes(5);
     expect(listen.mock.calls.map((c) => c[0]).sort()).toEqual(
@@ -106,7 +106,8 @@ describe("subscribeToScan", () => {
     const onBatch = vi.fn();
     const onFinished = vi.fn();
 
-    await subscribeToScan("scan-0", { onBatch, onFinished });
+    const sub = await subscribeToScan({ onBatch, onFinished });
+    sub.attach("scan-0");
 
     emit(SCAN_EVENTS.batch, { scanId: "scan-0", items: [] });
     emit(SCAN_EVENTS.finished, { scanId: "scan-0", totals: {}, cameraModel: null });
@@ -123,7 +124,8 @@ describe("subscribeToScan", () => {
     const onBatch = vi.fn();
     const onError = vi.fn();
 
-    await subscribeToScan("scan-0", { onBatch, onError });
+    const sub = await subscribeToScan({ onBatch, onError });
+    sub.attach("scan-0");
 
     emit(SCAN_EVENTS.batch, { scanId: "scan-1", items: [{ id: "x" }] });
     emit(SCAN_EVENTS.error, { scanId: "scan-1", path: null, code: "access-denied" });
@@ -134,7 +136,8 @@ describe("subscribeToScan", () => {
 
   it("no revienta si no se pasa handler para un evento", async () => {
     const { emit } = wireListen();
-    await subscribeToScan("scan-0", {});
+    const sub = await subscribeToScan({});
+    sub.attach("scan-0");
 
     expect(() => emit(SCAN_EVENTS.progress, { scanId: "scan-0", dirs: 1, files: 2, bytes: 3 }))
       .not.toThrow();
@@ -143,11 +146,65 @@ describe("subscribeToScan", () => {
   /* Olvidarse de uno es la fuga clásica de esta clase de API. */
   it("un solo unlisten cierra los cinco", async () => {
     const { unlistens } = wireListen();
-    const unsubscribe = await subscribeToScan("scan-0", {});
+    const sub = await subscribeToScan({});
 
-    unsubscribe();
+    sub.unlisten();
 
     expect(unlistens).toHaveLength(5);
     for (const off of unlistens) expect(off).toHaveBeenCalledOnce();
+  });
+
+  /* La carrera que casi se cuela. `scan_folder` lanza el recorrido y
+   * LUEGO devuelve el id, así que con una carpeta de tres archivos el
+   * escaneo entero ocurre antes de que el frontend sepa a qué id
+   * atenerse. Si esos eventos se perdieran, la pantalla se quedaría en
+   * SCANNING para siempre. */
+  it("entrega lo que llegó antes de saber el scanId", async () => {
+    const { emit } = wireListen();
+    const onBatch = vi.fn();
+    const onFinished = vi.fn();
+
+    const sub = await subscribeToScan({ onBatch, onFinished });
+
+    // El escaneo entero ocurre antes del attach.
+    emit(SCAN_EVENTS.batch, { scanId: "scan-0", items: [{ id: "a" }] });
+    emit(SCAN_EVENTS.finished, { scanId: "scan-0", totals: {}, cameraModel: null });
+
+    expect(onBatch).not.toHaveBeenCalled();
+
+    sub.attach("scan-0");
+
+    expect(onBatch).toHaveBeenCalledOnce();
+    expect(onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("respeta el orden al entregar lo guardado", async () => {
+    const { emit } = wireListen();
+    const seen: number[] = [];
+
+    const sub = await subscribeToScan({
+      onProgress: ({ files }) => seen.push(files),
+    });
+
+    for (const files of [1, 2, 3]) {
+      emit(SCAN_EVENTS.progress, { scanId: "scan-0", dirs: 0, files, bytes: 0 });
+    }
+    sub.attach("scan-0");
+
+    expect(seen).toEqual([1, 2, 3]);
+  });
+
+  /* Lo guardado de otro escaneo se tira al adjuntar, así que el buffer
+   * no puede crecer con correo ajeno. */
+  it("descarta lo guardado de otro escaneo al adjuntar", async () => {
+    const { emit } = wireListen();
+    const onBatch = vi.fn();
+
+    const sub = await subscribeToScan({ onBatch });
+
+    emit(SCAN_EVENTS.batch, { scanId: "scan-9", items: [] });
+    sub.attach("scan-0");
+
+    expect(onBatch).not.toHaveBeenCalled();
   });
 });

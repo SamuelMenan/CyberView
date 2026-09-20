@@ -74,40 +74,68 @@ export async function getSupportedFormats(): Promise<SupportedFormats> {
   }
 }
 
+export interface ScanSubscription {
+  /** Fija a qué escaneo pertenece esta suscripción y entrega lo guardado. */
+  attach: (scanId: string) => void;
+  /** Cierra los cinco oyentes. */
+  unlisten: UnlistenFn;
+}
+
 /**
- * Escucha los cinco eventos de **un** escaneo.
+ * Escucha los cinco eventos y **luego** decide de qué escaneo son.
  *
- * Devuelve un solo `unlisten` que los cierra todos. Hay que llamarlo
- * aunque el escaneo haya terminado: `scan:finished` no da de baja a los
- * oyentes.
+ * # Por qué no recibe el `scanId`
  *
- * Se suscribe antes de que exista el `scanId` en los casos en que el
- * llamante quiera no perderse nada, así que acepta el id por separado y
- * no lo deduce.
+ * Porque todavía no existe. `scan_folder` lanza el recorrido y después
+ * devuelve el id, así que entre una cosa y otra ya se están emitiendo
+ * eventos. Suscribirse al recibir el id es llegar tarde: con una carpeta
+ * de tres archivos el escaneo termina antes de que los cinco `listen()`
+ * completen su ida y vuelta, `scan:finished` se emite al vacío y la
+ * pantalla se queda en SCANNING para siempre.
+ *
+ * Así que el orden se invierte: primero se escucha, después se arranca.
+ * Lo que llegue antes de saber el id se guarda, y `attach(scanId)` lo
+ * entrega de golpe y en orden.
+ *
+ * Solo se retiene lo del escaneo al que uno acaba atado; lo de cualquier
+ * otro se descarta al adjuntar, así que el buffer no puede crecer con
+ * correo ajeno.
  */
-export async function subscribeToScan(
-  scanId: string,
-  handlers: ScanHandlers,
-): Promise<UnlistenFn> {
-  /* `mine` es lo que evita que dos escaneos simultáneos se mezclen. Un
-   * payload de otro escaneo se descarta en silencio: no es un error, es
-   * correo para otro. */
-  const mine =
+export function subscribeToScan(handlers: ScanHandlers): Promise<ScanSubscription> {
+  let scanId: string | null = null;
+  let pending: Array<() => void> = [];
+
+  /* Mientras no haya id, se encola. Cuando lo hay, se filtra. Un payload
+   * de otro escaneo se descarta en silencio: no es un error, es correo
+   * para otro. */
+  const route =
     <T extends { scanId: string }>(handler?: (event: T) => void) =>
     (payload: T) => {
+      if (scanId === null) {
+        pending.push(() => {
+          if (payload.scanId === scanId) handler?.(payload);
+        });
+        return;
+      }
       if (payload.scanId !== scanId) return;
       handler?.(payload);
     };
 
-  const unlisteners = await Promise.all([
-    listen<ScanStarted>(SCAN_EVENTS.started, (e) => mine(handlers.onStarted)(e.payload)),
-    listen<ScanBatch>(SCAN_EVENTS.batch, (e) => mine(handlers.onBatch)(e.payload)),
-    listen<ScanProgress>(SCAN_EVENTS.progress, (e) => mine(handlers.onProgress)(e.payload)),
-    listen<ScanFinished>(SCAN_EVENTS.finished, (e) => mine(handlers.onFinished)(e.payload)),
-    listen<ScanError>(SCAN_EVENTS.error, (e) => mine(handlers.onError)(e.payload)),
-  ]);
-
-  return () => {
-    for (const unlisten of unlisteners) unlisten();
-  };
+  return Promise.all([
+    listen<ScanStarted>(SCAN_EVENTS.started, (e) => route(handlers.onStarted)(e.payload)),
+    listen<ScanBatch>(SCAN_EVENTS.batch, (e) => route(handlers.onBatch)(e.payload)),
+    listen<ScanProgress>(SCAN_EVENTS.progress, (e) => route(handlers.onProgress)(e.payload)),
+    listen<ScanFinished>(SCAN_EVENTS.finished, (e) => route(handlers.onFinished)(e.payload)),
+    listen<ScanError>(SCAN_EVENTS.error, (e) => route(handlers.onError)(e.payload)),
+  ]).then((unlisteners) => ({
+    attach: (id: string) => {
+      scanId = id;
+      const queued = pending;
+      pending = [];
+      for (const deliver of queued) deliver();
+    },
+    unlisten: () => {
+      for (const unlisten of unlisteners) unlisten();
+    },
+  }));
 }

@@ -1,0 +1,113 @@
+/* CyberView — la pantalla de origen.
+ *
+ * Primera mudanza de recetas: el botón y el pozo de lectura salen de
+ * StyleSample.css, que se borra. Se copian aquí en vez de importarse
+ * porque la muestra no es una librería — es una página que documenta, y
+ * depender de ella sería atarse al archivo que va a desaparecer.
+ *
+ * Todo lo de dentro es INTERIOR: bisel duro de 1px vía chrome.css,
+ * esquinas cuadradas, denso. La carcasa la pone ShellFrame y no se toca
+ * desde aquí.
+ */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cv-grid-3);
+  height: 100%;
+  padding: var(--cv-grid-4);
+  /* El escenario es negro: es un pozo, no chasis. Por eso los rótulos de
+   * aquí usan tinta de escenario y no la del panel. */
+  background: var(--cv-stage);
+}
+
+.home-title {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.home-hint {
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd-dim);
+}
+
+/* Receta del botón, traída de StyleSample.css §3. El padding vive en
+ * variables locales para poder reponerlo en :active sin que el contenido
+ * salte a la izquierda — ver la nota de composición en chrome.css. */
+.home-btn {
+  --btn-pad-y: var(--cv-grid);
+  --btn-pad-x: var(--cv-grid-3);
+
+  min-width: calc(76 * var(--cv-u));
+  padding: var(--btn-pad-y) var(--btn-pad-x);
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+.home-btn:active {
+  padding: calc(var(--btn-pad-y) + 1px) var(--btn-pad-x) var(--btn-pad-y)
+    calc(var(--btn-pad-x) + 1px);
+}
+
+.home-btn:disabled {
+  color: var(--cv-ink-dim);
+}
+
+/* El pozo de lecturas. Los valores son OSD y por eso van dentro de un
+ * pozo negro: --cv-phosphor no pasa AA sobre el chasis pálido. */
+.home-readout {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--cv-grid) var(--cv-grid-3);
+  padding: var(--cv-pad-panel-lg);
+  min-width: calc(200 * var(--cv-u));
+  background: var(--cv-well);
+}
+
+.home-key {
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-stage);
+}
+
+.home-val {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-phosphor);
+}
+
+/* Ámbar mientras algo está en curso, blanco cuando ya no lo está. Es el
+ * reparto de señal de CLAUDE.md, no decoración. */
+.home-status {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.home-status.is-running {
+  color: var(--cv-active);
+}
+
+/* La ruta escaneada. Se trunca por la izquierda: el final de una ruta
+ * dice más que el principio. */
+.home-root {
+  max-width: calc(320 * var(--cv-u));
+  overflow: hidden;
+  direction: rtl;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd-dim);
+}

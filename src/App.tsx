@@ -1,82 +1,32 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
-/* TEMP PROBE — frameless-window risk check. Delete this block, the
-   <DragProbe /> usage below, and "decorations": false in tauri.conf.json
-   once the snap/resize behaviour has been judged on a real machine. */
-function DragProbe() {
-  return (
-    <div
-      data-tauri-drag-region
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 22,
-        background: "#1f2933",
-        color: "#e4e7eb",
-        font: "11px Tahoma, sans-serif",
-        display: "flex",
-        alignItems: "center",
-        paddingLeft: 8,
-        userSelect: "none",
-        zIndex: 9999,
-      }}
-    >
-      drag here
-    </div>
-  );
-}
+import ShellFrame from "./components/ShellFrame";
+import HomeView from "./views/HomeView";
+import { useUi } from "./store/ui";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
-
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+/* La carcasa y la elección de vista. Nada más.
+ *
+ * CLAUDE.md fija este archivo por debajo de 80 líneas, y la regla tiene
+ * dientes: en cuanto App empieza a saber de escaneos, de selección o de
+ * importación, se convierte en el sitio donde acaba todo lo que no tiene
+ * casa. La vista sale de `store/ui.ts`, no de un router.
+ */
+export default function App() {
+  const view = useUi((s) => s.view);
 
   return (
-    <>
-      <DragProbe />
-      <main className="container">
-        <h1>Welcome to Tauri + React</h1>
+    <ShellFrame className="app-shell">
+      {/* La ventana no tiene barra de título (`decorations: false`), así
+          que sin una zona de arrastre no se puede mover. Es provisional:
+          cuando exista la banda superior con el orbe y los botones de
+          ventana, el arrastre vive ahí, como en la referencia. */}
+      <div className="app-drag" data-tauri-drag-region />
 
-        <div className="row">
-          <a href="https://vite.dev" target="_blank">
-            <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-          </a>
-          <a href="https://tauri.app" target="_blank">
-            <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-          </a>
-          <a href="https://react.dev" target="_blank">
-            <img src={reactLogo} className="logo react" alt="React logo" />
-          </a>
-        </div>
-        <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            greet();
-          }}
-        >
-          <input
-            id="greet-input"
-            onChange={(e) => setName(e.currentTarget.value)}
-            placeholder="Enter a name..."
-          />
-          <button type="submit">Greet</button>
-        </form>
-        <p>{greetMsg}</p>
-      </main>
-    </>
+      <div className="app-stage">
+        {/* `library` todavía no tiene vista; cae en Home a propósito en
+            vez de en una pantalla en blanco. */}
+        {view === "home" || view === "library" ? <HomeView /> : null}
+      </div>
+    </ShellFrame>
   );
 }
-
-export default App;

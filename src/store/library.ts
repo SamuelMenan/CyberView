@@ -1,0 +1,96 @@
+/* El estado de la biblioteca: lo que hay y lo que se está escaneando.
+ *
+ * `PLAN.md` §3 pone el store fuera de `hooks/` a propósito: este estado
+ * es global y atraviesa funcionalidades. Esconderlo en un hook acabaría
+ * en prop drilling.
+ *
+ * Aquí **no** se llama a `invoke()` ni se escucha a Tauri: eso es de
+ * `services/`. Este módulo recibe lo que la vista le pasa y lo acumula.
+ * La separación es lo que permite probarlo sin doblar nada.
+ */
+
+import { create } from "zustand";
+
+import type { MediaItem, ScanTotals } from "../types/media";
+
+export type ScanStatus = "idle" | "scanning" | "complete" | "cancelled";
+
+/** Una entrada ilegible. Se guarda el código, no una frase. */
+export interface SkippedEntry {
+  path: string | null;
+  code: string;
+}
+
+interface LibraryState {
+  status: ScanStatus;
+  /** El escaneo vivo, o `null`. Es lo que hace falta para cancelar. */
+  scanId: string | null;
+  root: string | null;
+  items: MediaItem[];
+  totals: ScanTotals;
+  skipped: SkippedEntry[];
+
+  startScan: (scanId: string, root: string) => void;
+  addBatch: (items: MediaItem[]) => void;
+  setProgress: (progress: Pick<ScanTotals, "dirs" | "files" | "bytes">) => void;
+  addSkipped: (entry: SkippedEntry) => void;
+  finishScan: (totals: ScanTotals) => void;
+  reset: () => void;
+}
+
+const EMPTY_TOTALS: ScanTotals = {
+  dirs: 0,
+  files: 0,
+  bytes: 0,
+  skipped: 0,
+  cancelled: false,
+};
+
+export const useLibrary = create<LibraryState>((set) => ({
+  status: "idle",
+  scanId: null,
+  root: null,
+  items: [],
+  totals: EMPTY_TOTALS,
+  skipped: [],
+
+  /* Arrancar limpia lo anterior. Acumular dos escaneos en la misma
+   * cuadrícula mezclaría dos tarjetas, y el usuario no vería de dónde
+   * salió cada foto. */
+  startScan: (scanId, root) =>
+    set({
+      status: "scanning",
+      scanId,
+      root,
+      items: [],
+      totals: EMPTY_TOTALS,
+      skipped: [],
+    }),
+
+  /* Los lotes se concatenan sin ordenar. `PLAN.md` §2.2: se ordena una
+   * vez al final, no 25 veces durante el escaneo. */
+  addBatch: (items) => set((s) => ({ items: s.items.concat(items) })),
+
+  setProgress: (progress) => set((s) => ({ totals: { ...s.totals, ...progress } })),
+
+  addSkipped: (entry) => set((s) => ({ skipped: s.skipped.concat(entry) })),
+
+  /* El escaneo termina aunque lo hayan cancelado: los totales son
+   * válidos, son lo que se alcanzó a ver. */
+  finishScan: (totals) =>
+    set({
+      status: totals.cancelled ? "cancelled" : "complete",
+      scanId: null,
+      totals,
+    }),
+
+  reset: () =>
+    set({
+      status: "idle",
+      scanId: null,
+      root: null,
+      items: [],
+      totals: EMPTY_TOTALS,
+      skipped: [],
+    }),
+}));
