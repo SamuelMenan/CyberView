@@ -22,16 +22,16 @@ export const CHASSIS_DU = { width: 734, height: 442 } as const;
 
 /* Qué parte de la pantalla ocupa.
  *
- * Pasó por dos tercios, tres cuartos y cuatro quintos, y en un monitor
- * grande seguía quedándose corto. Esto es prácticamente el techo de lo
- * que puede ocupar una ventana **sin ser** la pantalla: deja unos 110px
- * por debajo en un monitor de 1440, sitio justo para la barra de tareas
- * y poco más.
+ * Cuatro quintos del ancho. Pasó por dos tercios y por tres cuartos, y en
+ * un monitor grande seguía quedándose corto: la referencia es una ventana
+ * que convive con otras cosas, pero no una pastilla perdida en una
+ * esquina del escritorio.
  *
- * Si hiciera falta más que esto, lo que se quiere no es una skin más
- * grande: es el modo completo, que para eso existe. */
-const WIDTH_FRACTION = 0.85;
-const HEIGHT_FRACTION = 0.9;
+ * La altura va por encima del ancho porque abajo está la barra de tareas
+ * y arriba no hay nada que esquivar. Aun así deja unos 200px libres en un
+ * monitor de 1440, que es sitio de sobra para ella. */
+const WIDTH_FRACTION = 0.8;
+const HEIGHT_FRACTION = 0.85;
 
 /* Suelo: por debajo de esto el texto de 11px deja de leerse y los
  * biseles de 1px se comen el diseño. Es además la escala con la que se
