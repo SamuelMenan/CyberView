@@ -1,0 +1,153 @@
+/* Lo que puede romperse de verdad en la fachada: el filtrado por
+ * `scanId` y la baja de los cinco oyentes.
+ *
+ * Tauri se sustituye por un doble. No es por comodidad: `listen` y
+ * `invoke` solo existen dentro del WebView, así que sin doble no hay
+ * forma de probar esta capa fuera de la aplicación. Lo que se prueba es
+ * nuestra lógica —filtrar, desuscribir, normalizar el error—, nunca la
+ * de Tauri.
+ */
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const invoke = vi.fn();
+const listen = vi.fn();
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invoke(...args) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => listen(...args) }));
+
+const { cancelScan, scanFolder, subscribeToScan } = await import("./scan");
+const { SCAN_EVENTS } = await import("../types/ipc");
+
+/** Guarda el handler de cada evento para poder dispararlos a mano. */
+type Emit = (event: string, payload: unknown) => void;
+
+function wireListen(): { emit: Emit; unlistens: ReturnType<typeof vi.fn>[] } {
+  const handlers = new Map<string, (e: { payload: unknown }) => void>();
+  const unlistens: ReturnType<typeof vi.fn>[] = [];
+
+  listen.mockImplementation((name: string, handler: (e: { payload: unknown }) => void) => {
+    handlers.set(name, handler);
+    const off = vi.fn();
+    unlistens.push(off);
+    return Promise.resolve(off);
+  });
+
+  return {
+    emit: (event, payload) => handlers.get(event)?.({ payload }),
+    unlistens,
+  };
+}
+
+beforeEach(() => {
+  invoke.mockReset();
+  listen.mockReset();
+});
+
+describe("scanFolder", () => {
+  it("pasa la ruta y devuelve el scanId", async () => {
+    invoke.mockResolvedValue("scan-0");
+
+    await expect(scanFolder("E:\\DCIM")).resolves.toBe("scan-0");
+    expect(invoke).toHaveBeenCalledWith("scan_folder", { path: "E:\\DCIM" });
+  });
+
+  it("rechaza con un CvError normalizado", async () => {
+    invoke.mockRejectedValue({
+      code: "not-found",
+      message: "CyberView couldn't find this file or folder.",
+    });
+
+    await expect(scanFolder("E:\\NADA")).rejects.toEqual({
+      code: "not-found",
+      message: "CyberView couldn't find this file or folder.",
+    });
+  });
+
+  /* Un panic no llega a la pantalla ni pasando por aquí. */
+  it("convierte un rechazo crudo en la frase genérica", async () => {
+    invoke.mockRejectedValue("thread 'main' panicked at src/lib.rs:42");
+
+    await expect(scanFolder("E:\\DCIM")).rejects.toEqual({
+      code: "unexpected",
+      message: "Something went wrong inside CyberView.",
+    });
+  });
+});
+
+describe("cancelScan", () => {
+  it("manda el scanId en camelCase, como espera Tauri", async () => {
+    invoke.mockResolvedValue(true);
+
+    await expect(cancelScan("scan-3")).resolves.toBe(true);
+    expect(invoke).toHaveBeenCalledWith("cancel_scan", { scanId: "scan-3" });
+  });
+
+  it("false no es un fallo: el escaneo ya no estaba vivo", async () => {
+    invoke.mockResolvedValue(false);
+    await expect(cancelScan("scan-404")).resolves.toBe(false);
+  });
+});
+
+describe("subscribeToScan", () => {
+  it("escucha los cinco eventos del contrato", async () => {
+    const { unlistens } = wireListen();
+    await subscribeToScan("scan-0", {});
+
+    expect(listen).toHaveBeenCalledTimes(5);
+    expect(listen.mock.calls.map((c) => c[0]).sort()).toEqual(
+      Object.values(SCAN_EVENTS).slice().sort(),
+    );
+    expect(unlistens).toHaveLength(5);
+  });
+
+  it("entrega lo que es de este escaneo", async () => {
+    const { emit } = wireListen();
+    const onBatch = vi.fn();
+    const onFinished = vi.fn();
+
+    await subscribeToScan("scan-0", { onBatch, onFinished });
+
+    emit(SCAN_EVENTS.batch, { scanId: "scan-0", items: [] });
+    emit(SCAN_EVENTS.finished, { scanId: "scan-0", totals: {}, cameraModel: null });
+
+    expect(onBatch).toHaveBeenCalledOnce();
+    expect(onFinished).toHaveBeenCalledOnce();
+  });
+
+  /* La razón de que esta función exista. Cambiar de carpeta a media
+   * carga deja dos escaneos vivos, y sin filtro los archivos del
+   * segundo aparecerían en la cuadrícula del primero. */
+  it("descarta lo que es de otro escaneo", async () => {
+    const { emit } = wireListen();
+    const onBatch = vi.fn();
+    const onError = vi.fn();
+
+    await subscribeToScan("scan-0", { onBatch, onError });
+
+    emit(SCAN_EVENTS.batch, { scanId: "scan-1", items: [{ id: "x" }] });
+    emit(SCAN_EVENTS.error, { scanId: "scan-1", path: null, code: "access-denied" });
+
+    expect(onBatch).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("no revienta si no se pasa handler para un evento", async () => {
+    const { emit } = wireListen();
+    await subscribeToScan("scan-0", {});
+
+    expect(() => emit(SCAN_EVENTS.progress, { scanId: "scan-0", dirs: 1, files: 2, bytes: 3 }))
+      .not.toThrow();
+  });
+
+  /* Olvidarse de uno es la fuga clásica de esta clase de API. */
+  it("un solo unlisten cierra los cinco", async () => {
+    const { unlistens } = wireListen();
+    const unsubscribe = await subscribeToScan("scan-0", {});
+
+    unsubscribe();
+
+    expect(unlistens).toHaveLength(5);
+    for (const off of unlistens) expect(off).toHaveBeenCalledOnce();
+  });
+});
