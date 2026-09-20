@@ -108,3 +108,38 @@
   outline: var(--cv-hairline) dotted var(--cv-focus);
   outline-offset: calc(-3 * var(--cv-u));
 }
+
+/* ── Iconos en la fila, a tamaño completo ──────────────────────────────
+ * Sin saliente no hay dónde poner una columna de tejas: quedarían
+ * flotando a la izquierda del riel, fuera del cuerpo. Aquí el icono va
+ * donde va en cualquier lista, pegado a su texto.
+ *
+ * Sigue siendo CARCASA —redondeado y con brillo blando, como la teja— y
+ * no interior: es la misma pieza en otro sitio, no otra pieza. */
+
+.rail.has-inline-icons {
+  /* Sin la columna de tejas delante, el riel arranca donde arrancaría el
+   * saliente: ese ancho ya no lo usa nadie. */
+  left: var(--cv-x-rail);
+
+  /* Y se ensancha lo que ocupa el icono más su hueco. Sin esto la
+   * etiqueta se recorta —"ALL MED…"— porque el ancho del riel está
+   * medido para texto solo. El número no es a ojo: es exactamente
+   * `.rail-icon` más el `gap` de `.rail-tab`. */
+  width: calc(var(--cv-w-rail) + 20 * var(--cv-u));
+}
+
+.rail-tab {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--cv-u));
+}
+
+.rail-icon {
+  flex: 0 0 auto;
+  width: calc(14 * var(--cv-u));
+  height: calc(14 * var(--cv-u));
+  border-radius: calc(2 * var(--cv-u));
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-tile-grad);
+}

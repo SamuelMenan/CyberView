@@ -33,6 +33,12 @@ export default function App() {
   const mode = useWindowMode();
   const foot = useShellFoot();
 
+  /* Sin nada escaneado el riel no lleva a ninguna parte, así que no se
+   * enseña: una fila de pestañas muertas es peor que ninguna. */
+  const rail = hasMedia ? (
+    <LibraryRail tabs={tabs} active={active} onSelect={select} inlineIcons={mode === "full"} />
+  ) : undefined;
+
   return (
     <ShellFrame className="app-shell" shaped={mode === "min"}>
       {/* Se arrastra desde TODO el chasis, por debajo de los controles:
@@ -52,7 +58,7 @@ export default function App() {
 
       <ShellBody
         withBands={mode === "full"}
-        rail={hasMedia ? <LibraryRail tabs={tabs} active={active} onSelect={select} /> : undefined}
+        rail={rail}
         stage={
           view === "import" ? <ImportView /> : view === "library" ? <LibraryView /> : <HomeView />
         }

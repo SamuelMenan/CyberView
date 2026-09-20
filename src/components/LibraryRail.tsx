@@ -23,23 +23,36 @@ export default function LibraryRail<T extends string>({
   tabs,
   active,
   onSelect,
+  inlineIcons = false,
 }: {
   tabs: RailTab<T>[];
   active: T;
   onSelect: (id: T) => void;
+  /**
+   * Iconos dentro de la fila en vez de en columna sobre el saliente.
+   *
+   * A tamaño completo **no hay saliente**: el chasis es un rectángulo, y
+   * una columna de tejas colocada donde estaría el saliente queda
+   * flotando suelta a la izquierda del riel, fuera de todo. Ahí el icono
+   * va donde va en cualquier lista: al lado de su texto.
+   */
+  inlineIcons?: boolean;
 }) {
   return (
     <>
-      {/* Las tejas van sobre el saliente, fuera del cuerpo. Todavía sin
-          glifos: `VISUAL.md` §9 los tiene pendientes, y marcar una activa
-          mientras están vacías las convierte en casillas de verificación. */}
-      <div className="tiles" aria-hidden="true">
-        {tabs.map((tab) => (
-          <span key={tab.id} className="tile" />
-        ))}
-      </div>
+      {/* Las tejas van sobre el saliente, y el saliente solo existe a
+          tamaño mínimo. Todavía sin glifos: `VISUAL.md` §9 los tiene
+          pendientes, y marcar una activa mientras están vacías las
+          convierte en casillas de verificación. */}
+      {!inlineIcons && (
+        <div className="tiles" aria-hidden="true">
+          {tabs.map((tab) => (
+            <span key={tab.id} className="tile" />
+          ))}
+        </div>
+      )}
 
-      <nav className="rail">
+      <nav className={inlineIcons ? "rail has-inline-icons" : "rail"}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -48,6 +61,7 @@ export default function LibraryRail<T extends string>({
             aria-current={tab.id === active ? "page" : undefined}
             onClick={() => onSelect(tab.id)}
           >
+            {inlineIcons && <span className="rail-icon" aria-hidden="true" />}
             {tab.label}
           </button>
         ))}
