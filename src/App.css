@@ -14,23 +14,16 @@
   height: 100%;
 }
 
-/* La zona de arrastre, mientras no exista la banda superior. Va por
- * encima del contenido pero solo en los primeros píxeles, así que no
- * roba clics a nada. */
-.app-drag {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--cv-grid-4);
-  z-index: 2;
-}
-
-/* El escenario, empotrado dentro del margen de la carcasa. Los valores
- * salen de --cv-scoop y del grosor del canto: es el hueco que deja la
- * silueta, no un margen elegido a ojo. */
+/* El escenario, empotrado dentro del margen de la carcasa.
+ *
+ * El borde superior es --cv-h-shell-top, la altura de la banda: el
+ * contenido empieza donde acaba el orbe, no donde acaba el platillo. Los
+ * laterales salen del saliente, que sobresale por la izquierda. */
 .app-stage {
   position: absolute;
-  inset: var(--cv-scoop) var(--cv-grid-3) var(--cv-grid-3);
+  top: var(--cv-h-shell-top);
+  left: calc(var(--cv-wing-out) + var(--cv-grid-3));
+  right: var(--cv-grid-3);
+  bottom: var(--cv-grid-3);
   overflow: hidden;
 }

@@ -1,5 +1,6 @@
 import "./App.css";
 
+import ShellChrome from "./components/ShellChrome";
 import ShellFrame from "./components/ShellFrame";
 import HomeView from "./views/HomeView";
 import ImportView from "./views/ImportView";
@@ -18,11 +19,7 @@ export default function App() {
 
   return (
     <ShellFrame className="app-shell">
-      {/* La ventana no tiene barra de título (`decorations: false`), así
-          que sin una zona de arrastre no se puede mover. Es provisional:
-          cuando exista la banda superior con el orbe y los botones de
-          ventana, el arrastre vive ahí, como en la referencia. */}
-      <div className="app-drag" data-tauri-drag-region />
+      <ShellChrome />
 
       <div className="app-stage">
         {view === "import" ? (

@@ -18,6 +18,14 @@ export const STRINGS = {
     name: "CYBERVIEW",
   },
 
+  /* Los controles de la ventana. Con `decorations: false` no hay marco
+   * de sistema, así que estos nombres son lo único que un lector de
+   * pantalla va a encontrar. */
+  window: {
+    minimize: "MINIMIZE",
+    close: "CLOSE",
+  },
+
   home: {
     /* La pantalla vacía del SPEC §27: sin tarjeta, se ofrece elegir
      * carpeta a mano. No se finge detección de hardware. */

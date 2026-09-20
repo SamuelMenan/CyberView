@@ -1,0 +1,84 @@
+/* CyberView — la banda superior de la carcasa.
+ *
+ * Mudada desde StyleSample.css, que se borra. Es CARCASA, no interior:
+ * redondos y con brillo blando, sin biseles duros. Es justo aquí donde la
+ * frontera entre los dos sistemas de profundidad tiene que verse — a tres
+ * píxeles hay biseles de 1px y estos no los tienen.
+ *
+ * Solo depende de tokens, que main.tsx carga en la raíz.
+ */
+
+/* ── Banda superior: orbe y botones de ventana ────────────────────
+ * No es una barra de título. La referencia no tiene ninguna: el canto
+ * superior es una curva continua —baja en platillo sobre el escenario y
+ * vuelve a subir en el hombro derecho, sobre el panel de tarjeta— y estas
+ * piezas flotan sobre ella. La altura de la banda (35du) está por debajo
+ * del fondo del platillo (15du), así que ninguna se sale del marco. */
+
+.shell-top {
+  position: absolute;
+  top: 0;
+  left: var(--cv-wing-out);
+  right: 0;
+  height: var(--cv-h-shell-top);
+}
+
+.orb {
+  position: absolute;
+  left: calc(6 * var(--cv-u));
+  top: calc(9 * var(--cv-u));
+  width: var(--cv-orb);
+  height: var(--cv-orb);
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-orb-grad);
+}
+
+.win {
+  position: absolute;
+  top: calc(4 * var(--cv-u));
+  right: calc(8 * var(--cv-u));
+  display: flex;
+  gap: var(--cv-grid);
+}
+
+/* Carcasa, no interior: redondos y con brillo blando. Es justo aquí
+ * donde la frontera entre los dos sistemas de profundidad tiene que
+ * verse — a tres píxeles hay biseles duros de 1px y estos no. */
+.win-btn {
+  width: var(--cv-win-btn);
+  height: var(--cv-win-btn);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+}
+
+.win-btn.is-min {
+  background: var(--cv-gloss), var(--cv-win-min);
+  color: var(--cv-win-min-glyph);
+}
+
+.win-btn.is-close {
+  background: var(--cv-gloss), var(--cv-win-close);
+  color: var(--cv-win-close-glyph);
+}
+
+/* Se hunde con luz, no con bisel: invertir un bevel de 1px en una pieza
+ * redonda de carcasa mezclaría los dos sistemas. */
+.win-btn:active {
+  filter: brightness(0.9);
+}
+
+.win-glyph {
+  font-style: normal;
+  font-size: var(--cv-fs-tech);
+  line-height: 1;
+}
+
+/* El reset deja los botones sin fuente ni cursor propios. */
+.win-btn {
+  font-family: inherit;
+  cursor: default;
+  padding: 0;
+}
