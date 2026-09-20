@@ -56,6 +56,29 @@ export const STRINGS = {
     time: "TIME",
   },
 
+  /* La importación. Fase 1: se enseña lo que VA a pasar, y solo
+   * después se escribe. `PLAN.md` §10. */
+  import: {
+    action: "IMPORT",
+    title: "IMPORT PLAN",
+    destination: "DESTINATION",
+    change: "CHANGE",
+    back: "BACK",
+    /* No dice "IMPORT NOW" porque todavía no se puede: el comando que
+     * escribe no existe. Mentir en un botón de esta operación sería
+     * especialmente feo. */
+    pending: "COPYING NOT AVAILABLE YET",
+    newFiles: "NEW",
+    conflicts: "CONFLICTS",
+    duplicates: "ALREADY IMPORTED",
+    skipped: "UNREADABLE",
+    toCopy: "TO COPY",
+    empty: "NOTHING TO IMPORT",
+    statusNew: "NEW",
+    statusConflict: "CONFLICT",
+    statusDuplicate: "ALREADY THERE",
+  },
+
   /* Rótulos de lectura. Van en un pozo, en monoespaciada, alineados a la
    * derecha — son valores técnicos, no prosa. */
   readout: {

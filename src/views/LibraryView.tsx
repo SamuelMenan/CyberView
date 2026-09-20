@@ -106,9 +106,16 @@ export default function LibraryView() {
   const pixels = pixelsFor(STEP);
 
   const back = (
-    <button type="button" className="library-back cv-out" onClick={() => setView("home")}>
-      {STRINGS.library.back}
-    </button>
+    <>
+      <button type="button" className="library-back cv-out" onClick={() => setView("home")}>
+        {STRINGS.library.back}
+      </button>
+      {items.length > 0 && (
+        <button type="button" className="library-back cv-out" onClick={() => setView("import")}>
+          {STRINGS.import.action}
+        </button>
+      )}
+    </>
   );
 
   if (items.length === 0) {

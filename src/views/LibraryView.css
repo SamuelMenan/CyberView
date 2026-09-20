@@ -105,3 +105,8 @@
   padding: var(--cv-grid-2);
   background: var(--cv-stage);
 }
+
+.library-bar {
+  display: flex;
+  gap: var(--cv-grid-2);
+}

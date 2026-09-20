@@ -2,6 +2,7 @@ import "./App.css";
 
 import ShellFrame from "./components/ShellFrame";
 import HomeView from "./views/HomeView";
+import ImportView from "./views/ImportView";
 import LibraryView from "./views/LibraryView";
 import { useUi } from "./store/ui";
 
@@ -24,7 +25,13 @@ export default function App() {
       <div className="app-drag" data-tauri-drag-region />
 
       <div className="app-stage">
-        {view === "library" ? <LibraryView /> : <HomeView />}
+        {view === "import" ? (
+          <ImportView />
+        ) : view === "library" ? (
+          <LibraryView />
+        ) : (
+          <HomeView />
+        )}
       </div>
     </ShellFrame>
   );

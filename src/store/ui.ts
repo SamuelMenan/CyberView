@@ -9,7 +9,7 @@
 import { create } from "zustand";
 
 /** `PLAN.md` §3 las llama `views/`, no `pages/`, por esa misma razón. */
-export type View = "home" | "library";
+export type View = "home" | "library" | "import";
 
 interface UiState {
   view: View;

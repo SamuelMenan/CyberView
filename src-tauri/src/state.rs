@@ -12,6 +12,8 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::import::planner::ImportPlan;
+
 /// Identificador de un escaneo. Es opaco para el frontend: solo lo
 /// devuelve `scan_folder` y lo vuelve a pasar a `cancel_scan`.
 pub type ScanId = String;
@@ -22,6 +24,15 @@ pub struct AppState {
     /// mapa mide cuántos hay vivos, no cuántos hubo.
     scans: Mutex<HashMap<ScanId, Arc<AtomicBool>>>,
     next_id: AtomicU64,
+
+    /* Los planes de importación calculados y todavía sin ejecutar.
+     *
+     * Se guardan en Rust y no en el frontend a propósito: `execute_import`
+     * recibe un id y unas resoluciones, no una lista de rutas. Si el
+     * frontend pudiera mandar las rutas de destino, una página comprometida
+     * —o un bug— podría pedir que se escriba donde quisiera. Así lo único
+     * que puede elegir es qué hacer con lo que YA se calculó y validó. */
+    plans: Mutex<HashMap<String, ImportPlan>>,
 }
 
 impl AppState {
@@ -31,7 +42,7 @@ impl AppState {
     /// la misma carpeta son dos escaneos distintos, y si compartieran id
     /// cancelar el segundo mataría al primero.
     pub fn begin_scan(&self) -> (ScanId, Arc<AtomicBool>) {
-        let id = format!("scan-{}", self.next_id.fetch_add(1, Ordering::Relaxed));
+        let id = self.next_id("scan");
         let cancel = Arc::new(AtomicBool::new(false));
         self.scans.lock().unwrap().insert(id.clone(), Arc::clone(&cancel));
         (id, cancel)
@@ -58,6 +69,29 @@ impl AppState {
     #[cfg(test)]
     fn live_scans(&self) -> usize {
         self.scans.lock().unwrap().len()
+    }
+
+    /// Guarda un plan recién calculado y devuelve su id.
+    pub fn store_plan(&self, plan: ImportPlan) -> String {
+        let id = plan.id.clone();
+        self.plans.lock().unwrap().insert(id.clone(), plan);
+        id
+    }
+
+    /// Una copia del plan, para ejecutarlo.
+    ///
+    /// Devuelve `None` si el id no existe: un plan inventado no debe
+    /// escribir nada. **No lo quita del registro** —de ahí que no se
+    /// llame `take`— porque reintentar una importación fallida tiene que
+    /// poder usar el mismo plan.
+    pub fn get_plan(&self, id: &str) -> Option<ImportPlan> {
+        self.plans.lock().unwrap().get(id).cloned()
+    }
+
+    /// El siguiente identificador con el prefijo dado. Los escaneos y los
+    /// planes comparten contador, así que un id nunca sirve para los dos.
+    pub fn next_id(&self, prefix: &str) -> String {
+        format!("{prefix}-{}", self.next_id.fetch_add(1, Ordering::Relaxed))
     }
 }
 
@@ -113,6 +147,55 @@ mod tests {
         let (id, _flag) = state.begin_scan();
         state.finish_scan(&id);
         assert!(!state.cancel_scan(&id));
+    }
+
+    fn a_plan(id: &str) -> ImportPlan {
+        ImportPlan {
+            id: id.to_string(),
+            destination_root: std::path::PathBuf::from(r"C:\out"),
+            entries: Vec::new(),
+            totals: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_stored_plan_comes_back_by_its_id() {
+        let state = AppState::default();
+        let id = state.store_plan(a_plan("plan-7"));
+
+        assert_eq!(id, "plan-7");
+        assert_eq!(state.get_plan("plan-7").unwrap().id, "plan-7");
+    }
+
+    /// Un id inventado no puede acabar escribiendo nada.
+    #[test]
+    fn an_unknown_plan_is_none() {
+        let state = AppState::default();
+        assert!(state.get_plan("plan-inventado").is_none());
+    }
+
+    /// Consultarlo no lo consume: reintentar una importación fallida
+    /// tiene que poder usar el mismo plan.
+    #[test]
+    fn reading_a_plan_does_not_consume_it() {
+        let state = AppState::default();
+        state.store_plan(a_plan("plan-1"));
+
+        assert!(state.get_plan("plan-1").is_some());
+        assert!(state.get_plan("plan-1").is_some());
+    }
+
+    /// Escaneos y planes comparten contador, así que un id de escaneo
+    /// nunca vale como id de plan ni al revés.
+    #[test]
+    fn ids_never_collide_across_kinds() {
+        let state = AppState::default();
+        let (scan, _flag) = state.begin_scan();
+        let plan = state.next_id("plan");
+
+        assert_ne!(scan, plan);
+        assert!(scan.starts_with("scan-"));
+        assert!(plan.starts_with("plan-"));
     }
 
     #[test]

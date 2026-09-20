@@ -21,7 +21,9 @@ pub fn run() {
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
             commands::scan::cancel_scan,
-            commands::metadata::read_metadata
+            commands::metadata::read_metadata,
+            commands::import::plan_import,
+            commands::import::default_destination
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

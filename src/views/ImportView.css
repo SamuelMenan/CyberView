@@ -1,0 +1,161 @@
+/* CyberView — el plan de importación.
+ *
+ * Todo interior: bisel duro de 1px vía chrome.css, cuadrado, denso. Las
+ * lecturas van en pozo porque `--cv-phosphor` no pasa AA sobre el chasis
+ * pálido, y aquí el fondo es el escenario negro.
+ */
+
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid-2);
+  height: 100%;
+  min-height: 0;
+  padding: var(--cv-grid-3);
+  background: var(--cv-stage);
+}
+
+.import-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-3);
+}
+
+.import-title {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.import-dest {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+/* La ruta se trunca por la IZQUIERDA: el final de una ruta dice más que
+ * el principio, igual que en la pantalla de origen. */
+.import-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd-dim);
+}
+
+.import-totals {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--cv-grid) var(--cv-grid-3);
+  justify-content: start;
+  padding: var(--cv-pad-panel-lg);
+  background: var(--cv-well);
+}
+
+.import-key {
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-stage);
+}
+
+.import-val {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-phosphor);
+}
+
+.import-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--cv-well);
+}
+
+/* Cuatro columnas de ancho fijo salvo el destino, que es el que puede
+ * ser largo y por tanto el que cede. */
+.plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto auto;
+  gap: var(--cv-grid-3);
+  align-items: baseline;
+  padding: var(--cv-grid) var(--cv-grid-2);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink-stage);
+}
+
+.plan-name,
+.plan-dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-name {
+  color: var(--cv-osd);
+}
+
+.plan-size {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-status {
+  text-align: right;
+  letter-spacing: calc(1 * var(--cv-u));
+}
+
+/* El reparto de señal de CLAUDE.md, no decoración: verde confirma, ámbar
+ * es lo que requiere atención, y lo ya importado se apaga porque no va a
+ * pasar nada con ello. */
+.plan-row.is-new .plan-status {
+  color: var(--cv-phosphor);
+}
+
+.plan-row.is-conflict .plan-status {
+  color: var(--cv-active);
+}
+
+.plan-row.is-identicalDuplicate {
+  color: var(--cv-osd-dim);
+}
+
+.plan-row.is-identicalDuplicate .plan-name {
+  color: var(--cv-osd-dim);
+}
+
+.import-empty,
+.import-error {
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd-dim);
+}
+
+.import-btn {
+  --btn-pad-y: var(--cv-grid);
+  --btn-pad-x: var(--cv-grid-3);
+
+  align-self: flex-start;
+  padding: var(--btn-pad-y) var(--btn-pad-x);
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+.import-btn:active:not(:disabled) {
+  padding: calc(var(--btn-pad-y) + 1px) var(--btn-pad-x) var(--btn-pad-y)
+    calc(var(--btn-pad-x) + 1px);
+}
+
+.import-btn:disabled {
+  color: var(--cv-ink-dim);
+}
