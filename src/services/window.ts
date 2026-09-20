@@ -11,6 +11,7 @@
  */
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { UnlistenFn } from "@tauri-apps/api/event";
 
 export async function minimizeWindow(): Promise<void> {
   await getCurrentWindow().minimize();
@@ -26,4 +27,20 @@ export async function closeWindow(): Promise<void> {
  */
 export async function toggleMaximizeWindow(): Promise<void> {
   await getCurrentWindow().toggleMaximize();
+}
+
+/** Si la ventana está maximizada. Es lo que decide el modo. */
+export async function isWindowMaximized(): Promise<boolean> {
+  return getCurrentWindow().isMaximized();
+}
+
+/**
+ * Avisa cuando la ventana cambia de tamaño.
+ *
+ * Se escucha el redimensionado y no un evento de "maximizado" porque no
+ * existe: maximizar ES un redimensionado, y arrastrar el borde hasta
+ * ocupar la pantalla también debe contar.
+ */
+export async function onWindowResized(handler: () => void): Promise<UnlistenFn> {
+  return getCurrentWindow().onResized(handler);
 }

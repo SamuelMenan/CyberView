@@ -120,3 +120,15 @@
   /* Por encima del escenario, para que un desplegable no quede debajo. */
   z-index: 5;
 }
+
+/* ── Modo mínimo ────────────────────────────────────────────────────
+ * Sin franja de título y sin barra de menús: el canto superior baja en
+ * platillo justo donde irían y la silueta las recortaría. Los botones
+ * flotan sobre el canto, arriba a la derecha, como en la referencia. */
+
+.shell-winbtns {
+  position: absolute;
+  top: calc(6 * var(--cv-u));
+  right: calc(10 * var(--cv-u));
+  z-index: 2;
+}

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./ShellFrame.css";
 
-import { flattenPath, setWindowShape } from "../services/shape";
+import { clearWindowShape, flattenPath, setWindowShape } from "../services/shape";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * ShellFrame — la carcasa de CyberView.
@@ -470,9 +470,12 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
 export default function ShellFrame({
   children,
   className,
+  shaped = true,
 }: {
   children?: ReactNode;
   className?: string;
+  /** Si la ventana se recorta a la silueta. A tamaño completo, no. */
+  shaped?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const outlineRef = useRef<SVGPathElement>(null);
@@ -522,6 +525,14 @@ export default function ShellFrame({
    * Si falla, la ventana se queda rectangular: es feo, pero no impide
    * usar el programa, así que no se interrumpe a nadie por esto. */
   useEffect(() => {
+    /* A tamaño completo la ventana vuelve a ser una caja: mantener la
+     * silueta la dejaría estirada y recortada sobre un contenido que ya
+     * no la necesita. */
+    if (!shaped) {
+      void clearWindowShape().catch(() => {});
+      return;
+    }
+
     const path = outlineRef.current;
     if (path === null || parts === null) return;
 
@@ -533,7 +544,7 @@ export default function ShellFrame({
        * revisa el sistema visual— el comando no existe y fallar aquí
        * llenaría la consola sin que signifique nada. */
     });
-  }, [parts]);
+  }, [parts, shaped]);
 
   return (
     <div ref={ref} className={className ? `shell ${className}` : "shell"}>

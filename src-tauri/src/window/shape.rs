@@ -89,6 +89,32 @@ pub fn apply(window: &tauri::WebviewWindow, points: &[ShapePoint]) -> CvResult<(
     Ok(())
 }
 
+/// Quita el recorte y devuelve la ventana a su rectángulo.
+///
+/// Es lo que pasa al ir a tamaño completo: ahí la ventana **sí** es una
+/// caja, con su franja de título y su barra de menús, y mantener la
+/// silueta la dejaría estirada y recortada sobre un contenido que ya no
+/// la necesita.
+#[cfg(windows)]
+pub fn clear(window: &tauri::WebviewWindow) -> CvResult<()> {
+    let hwnd = window.hwnd().map_err(|e| CvError::Unexpected {
+        detail: Some(format!("sin handle de ventana: {e}")),
+    })?;
+
+    // SAFETY: `None` es la forma documentada de retirar la región. El
+    // sistema libera la anterior él mismo, igual que la adoptó.
+    unsafe {
+        SetWindowRgn(HWND(hwnd.0), None, true);
+    }
+
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn clear(_window: &tauri::WebviewWindow) -> CvResult<()> {
+    Ok(())
+}
+
 /// Fuera de Windows no hay nada que recortar. No es un error: la
 /// aplicación apunta a Windows, y que compile en otro sitio ayuda a
 /// ejecutar las pruebas.

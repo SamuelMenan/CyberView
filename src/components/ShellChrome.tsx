@@ -1,6 +1,7 @@
 import "./ShellChrome.css";
 
 import ShellMenu, { type ShellMenuActions } from "./ShellMenu";
+import type { WindowMode } from "../hooks/useWindowMode";
 import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "../services/window";
 import { STRINGS } from "../strings";
 
@@ -28,13 +29,58 @@ import { STRINGS } from "../strings";
  * referencia.
  * ═══════════════════════════════════════════════════════════════════════ */
 
+/* Los mismos tres botones en los dos modos: lo que cambia es dónde
+ * viven, no cuáles son. */
+const windowButtons = (
+  <span className="win">
+    <button
+      className="win-btn is-min"
+      type="button"
+      title={STRINGS.window.minimize}
+      aria-label={STRINGS.window.minimize}
+      onClick={() => void minimizeWindow()}
+    >
+      <i className="win-glyph">&minus;</i>
+    </button>
+    <button
+      className="win-btn is-max"
+      type="button"
+      title={STRINGS.window.maximize}
+      aria-label={STRINGS.window.maximize}
+      onClick={() => void toggleMaximizeWindow()}
+    >
+      <i className="win-glyph">&#9633;</i>
+    </button>
+    <button
+      className="win-btn is-close"
+      type="button"
+      title={STRINGS.window.close}
+      aria-label={STRINGS.window.close}
+      onClick={() => void closeWindow()}
+    >
+      <i className="win-glyph">&times;</i>
+    </button>
+  </span>
+);
+
 export default function ShellChrome({
   menu,
   hasMedia,
+  mode,
 }: {
   menu: ShellMenuActions;
   hasMedia: boolean;
+  mode: WindowMode;
 }) {
+  /* A tamaño mínimo no hay ni franja de título ni barra de menús: el
+   * canto superior baja en platillo justo donde irían, así que no es
+   * cuestión de estilo — una franja ahí la recorta la silueta. Los
+   * botones de ventana sí están, flotando sobre el canto como en la
+   * referencia. */
+  if (mode === "min") {
+    return <div className="shell-winbtns">{windowButtons}</div>;
+  }
+
   return (
     <>
       <div
@@ -45,39 +91,7 @@ export default function ShellChrome({
         <span className="shell-icon" aria-hidden="true" />
         <span className="shell-name">{STRINGS.app.name}</span>
 
-        <span className="win">
-          <button
-            className="win-btn is-min"
-            type="button"
-            title={STRINGS.window.minimize}
-            aria-label={STRINGS.window.minimize}
-            onClick={() => void minimizeWindow()}
-          >
-            <i className="win-glyph">&minus;</i>
-          </button>
-          {/* La referencia de tamaño mínimo solo trae minimizar y cerrar,
-              y el doble clic en la franja bastaba. Pero un botón que no
-              está no se descubre: nadie hace doble clic en una franja que
-              no parece una barra de título. Así que existe. */}
-          <button
-            className="win-btn is-max"
-            type="button"
-            title={STRINGS.window.maximize}
-            aria-label={STRINGS.window.maximize}
-            onClick={() => void toggleMaximizeWindow()}
-          >
-            <i className="win-glyph">&#9633;</i>
-          </button>
-          <button
-            className="win-btn is-close"
-            type="button"
-            title={STRINGS.window.close}
-            aria-label={STRINGS.window.close}
-            onClick={() => void closeWindow()}
-          >
-            <i className="win-glyph">&times;</i>
-          </button>
-        </span>
+        {windowButtons}
       </div>
 
       {/* Banda propia. Compartirla con cualquier otra cosa es lo que

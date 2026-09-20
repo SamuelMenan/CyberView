@@ -61,3 +61,18 @@ export async function setWindowShape(points: ShapePoint[]): Promise<void> {
     throw toCvError(rejection);
   }
 }
+
+/**
+ * Devuelve la ventana a su rectángulo.
+ *
+ * Es lo que toca al ir a tamaño completo: ahí la ventana sí es una caja,
+ * y dejar la silueta la mostraría estirada y recortada sobre un contenido
+ * que ya no la necesita.
+ */
+export async function clearWindowShape(): Promise<void> {
+  try {
+    await invoke("clear_window_shape");
+  } catch (rejection) {
+    throw toCvError(rejection);
+  }
+}

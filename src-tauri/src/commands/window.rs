@@ -12,3 +12,10 @@ use crate::window::shape::{self, ShapePoint};
 pub fn set_window_shape(window: tauri::WebviewWindow, points: Vec<ShapePoint>) -> CvResult<()> {
     shape::apply(&window, &points)
 }
+
+/// Devuelve la ventana a su rectángulo. Se llama al pasar a tamaño
+/// completo, donde la silueta ya no pinta nada.
+#[tauri::command]
+pub fn clear_window_shape(window: tauri::WebviewWindow) -> CvResult<()> {
+    shape::clear(&window)
+}

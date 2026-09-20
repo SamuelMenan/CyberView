@@ -33,7 +33,8 @@
  * compartiendo sitio con el menú, y ese era el error de estructura. */
 .app-orb {
   position: absolute;
-  top: calc(var(--cv-h-bands) + 4 * var(--cv-u));
+  /* Modo mínimo: pegado al canto, sin bandas encima. */
+  top: calc(6 * var(--cv-u));
   left: calc(var(--cv-wing-out) + 6 * var(--cv-u));
   width: var(--cv-orb);
   height: var(--cv-orb);
@@ -43,11 +44,35 @@
   z-index: 4;
 }
 
+/* Modo completo: el orbe baja por debajo del título y el menú. */
+.app-shell:has(.shell-menubar) .app-orb {
+  top: calc(var(--cv-h-bands) + 4 * var(--cv-u));
+}
+
+/* El orbe como botón: en modo mínimo es el único punto de entrada al
+ * menú, así que es pulsable de verdad. */
+.app-orb.is-button {
+  padding: 0;
+  cursor: default;
+}
+
+.app-orb.is-button:active {
+  /* Se hunde con luz, no con bisel: es carcasa. */
+  filter: brightness(0.9);
+}
+
+.app-orb.is-button:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(2 * var(--cv-u));
+}
+
 .app-stage {
   position: absolute;
   /* Por encima de la capa de arrastre. */
   z-index: 1;
-  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
+  /* Modo mínimo: no hay bandas de título ni de menú, así que el
+   * contenido arranca justo bajo la fila del orbe. */
+  top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
   left: calc(var(--cv-wing-out) + var(--cv-grid-3));
   right: var(--cv-grid-3);
   bottom: var(--cv-grid-3);
@@ -57,6 +82,11 @@
 /* Con riel, el escenario empieza donde el riel acaba. El canal entre los
  * dos es el mismo `--cv-x-rail` que separa el riel del borde, para que la
  * columna respire igual por los dos lados. */
+/* Modo completo: hay que bajar por debajo de las dos bandas. */
+.app-stage.has-bands {
+  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
+}
+
 .app-stage.has-rail {
   left: calc(
     var(--cv-wing-out) + var(--cv-x-rail) + var(--cv-w-rail) + var(--cv-x-rail)

@@ -27,7 +27,8 @@ pub fn run() {
             commands::import::default_destination,
             commands::import::execute_import,
             commands::import::cancel_import,
-            commands::window::set_window_shape
+            commands::window::set_window_shape,
+            commands::window::clear_window_shape
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
