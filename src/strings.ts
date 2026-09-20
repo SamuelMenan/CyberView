@@ -39,6 +39,23 @@ export const STRINGS = {
     back: "BACK",
   },
 
+  /* La ficha del archivo. Dos títulos: con datos de cámara es
+   * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
+   * no se rompe nada por no haber EXIF, solo cambia el título. */
+  meta: {
+    camera: "CAMERA INFORMATION",
+    file: "FILE INFORMATION",
+    empty: "NO FILE SELECTED",
+    iso: "ISO",
+    shutter: "SHUTTER",
+    aperture: "APERTURE",
+    focal: "FOCAL",
+    resolution: "RESOLUTION",
+    size: "SIZE",
+    date: "DATE",
+    time: "TIME",
+  },
+
   /* Rótulos de lectura. Van en un pozo, en monoespaciada, alineados a la
    * derecha — son valores técnicos, no prosa. */
   readout: {
@@ -70,4 +87,54 @@ export function formatSize(bytes: number): string {
     unit += 1;
   }
   return `${value.toFixed(1)} ${UNITS[unit]}`;
+}
+
+/** "F3.5". El prefijo es copy, por eso vive aquí y no en Rust. */
+export function formatAperture(fNumber: number): string {
+  return `F${fNumber.toFixed(1).replace(/\.0$/, "")}`;
+}
+
+/** "35 mm". */
+export function formatFocal(mm: number): string {
+  return `${Math.round(mm)} mm`;
+}
+
+/** "4000 × 3000". Con el signo de multiplicar, no una equis. */
+export function formatResolution(width: number, height: number): string {
+  return `${width} × ${height}`;
+}
+
+/** "12.0 MP". */
+export function formatMegapixels(width: number, height: number): string {
+  return `${((width * height) / 1_000_000).toFixed(1)} MP`;
+}
+
+/* La fecha del EXIF es local **ingenua** y no lleva zona horaria, así que
+ * se parte en trozos en vez de pasarla por `new Date()`: el constructor
+ * interpretaría una cadena ISO sin zona como local en unos motores y como
+ * UTC en otros, y la foto saltaría de día. */
+function parseNaive(stamp: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(stamp);
+  if (match === null) return null;
+
+  const [, y, mo, d, h, mi, sec] = match.map(Number);
+  return new Date(y, mo - 1, d, h, mi, sec);
+}
+
+/** El grado marca una fecha que salió del mtime, no de la cámara. */
+const FALLBACK_MARK = "°";
+
+export function formatDate(stamp: string, isFallback: boolean): string | undefined {
+  const date = parseNaive(stamp);
+  if (date === null) return undefined;
+
+  const text = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  return isFallback ? `${text}${FALLBACK_MARK}` : text;
+}
+
+export function formatTime(stamp: string): string | undefined {
+  const date = parseNaive(stamp);
+  if (date === null) return undefined;
+
+  return new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(date);
 }

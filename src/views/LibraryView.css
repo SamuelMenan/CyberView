@@ -87,3 +87,21 @@
   padding: 0 var(--cv-grid-3) var(--cv-grid-3);
   will-change: transform;
 }
+
+/* Cuadrícula y ficha, lado a lado. */
+.library-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 216px de PLAN §5, en unidades de diseño para que escale con el chasis.
+ * `flex-shrink: 0` porque si encogiera, los rótulos de la ficha —que son
+ * de ancho fijo— desbordarían antes de que la cuadrícula cediera. */
+.library-side {
+  flex: 0 0 auto;
+  width: calc(216 * var(--cv-u));
+  overflow-y: auto;
+  padding: var(--cv-grid-2);
+  background: var(--cv-stage);
+}

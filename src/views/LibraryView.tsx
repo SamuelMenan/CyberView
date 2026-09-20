@@ -4,8 +4,11 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import "./LibraryView.css";
 
 import GalleryCell from "../components/GalleryCell";
+import MetaPanel from "../components/MetaPanel";
+import { useMetadata } from "../hooks/useMetadata";
 import { pixelsFor, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
+import { useSelection } from "../store/selection";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import { du } from "../utils/metrics";
@@ -51,6 +54,14 @@ function cellMeta(item: MediaItem): string {
 export default function LibraryView() {
   const items = useLibrary((s) => s.items);
   const setView = useUi((s) => s.setView);
+  const selectedId = useSelection((s) => s.selectedId);
+  const select = useSelection((s) => s.select);
+
+  /* La ficha se pide para el archivo elegido. `find` sobre la lista es
+   * barato comparado con leer EXIF del disco, y evita duplicar el objeto
+   * en el store de selección: el id manda. */
+  const selected = items.find((item) => item.id === selectedId) ?? null;
+  const { meta, labels } = useMetadata(selected);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -117,10 +128,11 @@ export default function LibraryView() {
           Además no tiene por qué hacer scroll. */}
       <div className="library-bar">{back}</div>
 
-      <div className="library-scroll" ref={scrollRef}>
-        {/* El alto total lo fija el virtualizador, para que la barra de
-            desplazamiento sea la real y no dé saltos al hacer scroll. */}
-        <div className="library-runway" style={{ height: virtualizer.getTotalSize() }}>
+      <div className="library-body">
+        <div className="library-scroll" ref={scrollRef}>
+          {/* El alto total lo fija el virtualizador, para que la barra
+              de desplazamiento sea la real y no dé saltos al scroll. */}
+          <div className="library-runway" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((row) => {
             const start = row.index * columns;
             const rowItems = items.slice(start, start + columns);
@@ -140,6 +152,8 @@ export default function LibraryView() {
                     meta={cellMeta(item)}
                     kind={item.kind === "video" ? "video" : "photo"}
                     size="lg"
+                    state={item.id === selectedId ? "selected" : "idle"}
+                    onSelect={() => select(item.id)}
                     /* Solo las imágenes piden miniatura. Un vídeo daría
                      * 400 y la celda parpadearía a rota: la cascada de
                      * vídeo (`.THM` hermano, o tira de película) es
@@ -150,7 +164,14 @@ export default function LibraryView() {
               </div>
             );
           })}
+          </div>
         </div>
+
+        {/* El panel derecho. `PLAN.md` §5 lo quiere de 216px y
+            colapsable; de momento es fijo. */}
+        <aside className="library-side">
+          <MetaPanel meta={meta} labels={labels} />
+        </aside>
       </div>
     </div>
   );

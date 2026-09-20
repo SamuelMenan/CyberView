@@ -45,6 +45,7 @@ export default function GalleryCell({
   duration,
   size = "md",
   src,
+  onSelect,
 }: {
   name: string;
   meta?: string;
@@ -53,6 +54,9 @@ export default function GalleryCell({
   duration?: string;
   size?: CellSize;
   src?: string;
+  /* Presentación pura, también aquí: la celda avisa de que la han
+   * elegido y no sabe qué significa eso. */
+  onSelect?: () => void;
 }) {
   const [head, tail] = splitName(name);
   const classes = ["cell", `is-${size}`];
@@ -65,6 +69,16 @@ export default function GalleryCell({
       style={{ "--cell-thumb": `var(--cv-thumb-${size})` } as CSSProperties}
       tabIndex={0}
       aria-current={state === "selected" ? "true" : undefined}
+      onClick={onSelect}
+      /* La celda ya era enfocable, así que tiene que responder al teclado
+       * o el foco lleva a un sitio donde no se puede hacer nada. Espacio
+       * además se previene: en un elemento enfocable desplaza la
+       * página. */
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onSelect?.();
+      }}
     >
       <div className="cell-well cv-in">
         {/* alt vacío a propósito: el nombre ya está en el figcaption, que
