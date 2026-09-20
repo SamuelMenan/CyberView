@@ -78,6 +78,9 @@
 /* Cada fila se coloca con `transform` y no con `top`: `transform` no
  * provoca layout, solo composición, que es lo que permite que el scroll
  * vaya suave con miles de filas. */
+/* El `gap` lo pone LibraryView en línea: es lo que sobra de la fila
+ * repartido, para que no quede una franja negra pegada al borde. El valor
+ * de aquí es la reserva por si todavía no se ha medido el ancho. */
 .library-row {
   position: absolute;
   top: 0;

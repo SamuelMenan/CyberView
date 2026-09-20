@@ -96,6 +96,17 @@ export default function LibraryView() {
     return Math.max(1, Math.floor((usable + gap) / (cell + gap)));
   }, [width]);
 
+  /* Lo que sobra se reparte entre los huecos, no se acumula a la
+   * derecha. Con celdas de ancho fijo y hueco fijo, el resto de la
+   * división queda todo al final de la fila y se lee como una franja
+   * negra pegada al borde — parece un fallo de pintado, no un margen. */
+  const gap = useMemo(() => {
+    if (width === 0 || columns <= 1) return du(GAP_DU);
+    const usable = width - du(PAD_DU) * 2;
+    const leftover = usable - columns * du(CELL_DU);
+    return Math.max(du(GAP_DU), leftover / (columns - 1));
+  }, [columns, width]);
+
   const rowCount = Math.ceil(items.length / columns);
 
   const virtualizer = useVirtualizer({
@@ -136,7 +147,7 @@ export default function LibraryView() {
                 className="library-row"
                 data-index={row.index}
                 ref={virtualizer.measureElement}
-                style={{ transform: `translateY(${row.start}px)` }}
+                style={{ transform: `translateY(${row.start}px)`, gap }}
               >
                 {rowItems.map((item) => (
                   <GalleryCell
