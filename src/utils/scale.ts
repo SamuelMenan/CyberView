@@ -22,13 +22,16 @@ export const CHASSIS_DU = { width: 734, height: 442 } as const;
 
 /* Qué parte de la pantalla ocupa.
  *
- * Tres cuartos del ancho. Empezó en dos tercios y se quedaba pequeño en
- * un monitor grande — la referencia es una ventana que convive con otras
- * cosas, no un panel de control, pero tampoco una pastilla perdida en el
- * escritorio. La altura va un poco por encima porque abajo está la barra
- * de tareas y arriba no hay nada. */
-const WIDTH_FRACTION = 0.75;
-const HEIGHT_FRACTION = 0.8;
+ * Cuatro quintos del ancho. Pasó por dos tercios y por tres cuartos, y en
+ * un monitor grande seguía quedándose corto: la referencia es una ventana
+ * que convive con otras cosas, pero no una pastilla perdida en una
+ * esquina del escritorio.
+ *
+ * La altura va por encima del ancho porque abajo está la barra de tareas
+ * y arriba no hay nada que esquivar. Aun así deja unos 200px libres en un
+ * monitor de 1440, que es sitio de sobra para ella. */
+const WIDTH_FRACTION = 0.8;
+const HEIGHT_FRACTION = 0.85;
 
 /* Suelo: por debajo de esto el texto de 11px deja de leerse y los
  * biseles de 1px se comen el diseño. Es además la escala con la que se
