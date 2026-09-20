@@ -12,10 +12,16 @@
 //! cuando el `<img>` se desmonta al hacer scroll.
 //!
 //! ```text
-//! cvthumb://local/256/E%3A%5CDCIM%5C100MSDCF%5CDSC01234.JPG
-//!           └─┬─┘ └┬┘ └──────────────┬─────────────────────┘
-//!           host  tamaño        ruta percent-encoded
+//! http://cvthumb.localhost/256/E%3A%5CDCIM%5C100MSDCF%5CDSC01234.JPG
+//!        └───────┬───────┘ └┬┘ └──────────────┬─────────────────────┘
+//!            autoridad    tamaño        ruta percent-encoded
 //! ```
+//!
+//! La autoridad tiene esa forma porque **en Windows WebView2 no atiende
+//! esquemas propios**. Tauri los sirve por `http://<esquema>.localhost`,
+//! y pedirlos como `cvthumb://` deja la galería en blanco sin un solo
+//! error visible. Fuera de Windows sí llega como `cvthumb://localhost/…`
+//! y el handler acepta las dos formas.
 //!
 //! # Lo que no se sirve
 //!
@@ -23,7 +29,7 @@
 //! antes de abrir nada:
 //!
 //! - el tamaño tiene que ser uno de los tres del toolbar; si no, un
-//!   `cvthumb://local/99999/…` pediría redimensionar a 99999 px;
+//!   `…/99999/…` pediría redimensionar a 99999 px;
 //! - la extensión tiene que ser decodificable, así que esto **solo puede
 //!   leer imágenes** — no un `.env`, no un `.exe`, no un documento.
 //!
@@ -48,21 +54,39 @@ struct ThumbRequest {
     target: u32,
 }
 
-/// `cvthumb://local/<tamaño>/<ruta percent-encoded>`.
+/// Devuelve lo que sigue a la autoridad, sea cual sea la forma.
+///
+/// Hay dos, y no por gusto: **en Windows WebView2 no atiende esquemas
+/// propios**, así que Tauri los sirve por `http://cvthumb.localhost/…`.
+/// En el resto de plataformas sí llega como `cvthumb://localhost/…`. Es
+/// la misma bifurcación que hace `convertFileSrc` en el runtime, y
+/// aceptar las dos evita que el handler dependa de en qué sistema corre.
+fn after_authority(uri: &str) -> Option<&str> {
+    for prefix in ["http://cvthumb.localhost/", "https://cvthumb.localhost/"] {
+        if let Some(rest) = uri.strip_prefix(prefix) {
+            return Some(rest);
+        }
+    }
+
+    let rest = uri.strip_prefix("cvthumb://")?;
+    // El host no se usa, pero tiene que estar y no puede ir vacío: si no,
+    // `cvthumb:///256/…` sería tan válida como la forma buena y habría
+    // dos maneras de escribir la misma URL.
+    let (host, rest) = rest.split_once('/')?;
+    if host.is_empty() {
+        return None;
+    }
+    Some(rest)
+}
+
+/// `<autoridad>/<tamaño>/<ruta percent-encoded>`.
 ///
 /// Devuelve `None` si algo no cuadra, y quien llama contesta 400. No se
 /// distingue entre "mal formada" y "tamaño no permitido": desde la página
 /// las dos son el mismo error de programación, y detallarlo solo daría
 /// información a quien trastee.
 fn parse(uri: &str) -> Option<ThumbRequest> {
-    let rest = uri.strip_prefix("cvthumb://")?;
-    // El host (`local`) no se usa para nada, pero tiene que estar y no
-    // puede ir vacío: si no, `cvthumb:///256/…` sería igual de válida que
-    // la forma buena y habría dos maneras de escribir la misma URL.
-    let (host, rest) = rest.split_once('/')?;
-    if host.is_empty() {
-        return None;
-    }
+    let rest = after_authority(uri)?;
     let (size, encoded) = rest.split_once('/')?;
 
     let target: u32 = size.parse().ok()?;
@@ -158,8 +182,28 @@ fn serve(cache: &ThumbCache, request: &ThumbRequest) -> Result<Vec<u8>, CvError>
 mod tests {
     use super::*;
 
+    /// La forma de Windows, que es la que usa la aplicación de verdad.
     fn uri(size: &str, path: &str) -> String {
-        format!("cvthumb://local/{size}/{}", urlencoding::encode(path))
+        format!("http://cvthumb.localhost/{size}/{}", urlencoding::encode(path))
+    }
+
+    /// La forma del resto de plataformas.
+    fn uri_scheme(size: &str, path: &str) -> String {
+        format!("cvthumb://localhost/{size}/{}", urlencoding::encode(path))
+    }
+
+    /// El fallo que dejó la galería en blanco: en Windows, WebView2 no
+    /// atiende `cvthumb://`, y Tauri sirve el esquema por
+    /// `http://cvthumb.localhost`. El handler tiene que entender las dos.
+    #[test]
+    fn understands_both_platform_forms() {
+        let path = r"E:\DCIM\100MSDCF\DSC01234.JPG";
+
+        for url in [uri("256", path), uri_scheme("256", path)] {
+            let parsed = parse(&url).expect(&url);
+            assert_eq!(parsed.target, 256);
+            assert_eq!(parsed.path, PathBuf::from(path));
+        }
     }
 
     #[test]
@@ -220,11 +264,12 @@ mod tests {
     #[test]
     fn rejects_malformed_urls() {
         for bad in [
-            "cvthumb://local/256",
-            "cvthumb://local",
+            "cvthumb://localhost/256",
+            "cvthumb://localhost",
             "cvthumb://",
             "cvthumb:///256/a.jpg",
             "http://local/256/a.jpg",
+            "http://otracosa.localhost/256/a.jpg",
             "",
         ] {
             assert!(parse(bad).is_none(), "{bad}");
@@ -233,6 +278,6 @@ mod tests {
 
     #[test]
     fn an_empty_path_is_rejected() {
-        assert!(parse("cvthumb://local/256/").is_none());
+        assert!(parse("http://cvthumb.localhost/256/").is_none());
     }
 }

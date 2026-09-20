@@ -24,10 +24,19 @@ use crate::media::formats;
 /// ven en fotos de cámara.
 const JPEG_QUALITY: u8 = 82;
 
-/// Los tres pasos del toolbar (`PLAN.md` §5). Se validan porque el
-/// tamaño llega por URL y un `cvthumb://local/99999/…` pediría
+/// Los tamaños que se pueden pedir, **en píxeles reales**.
+///
+/// No son los tres pasos del toolbar. El toolbar habla en unidades de
+/// diseño (128/192/256), y una unidad de diseño **no es un píxel**: con
+/// `--cv-scale: 1.75` una celda de 256du se dibuja a 448px, y encima
+/// Windows puede estar al 125 % o al 150 %. Pedir 256px para una caja de
+/// 448 es ampliar un 175 %, que es exactamente como se ve.
+///
+/// Así que aquí van píxeles, en pasos, y el frontend elige el primero que
+/// cubre lo que de verdad va a dibujar. La lista sigue siendo cerrada
+/// porque el tamaño llega por URL y sin validar, un `…/99999/…` pediría
 /// redimensionar a 99999px.
-pub const THUMB_SIZES: &[u32] = &[128, 192, 256];
+pub const THUMB_SIZES: &[u32] = &[128, 192, 256, 384, 512, 768];
 
 pub fn is_valid_size(target: u32) -> bool {
     THUMB_SIZES.contains(&target)
@@ -215,13 +224,25 @@ mod tests {
     }
 
     #[test]
-    fn only_the_toolbar_sizes_are_valid() {
+    fn only_the_listed_sizes_are_valid() {
         for size in THUMB_SIZES {
             assert!(is_valid_size(*size));
         }
-        for size in [0, 1, 127, 257, 99999] {
+        for size in [0, 1, 127, 257, 449, 99999] {
             assert!(!is_valid_size(size), "{size}");
         }
+    }
+
+    /// La celda grande con `--cv-scale: 1.75` se dibuja a 448px, y en un
+    /// monitor al 150 % son 672. Si la lista se quedara en 256, volvería
+    /// la borrosidad que esto arregla.
+    #[test]
+    fn the_list_covers_a_scaled_large_cell_on_a_dense_screen() {
+        let needed = (256.0_f32 * 1.75 * 1.5).ceil() as u32; // 672
+        assert!(
+            THUMB_SIZES.iter().any(|s| *s >= needed),
+            "ningún paso cubre {needed}px"
+        );
     }
 
     /// El PNG con alfa llega como RGBA y el codificador JPEG lo rechaza.

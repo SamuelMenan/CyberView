@@ -1,7 +1,7 @@
 import "./LibraryView.css";
 
 import GalleryCell from "../components/GalleryCell";
-import { thumbUrl } from "../services/thumbs";
+import { pixelsFor, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
@@ -17,8 +17,10 @@ import type { MediaItem } from "../types/media";
  * precisamente para eso.
  */
 
-/** 256 es el paso grande del toolbar; el selector de tamaño viene luego. */
-const SIZE = 256;
+/** Paso grande del toolbar, en unidades de diseño. El selector de tamaño
+ * viene luego. `pixelsFor` lo traduce a los píxeles que de verdad hacen
+ * falta: la escala del chasis y la densidad de pantalla lo multiplican. */
+const STEP = 256;
 
 function cellMeta(item: MediaItem): string {
   return formatSize(item.size);
@@ -26,6 +28,10 @@ function cellMeta(item: MediaItem): string {
 
 export default function LibraryView() {
   const items = useLibrary((s) => s.items);
+  /* Se calcula una vez por render y no por celda: es una lectura de
+   * estilos computados, y hacerla 4.000 veces fuerza otros tantos
+   * reflows. */
+  const pixels = pixelsFor(STEP);
   const setView = useUi((s) => s.setView);
 
   const back = (
@@ -58,7 +64,7 @@ export default function LibraryView() {
              * daría 400 y la celda parpadearía a rota: la cascada de
              * vídeo (`.THM` hermano, o tira de película) es trabajo
              * aparte, así que hasta entonces se queda sin `src`. */
-            src={item.kind === "image" ? thumbUrl(item.path, SIZE) : undefined}
+            src={item.kind === "image" ? thumbUrl(item.path, pixels) : undefined}
           />
         ))}
       </div>
