@@ -29,8 +29,15 @@ import type { MediaItem } from "../types/media";
  * el nombre sea largo.
  */
 
-/** Paso grande del toolbar, en unidades de diseño. */
-const STEP = 256;
+/* Paso del toolbar, en unidades de diseño.
+ *
+ * 128 y no 256: medido sobre `referenciafinal copy.jpg`, una miniatura
+ * ocupa unas 110 unidades. `PLAN.md` §5 habla de "128/192/256 px" y los
+ * tokens lo tradujeron a unidades — que a escala 1,75 son 224/336/448 px.
+ * Con el paso grande caben dos celdas por fila y la referencia enseña
+ * seis o siete. El selector de tamaño (parte 6) hará esto elegible; el
+ * valor por defecto es el que se parece a la referencia. */
+const STEP = 128;
 
 /* Medidas en unidades de diseño, espejo de `.cell` y `.cells`. No se
  * codifican en píxeles: `du()` las convierte leyendo la escala real, así
@@ -137,7 +144,7 @@ export default function LibraryView() {
                     name={item.fileName}
                     meta={cellMeta(item)}
                     kind={item.kind === "video" ? "video" : "photo"}
-                    size="lg"
+                    size="sm"
                     state={item.id === selectedId ? "selected" : "idle"}
                     onSelect={() => select(item.id)}
                     /* Solo las imágenes piden miniatura. Un vídeo daría

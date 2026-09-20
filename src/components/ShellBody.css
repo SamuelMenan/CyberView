@@ -19,10 +19,15 @@
   );
 }
 
+/* `--cv-x-stage` está medido desde el borde del CUERPO, no desde el de la
+ * ventana: en la muestra el escenario vivía dentro de `.plate`, que ya
+ * estaba desplazada por el saliente. Sin sumar `--cv-wing-out` el
+ * escenario arranca 26du a la izquierda y se come el riel — un fallo que
+ * con la app vacía no se ve, porque no hay riel que tapar. */
 .body-stage {
   position: absolute;
   z-index: 1;
-  left: var(--cv-x-stage);
+  left: calc(var(--cv-wing-out) + var(--cv-x-stage));
   /* El panel derecho más su canal. */
   right: calc(var(--cv-w-panel-right) + 14 * var(--cv-u));
   /* Modo mínimo: sin bandas encima, el cuerpo arranca bajo el orbe. */
@@ -59,7 +64,7 @@
 .body-status {
   position: absolute;
   z-index: 1;
-  left: var(--cv-x-stage);
+  left: calc(var(--cv-wing-out) + var(--cv-x-stage));
   right: calc(8 * var(--cv-u));
   bottom: calc(var(--cv-lip) + var(--cv-h-transport) - 2 * var(--cv-u));
   height: var(--cv-h-readout);
@@ -72,7 +77,7 @@
 .body-transport {
   position: absolute;
   z-index: 1;
-  left: var(--cv-x-stage);
+  left: calc(var(--cv-wing-out) + var(--cv-x-stage));
   right: calc(8 * var(--cv-u));
   bottom: var(--cv-lip);
   height: var(--cv-h-transport);

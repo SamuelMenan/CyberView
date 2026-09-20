@@ -1,0 +1,130 @@
+/* Datos de mentira para poder MIRAR la aplicación.
+ *
+ * # Por qué existe
+ *
+ * El sistema visual se revisa en Chrome (`VISUAL.md` §8), pero en Chrome
+ * no hay Tauri: no se puede escanear, así que todas las pantallas salen
+ * vacías. Y la referencia muestra una ventana **poblada** — miniaturas en
+ * la cuadrícula, un archivo seleccionado, recuentos en la franja de
+ * estado.
+ *
+ * Comparar una app vacía contra una referencia llena no sirve, y eso es
+ * exactamente cómo se colaron varios fallos: se describió el modo
+ * completo durante rondas sin haberlo visto nunca.
+ *
+ * # Cómo se enciende
+ *
+ * `?demo=1`. Nada más. Sin ese parámetro este archivo no toca un solo
+ * store, así que no puede afectar a la aplicación de verdad.
+ *
+ * Se combina con `?mode=min` / `?mode=full`, que ya existía.
+ */
+
+import { useLibrary } from "../store/library";
+import { useSelection } from "../store/selection";
+import { useUi } from "../store/ui";
+import type { MediaItem } from "../types/media";
+
+export function isDemo(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("demo") === "1";
+}
+
+/* Una tarjeta Sony creíble: rutas de cámara reales, nombres correlativos,
+ * tamaños del orden que tiene una foto de 16 Mpx y algún vídeo suelto.
+ * Los números salen así para que la franja de estado enseñe cifras que se
+ * puedan comparar con la referencia, no ceros. */
+const ROOT = "E:\\DCIM\\100MSDCF";
+
+function photo(index: number): MediaItem {
+  const name = `DSC0${1200 + index}.JPG`;
+  return {
+    id: `demo-p-${index}`,
+    path: `${ROOT}\\${name}`,
+    fileName: name,
+    /* Entre 1,8 y 4,2 MB, variando de forma determinista: con un
+     * `Math.random()` cada recarga daría totales distintos y no se podrían
+     * comparar dos capturas. */
+    size: 1_800_000 + ((index * 337_000) % 2_400_000),
+    modified: Date.UTC(2011, 6, 14, 10, 5, 0) + index * 61_000,
+    kind: "image",
+  };
+}
+
+function video(index: number): MediaItem {
+  const name = `MAH0${100 + index}.MP4`;
+  return {
+    id: `demo-v-${index}`,
+    path: `E:\\MP_ROOT\\100ANV01\\${name}`,
+    fileName: name,
+    size: 48_000_000 + ((index * 7_100_000) % 30_000_000),
+    modified: Date.UTC(2011, 6, 14, 11, 30, 0) + index * 900_000,
+    kind: "video",
+  };
+}
+
+/* Suficientes para que la cuadrícula virtualizada tenga varias filas y se
+ * vea como la referencia, sin tantos que revisar sea lento. */
+const ITEMS: MediaItem[] = [
+  ...Array.from({ length: 34 }, (_, i) => photo(i)),
+  ...Array.from({ length: 5 }, (_, i) => video(i)),
+];
+
+/**
+ * Siembra los stores como si acabara de terminar un escaneo.
+ *
+ * Se llama desde `main.tsx` antes de montar, para que la primera pintura
+ * ya salga poblada: sembrar después haría parpadear la pantalla vacía y
+ * ensuciaría cualquier captura.
+ */
+export function seedDemo(): void {
+  if (!isDemo()) return;
+
+  const library = useLibrary.getState();
+  library.startScan("demo-scan", ROOT);
+  library.addBatch(ITEMS);
+  library.finishScan({
+    dirs: 3,
+    files: ITEMS.length,
+    bytes: ITEMS.reduce((sum, item) => sum + item.size, 0),
+    /* Dos ilegibles: la franja de estado tiene que poder enseñar el
+     * recuento de saltados, que es una fila que de otro modo nunca se ve
+     * al revisar. */
+    skipped: 2,
+    cancelled: false,
+  });
+
+  // Con algo seleccionado: el panel derecho es la mitad de lo que hay que
+  // comparar contra la referencia, y vacío no dice nada.
+  useSelection.getState().select(ITEMS[0].id);
+
+  /* Directo a la biblioteca. La pantalla de origen ya se puede revisar
+   * sin demo; lo que necesita datos es la cuadrícula. */
+  useUi.getState().setView("library");
+}
+
+/**
+ * Una miniatura de mentira, como `data:` URI.
+ *
+ * `cvthumb://` no existe fuera de Tauri, así que en Chrome las celdas
+ * saldrían todas rotas y no se podría juzgar ni la cuadrícula ni el panel.
+ * Son degradados, no fotos: lo que se revisa aquí es la geometría de la
+ * celda y la densidad de la rejilla, no el contenido.
+ */
+export function demoThumb(seed: string): string {
+  /* Tono derivado del id, estable entre recargas para que dos capturas
+   * del mismo estado sean comparables. */
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  const hue = Math.abs(hash) % 360;
+
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="hsl(${hue} 45% 62%)"/>` +
+    `<stop offset="1" stop-color="hsl(${(hue + 40) % 360} 40% 28%)"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="64" height="64" fill="url(#g)"/></svg>`;
+
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
