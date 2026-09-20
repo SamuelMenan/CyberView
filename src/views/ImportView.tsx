@@ -185,7 +185,7 @@ export default function ImportView() {
       <div className="import-bar">
         <button
           type="button"
-          className="import-btn cv-out"
+          className="cv-btn cv-out"
           onClick={() => setView("library")}
           disabled={busy}
         >
@@ -195,11 +195,11 @@ export default function ImportView() {
       </div>
 
       <div className="import-dest">
-        <span className="import-key">{STRINGS.import.destination}</span>
+        <span className="cv-well-key">{STRINGS.import.destination}</span>
         <span className="import-path">{destination ?? "—"}</span>
         <button
           type="button"
-          className="import-btn cv-out"
+          className="cv-btn cv-out"
           onClick={changeDestination}
           disabled={busy}
         >
@@ -210,36 +210,36 @@ export default function ImportView() {
       {error !== null && <p className="import-error">{error.message}</p>}
 
       {totals !== undefined && (
-        <div className="import-totals cv-in">
-          <span className="import-key">{STRINGS.import.newFiles}</span>
-          <span className="import-val">{totals.new}</span>
+        <div className="import-totals cv-well cv-in">
+          <span className="cv-well-key">{STRINGS.import.newFiles}</span>
+          <span className="cv-well-val">{totals.new}</span>
 
-          <span className="import-key">{STRINGS.import.conflicts}</span>
-          <span className="import-val">{totals.conflicts}</span>
+          <span className="cv-well-key">{STRINGS.import.conflicts}</span>
+          <span className="cv-well-val">{totals.conflicts}</span>
 
-          <span className="import-key">{STRINGS.import.duplicates}</span>
-          <span className="import-val">{totals.duplicates}</span>
+          <span className="cv-well-key">{STRINGS.import.duplicates}</span>
+          <span className="cv-well-val">{totals.duplicates}</span>
 
           {totals.skipped > 0 && (
             <>
-              <span className="import-key">{STRINGS.import.skipped}</span>
-              <span className="import-val">{totals.skipped}</span>
+              <span className="cv-well-key">{STRINGS.import.skipped}</span>
+              <span className="cv-well-val">{totals.skipped}</span>
             </>
           )}
 
-          <span className="import-key">{STRINGS.import.toCopy}</span>
-          <span className="import-val">{formatSize(totals.bytes)}</span>
+          <span className="cv-well-key">{STRINGS.import.toCopy}</span>
+          <span className="cv-well-val">{formatSize(totals.bytes)}</span>
         </div>
       )}
 
       {conflicts.length > 0 && (
         <div className="import-applyall">
-          <span className="import-key">{STRINGS.import.applyAll}</span>
+          <span className="cv-well-key">{STRINGS.import.applyAll}</span>
           {RESOLUTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
-              className="import-btn cv-out"
+              className="cv-btn cv-out"
               onClick={() => applyToAll(option.value)}
               disabled={busy}
             >
@@ -269,7 +269,7 @@ export default function ImportView() {
       <div className="import-foot">
         {busy ? (
           <>
-            <button type="button" className="import-btn cv-out" onClick={run.cancel}>
+            <button type="button" className="cv-btn cv-out" onClick={run.cancel}>
               {STRINGS.import.cancel}
             </button>
             <span className="import-status is-running">
@@ -279,7 +279,7 @@ export default function ImportView() {
         ) : (
           <button
             type="button"
-            className="import-btn cv-out"
+            className="cv-btn cv-out"
             onClick={() => plan !== null && run.start(plan.id, resolutions)}
             disabled={plan === null || plan.entries.length === 0}
           >

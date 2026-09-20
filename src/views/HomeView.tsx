@@ -56,20 +56,20 @@ export default function HomeView() {
           <p className={scanning ? "home-status is-running" : "home-status"}>{statusLabel}</p>
           {root !== null && <p className="home-root">{root}</p>}
 
-          <div className="home-readout cv-in">
-            <span className="home-key">{STRINGS.readout.files}</span>
-            <span className="home-val">{totals.files}</span>
+          <div className="home-readout cv-well cv-in">
+            <span className="cv-well-key">{STRINGS.readout.files}</span>
+            <span className="cv-well-val">{totals.files}</span>
 
-            <span className="home-key">{STRINGS.readout.folders}</span>
-            <span className="home-val">{totals.dirs}</span>
+            <span className="cv-well-key">{STRINGS.readout.folders}</span>
+            <span className="cv-well-val">{totals.dirs}</span>
 
-            <span className="home-key">{STRINGS.readout.size}</span>
-            <span className="home-val">{formatSize(totals.bytes)}</span>
+            <span className="cv-well-key">{STRINGS.readout.size}</span>
+            <span className="cv-well-val">{formatSize(totals.bytes)}</span>
 
             {totals.skipped > 0 && (
               <>
-                <span className="home-key">{STRINGS.readout.skipped}</span>
-                <span className="home-val">{totals.skipped}</span>
+                <span className="cv-well-key">{STRINGS.readout.skipped}</span>
+                <span className="cv-well-val">{totals.skipped}</span>
               </>
             )}
           </div>
@@ -81,14 +81,14 @@ export default function HomeView() {
       <div className="home-actions">
         <button
           type="button"
-          className="home-btn cv-out"
+          className="cv-btn cv-out"
           onClick={scanning ? () => void cancel() : choose}
         >
           {scanning ? STRINGS.scan.cancel : STRINGS.home.choose}
         </button>
 
         {!scanning && items.length > 0 && (
-          <button type="button" className="home-btn cv-out" onClick={() => setView("library")}>
+          <button type="button" className="cv-btn cv-out" onClick={() => setView("library")}>
             {STRINGS.library.view}
           </button>
         )}

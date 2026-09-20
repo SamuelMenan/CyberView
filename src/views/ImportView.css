@@ -48,27 +48,13 @@
   color: var(--cv-osd-dim);
 }
 
+/* Solo la rejilla: el fondo, el padding y los colores vienen de
+ * `.cv-well`. */
 .import-totals {
   display: grid;
   grid-template-columns: auto auto;
   gap: var(--cv-grid) var(--cv-grid-3);
   justify-content: start;
-  padding: var(--cv-pad-panel-lg);
-  background: var(--cv-well);
-}
-
-.import-key {
-  font-size: var(--cv-fs-tech);
-  letter-spacing: calc(1 * var(--cv-u));
-  color: var(--cv-ink-stage);
-}
-
-.import-val {
-  font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--cv-phosphor);
 }
 
 .import-list {
@@ -135,29 +121,6 @@
 .import-error {
   font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
-}
-
-.import-btn {
-  --btn-pad-y: var(--cv-grid);
-  --btn-pad-x: var(--cv-grid-3);
-
-  align-self: flex-start;
-  padding: var(--btn-pad-y) var(--btn-pad-x);
-  font-family: inherit;
-  font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
-  background: var(--cv-face);
-  color: var(--cv-ink);
-  cursor: default;
-}
-
-.import-btn:active:not(:disabled) {
-  padding: calc(var(--btn-pad-y) + 1px) var(--btn-pad-x) var(--btn-pad-y)
-    calc(var(--btn-pad-x) + 1px);
-}
-
-.import-btn:disabled {
-  color: var(--cv-ink-dim);
 }
 
 /* ── Resolución de conflictos, en la fila ──────────────────────────── */

@@ -7,6 +7,20 @@ import { lockToChassis, maximizeWindow } from "./services/window";
 import { readPreferredMode } from "./services/windowPreference";
 import { chassisSize, scaleForScreen } from "./utils/scale";
 
+/* Atajo de revisión: `?scale=1.75`.
+ *
+ * La escala sale del monitor, no del viewport, así que al revisar en
+ * Chrome —cuya ventana es más pequeña que la que abre la app— el chasis
+ * sale proporcionalmente demasiado grande y la comparación con la
+ * referencia engaña. Esto deja fijarla a mano.
+ *
+ * Se ignora fuera del rango razonable: un `?scale=99` daría un chasis de
+ * 72000px y una pantalla en blanco que parecería un fallo de la app. */
+function forcedScale(): number | null {
+  const asked = Number(new URLSearchParams(window.location.search).get("scale"));
+  return Number.isFinite(asked) && asked >= 1 && asked <= 6 ? asked : null;
+}
+
 /**
  * Calcula la escala para este monitor, la aplica y ajusta la ventana.
  *
@@ -21,7 +35,7 @@ import { chassisSize, scaleForScreen } from "./utils/scale";
 export function applyChassisScale(): void {
   if (typeof window === "undefined") return;
 
-  const scale = scaleForScreen(window.screen.width, window.screen.height);
+  const scale = forcedScale() ?? scaleForScreen(window.screen.width, window.screen.height);
   document.documentElement.style.setProperty("--cv-scale", String(scale));
 
   /* El modo con el que abrir: completo salvo que el usuario lo dejara en

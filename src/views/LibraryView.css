@@ -49,24 +49,6 @@
   background: var(--cv-stage);
 }
 
-.library-back {
-  --btn-pad-y: var(--cv-grid);
-  --btn-pad-x: var(--cv-grid-3);
-
-  padding: var(--btn-pad-y) var(--btn-pad-x);
-  font-family: inherit;
-  font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
-  background: var(--cv-face);
-  color: var(--cv-ink);
-  cursor: default;
-}
-
-.library-back:active {
-  padding: calc(var(--btn-pad-y) + 1px) var(--btn-pad-x) var(--btn-pad-y)
-    calc(var(--btn-pad-x) + 1px);
-}
-
 /* La pista del virtualizador: su alto es el de TODAS las filas, aunque
  * solo existan las visibles. Es lo que hace que la barra de
  * desplazamiento sea la real y no dé saltos al hacer scroll. */
