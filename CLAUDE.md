@@ -4,16 +4,29 @@ Desktop app to view and import photos/videos from digital cameras
 (especially 2000s compacts like Sony Cyber-shot).
 Tauri 2 + React + TypeScript + Vite. Windows 10/11 is the target.
 
-Visual language: Windows Media Player 7/8 skins — see `referencias/`.
-WMP8 (`windows-media-player.webp`) is canonical for the **skin**: the
-palette, the airbrushed casing, the silhouette. Engineering: 2026.
+Visual language: Windows Media Player 7/8/9 — see `referencias/`.
+Engineering: 2026.
 
-For the **full-size layout**, the reference is WMP9 in its docked mode
-(`Windows-Media-Player-9.png`): wing and rail on the left, black stage in
+**There are two window modes, and each has its own reference.** They are
+not competing looks; they are the two modes WMP itself had, skin and
+full. Reading one against the other is how the design goes wrong.
+
+| Mode | Reference | What it is |
+|---|---|---|
+| **Min size** | `referenciafinal copy.jpg` | The floating chassis. Non-rectangular silhouette, wing and tiles on the left, **no title bar and no menu bar** — the top band holds only the orb and the window buttons. |
+| **Full size** | `Windows-Media-Player-9.png` | The docked layout. Title strip, then menu bar in its own band, then the application. |
+
+Use `referenciafinal copy.jpg` and not `referenciafinal.jpg` for the min
+size: it is the same shot over a yellow background, and that contrast is
+what makes the silhouette's edge readable at all. The plain one loses the
+outline against a dark desktop.
+
+`windows-media-player.webp` (WMP8) stays canonical for the **palette and
+the airbrushed casing** in both modes.
+
+The body is the same in both: wing and rail on the left, black stage in
 the centre, panel on the right, status strip and transport bar at the
-foot. It should end up practically identical in arrangement and in which
-controls exist — read as Windows 11 would render it, not as Windows XP
-did. Its Luna title bar is not part of the reference; the chassis floats.
+foot. What differs is only what sits above it.
 
 NOT a Windows 2000 dialog box. The reference is a cornflower-blue
 airbrushed shell around a pure black stage, not a silver chassis. If the
@@ -49,8 +62,8 @@ non-rectangular and flies over the desktop (`decorations: false`,
 `transparent: true` — both are load-bearing). Every control is drawn by
 us and integrated into the casing.
 
-**The top of the chassis is three bands, as in the WMP9 reference**, and
-getting the order wrong is what makes it stop looking like the reference:
+**At full size the chassis is three bands**, and getting the order wrong
+is what makes it stop looking like the reference:
 
 1. **Title strip** — app name on the left, window buttons on the right.
    Drawn by us, not by Windows. It is the drag region.
@@ -60,14 +73,19 @@ getting the order wrong is what makes it stop looking like the reference:
 3. **The application** — the orb at the top left, the wing and rail, the
    stage, the right panel, the status strip and the transport bar.
 
-Two rules here were reversed and the reasoning is worth keeping. This file
-used to forbid a menu bar outright and route everything through the orb;
-the orb alone had nowhere to put the dozen commands a full-size layout
-needs. It also said "no title bar", meaning no *system* one — the chassis
-draws its own, and that is not the same thing.
+**At min size there are none of bands 1 and 2.** The top band holds the
+orb on the left and the window buttons on the right, and nothing else.
+The top edge dips in a scoop right where a title strip would go, so a
+title strip there is not merely off-style — it gets clipped by the
+silhouette. Putting either band into min size is a bug.
 
-The orb stays, and it belongs to band 3, not to the title strip. It is the
-identity of the top-left corner in both WMP8 and WMP9.
+A rule here was reversed and the reasoning is worth keeping. This file
+used to forbid a menu bar outright, everywhere, and route everything
+through the orb; that holds for min size, and at full size the orb alone
+had nowhere to put the dozen commands the layout needs.
+
+The orb stays in both modes. At full size it belongs to band 3, not to
+the title strip. It is the identity of the top-left corner throughout.
 
 Reference docs, read on demand — do not load unless relevant to the task:
 - `PLAN.md` — architecture decisions and rationale
