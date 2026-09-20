@@ -33,6 +33,9 @@ pub struct AppState {
      * —o un bug— podría pedir que se escriba donde quisiera. Así lo único
      * que puede elegir es qué hacer con lo que YA se calculó y validó. */
     plans: Mutex<HashMap<String, ImportPlan>>,
+
+    /// Importaciones en curso y su bandera de cancelación.
+    imports: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 impl AppState {
@@ -86,6 +89,29 @@ impl AppState {
     /// poder usar el mismo plan.
     pub fn get_plan(&self, id: &str) -> Option<ImportPlan> {
         self.plans.lock().unwrap().get(id).cloned()
+    }
+
+    /// Registra una importación en curso y devuelve su bandera.
+    pub fn begin_import(&self, plan_id: &str) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        self.imports.lock().unwrap().insert(plan_id.to_string(), Arc::clone(&flag));
+        flag
+    }
+
+    /// Marca una importación para que pare. `false` si ya no estaba viva,
+    /// que no es un error: el usuario pidió que parase y está parada.
+    pub fn cancel_import(&self, plan_id: &str) -> bool {
+        match self.imports.lock().unwrap().get(plan_id) {
+            Some(flag) => {
+                flag.store(true, Ordering::Relaxed);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn finish_import(&self, plan_id: &str) {
+        self.imports.lock().unwrap().remove(plan_id);
     }
 
     /// El siguiente identificador con el prefijo dado. Los escaneos y los

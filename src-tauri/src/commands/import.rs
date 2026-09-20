@@ -60,3 +60,135 @@ pub fn plan_import(
     state.store_plan(plan.clone());
     Ok(plan)
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+ * Fase 3: ejecutar.
+ * ───────────────────────────────────────────────────────────────────── */
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+
+use crate::import::copier::{FileOutcome, Resolution};
+use crate::import::planner::ImportEntry;
+use crate::import::runner::{self, ImportSink, ImportSummary};
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct FileDonePayload {
+    plan_id: String,
+    entry_id: String,
+    outcome: FileOutcome,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ImportProgressPayload {
+    plan_id: String,
+    done: u64,
+    total: u64,
+    bytes: u64,
+}
+
+/// Igual que `scan:error`: viaja el código, no la frase. Se emite una vez
+/// por archivo fallido y la traducción es cosa de `strings.ts`.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ImportErrorPayload {
+    plan_id: String,
+    entry_id: String,
+    file_name: String,
+    code: String,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ImportFinishedPayload {
+    plan_id: String,
+    summary: ImportSummary,
+}
+
+struct EventSink {
+    app: AppHandle,
+    plan_id: String,
+}
+
+impl ImportSink for EventSink {
+    fn file_done(&mut self, entry: &ImportEntry, outcome: FileOutcome) {
+        let _ = self.app.emit(
+            "import:file",
+            FileDonePayload {
+                plan_id: self.plan_id.clone(),
+                entry_id: entry.id.clone(),
+                outcome,
+            },
+        );
+    }
+
+    /* Sin estrangular, a diferencia del escaneo: aquí hay un evento por
+     * archivo, no uno por cada 200, y copiar un archivo tarda órdenes de
+     * magnitud más que leer su nombre. El ritmo ya lo pone el disco. */
+    fn progress(&mut self, done: u64, total: u64, bytes: u64) {
+        let _ = self.app.emit(
+            "import:progress",
+            ImportProgressPayload { plan_id: self.plan_id.clone(), done, total, bytes },
+        );
+    }
+
+    fn error(&mut self, entry: &ImportEntry, error: CvError) {
+        let _ = self.app.emit(
+            "import:error",
+            ImportErrorPayload {
+                plan_id: self.plan_id.clone(),
+                entry_id: entry.id.clone(),
+                file_name: entry.file_name.clone(),
+                code: error.code().to_string(),
+            },
+        );
+    }
+}
+
+/// Ejecuta un plan ya calculado.
+///
+/// Recibe un **id**, no rutas. Lo que se copia y adónde se decidió en
+/// `plan_import` y se guardó en Rust; desde aquí solo se puede elegir qué
+/// hacer con cada conflicto. Si el frontend pudiera mandar destinos, un
+/// bug en la página bastaría para escribir donde no se debe.
+#[tauri::command]
+pub fn execute_import(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    plan_id: String,
+    resolutions: HashMap<String, Resolution>,
+) -> CvResult<String> {
+    let plan = state.get_plan(&plan_id).ok_or_else(|| CvError::Unexpected {
+        detail: Some(format!("plan {plan_id} desconocido")),
+    })?;
+
+    let cancel = state.begin_import(&plan_id);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut sink = EventSink { app: app.clone(), plan_id: plan.id.clone() };
+        let summary = runner::run(&plan, &resolutions, &cancel, &mut sink);
+
+        let _ = app.emit(
+            "import:finished",
+            ImportFinishedPayload { plan_id: plan.id.clone(), summary },
+        );
+
+        tauri::Manager::state::<AppState>(&app).finish_import(&plan.id);
+    });
+
+    Ok(plan_id)
+}
+
+/// Corta una importación en curso.
+///
+/// Lo ya copiado se queda: son archivos completos y verificados, y
+/// borrarlos para "deshacer" sería justo la clase de operación que este
+/// programa no hace.
+#[tauri::command]
+pub fn cancel_import(state: State<'_, AppState>, plan_id: String) -> bool {
+    state.cancel_import(&plan_id)
+}
