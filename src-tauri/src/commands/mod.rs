@@ -3,4 +3,5 @@
 //! crece más allá de eso, lo que crece pertenece a su módulo.
 
 pub mod formats;
+pub mod metadata;
 pub mod scan;

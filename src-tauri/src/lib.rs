@@ -3,6 +3,7 @@ pub mod commands;
 pub mod error;
 pub mod filesystem;
 pub mod media;
+pub mod metadata;
 pub mod state;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -18,7 +19,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
-            commands::scan::cancel_scan
+            commands::scan::cancel_scan,
+            commands::metadata::read_metadata
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
