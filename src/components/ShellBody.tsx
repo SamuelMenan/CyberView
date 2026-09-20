@@ -23,6 +23,7 @@ import "./ShellBody.css";
 
 export default function ShellBody({
   rail,
+  stageHeader,
   stage,
   side,
   status,
@@ -30,6 +31,9 @@ export default function ShellBody({
   withBands,
 }: {
   rail?: ReactNode;
+  /** La ruta, flotando sobre el campo negro. Parte del escenario, no de
+   * la vista: en la referencia está ahí siempre que hay una tarjeta. */
+  stageHeader?: ReactNode;
   stage: ReactNode;
   side?: ReactNode;
   status?: ReactNode;
@@ -47,7 +51,10 @@ export default function ShellBody({
     <>
       {rail}
 
-      <div className={`body-stage cv-in ${top} ${wide}`}>{stage}</div>
+      <div className={`body-stage cv-in ${top} ${wide}`}>
+        {stageHeader}
+        <div className="body-stage-content">{stage}</div>
+      </div>
 
       {/* El rótulo del panel va SOBRE la carcasa, encima del panel, no
           como cabecera dentro de él: en la referencia "CARD INFO" está

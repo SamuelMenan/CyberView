@@ -1,0 +1,80 @@
+import type { ReactNode } from "react";
+
+import InfoPanel from "./InfoPanel";
+import LibraryRail from "./LibraryRail";
+import OrbMenu from "./OrbMenu";
+import ShellBody from "./ShellBody";
+import ShellChrome from "./ShellChrome";
+import ShellFrame from "./ShellFrame";
+import StageHeader from "./StageHeader";
+import StatusStrip from "./StatusStrip";
+import TransportBar from "./TransportBar";
+import { useShellFoot } from "../hooks/useShellFoot";
+import { useShellMenu } from "../hooks/useShellMenu";
+import { useShellRail } from "../hooks/useShellRail";
+import { useWindowMode } from "../hooks/useWindowMode";
+import { useLibrary } from "../store/library";
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Shell — el aparato entero, menos lo que se enseña dentro.
+ *
+ * Vive aquí y no en `App.tsx` por la regla de las 80 líneas, y esta vez
+ * la regla señalaba algo más que longitud: componer el chasis —silueta,
+ * bandas, orbe, riel, panel, pie— **no es elegir vista**. Son dos
+ * trabajos, y App solo tiene que hacer el segundo.
+ *
+ * Todo lo que cambia entre modo mínimo y completo se decide aquí, en un
+ * sitio, en vez de repartido por la aplicación.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+export default function Shell({ children }: { children: ReactNode }) {
+  const hasMedia = useLibrary((s) => s.items.length > 0);
+  const root = useLibrary((s) => s.root);
+  const { tabs, active, select } = useShellRail();
+  const menu = useShellMenu();
+  const mode = useWindowMode();
+  const foot = useShellFoot();
+
+  /* Sin datos no se enseñan: una fila de pestañas muertas, o una ruta
+   * vacía, son peores que nada. */
+  const rail = hasMedia ? (
+    <LibraryRail tabs={tabs} active={active} onSelect={select} inlineIcons={mode === "full"} />
+  ) : undefined;
+
+  return (
+    <ShellFrame className="app-shell" shaped={mode === "min"}>
+      {/* Se arrastra desde TODO el chasis, por debajo de los controles:
+          una tira fina la recorta la silueta. Ver `app-drag` en App.css. */}
+      <div className="app-drag" data-tauri-drag-region />
+
+      <ShellChrome menu={menu} hasMedia={hasMedia} mode={mode} />
+
+      {/* A tamaño mínimo el orbe es el único acceso al menú; a tamaño
+          completo la barra ya está y vuelve a ser la identidad de la
+          esquina, de ahí el `span` inerte. */}
+      {mode === "min" ? (
+        <OrbMenu actions={menu} hasMedia={hasMedia} />
+      ) : (
+        <span className="app-orb" aria-hidden="true" />
+      )}
+
+      <ShellBody
+        withBands={mode === "full"}
+        rail={rail}
+        stageHeader={root !== null ? <StageHeader path={root} /> : undefined}
+        stage={children}
+        side={hasMedia ? <InfoPanel /> : undefined}
+        status={
+          <StatusStrip
+            status={foot.status}
+            counts={foot.counts}
+            totalLabel={foot.totalLabel}
+            totalValue={foot.totalValue}
+            lit={foot.running}
+          />
+        }
+        transport={<TransportBar progress={foot.progress} readout={foot.readout} />}
+      />
+    </ShellFrame>
+  );
+}
