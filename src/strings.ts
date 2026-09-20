@@ -48,6 +48,7 @@ export const STRINGS = {
    * pantalla va a encontrar. */
   window: {
     minimize: "MINIMIZE",
+    maximize: "MAXIMIZE",
     close: "CLOSE",
   },
 

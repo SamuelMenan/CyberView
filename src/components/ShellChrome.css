@@ -18,6 +18,7 @@
   left: var(--cv-wing-out);
   right: 0;
   height: var(--cv-h-titlebar);
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--cv-grid-2);
@@ -72,6 +73,14 @@
 .win-btn.is-min {
   background: var(--cv-gloss), var(--cv-win-min);
   color: var(--cv-win-min-glyph);
+}
+
+/* Verde para maximizar: el reparto de señal de CLAUDE.md ya usa ámbar
+ * para "en curso" y rojo para destructivo, así que el tercero coge el de
+ * confirmación. */
+.win-btn.is-max {
+  background: var(--cv-gloss), var(--cv-win-max, var(--cv-win-min));
+  color: var(--cv-win-max-glyph, var(--cv-win-min-glyph));
 }
 
 .win-btn.is-close {

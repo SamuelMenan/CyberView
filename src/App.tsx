@@ -48,6 +48,17 @@ export default function App() {
 
   return (
     <ShellFrame className="app-shell">
+      {/* Se arrastra desde TODO el chasis, no desde una tira.
+          
+          La franja de título vive en y=0, pero el canto superior baja en
+          platillo justo ahí, así que parte de ella queda fuera de la
+          región de la ventana — y fuera de la región no hay ventana, de
+          modo que el clic no llega a nadie. Una capa a pantalla completa
+          por DEBAJO de todo lo interactivo no depende de la geometría: lo
+          arrastrable es lo que no tape ningún control, que además es
+          justo como se comportan las skins de WMP. */}
+      <div className="app-drag" data-tauri-drag-region />
+
       <ShellChrome menu={menu} hasMedia={hasMedia} />
 
       {/* Banda 3. El orbe es la identidad de la esquina en WMP8 y en

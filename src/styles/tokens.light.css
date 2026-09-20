@@ -88,6 +88,10 @@
    * Estos son chapa de carcasa y necesitan tokens propios. */
   --cv-win-min: #E9B93C;
   --cv-win-min-glyph: #5A4208; /* 5.4:1 sobre el ámbar */
+  /* El tercer botón de ventana. Verde porque ámbar ya es "en curso" y
+   * rojo ya es destructivo; maximizar no es ninguna de las dos. */
+  --cv-win-max: #6FAE52;
+  --cv-win-max-glyph: #123305; /* 5.9:1 sobre el verde */
   --cv-win-close: #D2453C;
   --cv-win-close-glyph: #FFE8E6; /* 4.3:1 sobre el rojo */
 

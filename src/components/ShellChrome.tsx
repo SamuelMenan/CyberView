@@ -55,6 +55,19 @@ export default function ShellChrome({
           >
             <i className="win-glyph">&minus;</i>
           </button>
+          {/* La referencia de tamaño mínimo solo trae minimizar y cerrar,
+              y el doble clic en la franja bastaba. Pero un botón que no
+              está no se descubre: nadie hace doble clic en una franja que
+              no parece una barra de título. Así que existe. */}
+          <button
+            className="win-btn is-max"
+            type="button"
+            title={STRINGS.window.maximize}
+            aria-label={STRINGS.window.maximize}
+            onClick={() => void toggleMaximizeWindow()}
+          >
+            <i className="win-glyph">&#9633;</i>
+          </button>
           <button
             className="win-btn is-close"
             type="button"

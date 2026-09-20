@@ -19,6 +19,15 @@
  * El borde superior es --cv-h-shell-top, la altura de la banda: el
  * contenido empieza donde acaba el orbe, no donde acaba el platillo. Los
  * laterales salen del saliente, que sobresale por la izquierda. */
+/* La capa de arrastre: cubre el chasis entero y vive por DEBAJO de todo
+ * lo demás, así que solo queda expuesta donde no hay ningún control. No
+ * puede robar un clic porque todo lo interactivo está encima. */
+.app-drag {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
 /* El orbe. Banda 3, como en la referencia: dentro de la aplicación y
  * sobre el riel, no arriba del todo. Estuvo en la franja de título
  * compartiendo sitio con el menú, y ese era el error de estructura. */
@@ -36,6 +45,8 @@
 
 .app-stage {
   position: absolute;
+  /* Por encima de la capa de arrastre. */
+  z-index: 1;
   top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
   left: calc(var(--cv-wing-out) + var(--cv-grid-3));
   right: var(--cv-grid-3);

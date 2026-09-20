@@ -12,6 +12,7 @@
 
 .tiles {
   position: absolute;
+  z-index: 1;
   /* El borde derecho de la teja toca el borde del cuerpo. Es la medida
    * de la referencia y sale sola de los dos tokens, sin número suelto. */
   left: calc(var(--cv-wing-out) - var(--cv-tile));
@@ -57,6 +58,7 @@
  * `bottom` pasará a descontarla. */
 .rail {
   position: absolute;
+  z-index: 1;
   left: calc(var(--cv-wing-out) + var(--cv-x-rail));
   width: var(--cv-w-rail);
   top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
