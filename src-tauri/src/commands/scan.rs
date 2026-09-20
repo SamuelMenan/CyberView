@@ -1,0 +1,196 @@
+//! `scan_folder` y `cancel_scan`.
+//!
+//! La capa fina de `PLAN.md` §3: valida, delega y traduce lo que el
+//! walker empuja a los cinco eventos del contrato. Toda la lógica de
+//! recorrido vive en `filesystem::scanner`; aquí no hay ni un `WalkDir`.
+//!
+//! `scan_folder` **no devuelve los archivos**. Devuelve un `scan_id` y se
+//! va, y los archivos llegan por `scan:batch`. Es la decisión de
+//! `PLAN.md` §2.2 y la razón de que la galería se llene con los primeros
+//! 200 archivos en vez de a los tres minutos.
+
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, State};
+
+use crate::error::{CvError, CvResult};
+use crate::filesystem::scanner::{self, MediaItem, ScanSink, ScanTotals};
+use crate::state::{AppState, ScanId};
+
+/// `PLAN.md` §2.2: el progreso se estrangula a 4/s. Emitir un evento de
+/// IPC por cada lote de 200 archivos en un SSD saturaría el WebView con
+/// actualizaciones que nadie puede leer.
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct StartedPayload {
+    scan_id: ScanId,
+    root: PathBuf,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct BatchPayload {
+    scan_id: ScanId,
+    items: Vec<MediaItem>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ProgressPayload {
+    scan_id: ScanId,
+    dirs: u64,
+    files: u64,
+    bytes: u64,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct FinishedPayload {
+    scan_id: ScanId,
+    totals: ScanTotals,
+    /// El modelo de cámara sale del EXIF, que todavía no se lee. Va
+    /// `None` a propósito: el SPEC §27 dice que si no se detecta se
+    /// muestre "SD CARD" y que **no se invente** detección de hardware.
+    /// Mentir aquí sería peor que no saberlo.
+    camera_model: Option<String>,
+}
+
+/// `{scan_id, path, code}`. Va el código y no la frase porque esto se
+/// emite una vez por entrada ilegible: mandar la frase entera miles de
+/// veces sería absurdo, y el frontend ya sabe traducir un código.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ErrorPayload {
+    scan_id: ScanId,
+    path: Option<PathBuf>,
+    code: String,
+}
+
+/// Convierte lo que empuja el walker en eventos de Tauri.
+///
+/// Es la única pieza que conoce a la vez el walker y el IPC, y por eso es
+/// tan corta: si aquí apareciera lógica de recorrido, estaría en el sitio
+/// equivocado.
+struct EventSink {
+    app: AppHandle,
+    scan_id: ScanId,
+    last_progress: Instant,
+}
+
+impl ScanSink for EventSink {
+    fn batch(&mut self, items: Vec<MediaItem>) {
+        let _ = self.app.emit(
+            "scan:batch",
+            BatchPayload { scan_id: self.scan_id.clone(), items },
+        );
+    }
+
+    /// El estrangulamiento vive aquí y no en el walker porque solo esta
+    /// capa sabe qué es caro: llamar a una función no cuesta nada, emitir
+    /// por IPC sí.
+    fn progress(&mut self, totals: ScanTotals) {
+        if self.last_progress.elapsed() < PROGRESS_INTERVAL {
+            return;
+        }
+        self.last_progress = Instant::now();
+        self.emit_progress(totals);
+    }
+
+    fn error(&mut self, error: CvError) {
+        let _ = self.app.emit(
+            "scan:error",
+            ErrorPayload {
+                scan_id: self.scan_id.clone(),
+                path: error.path().cloned(),
+                code: error.code().to_string(),
+            },
+        );
+    }
+}
+
+impl EventSink {
+    /// Sin estrangular. Se usa para el último progreso, que tiene que
+    /// salir sí o sí: si cayera dentro de la ventana de 250 ms, la barra
+    /// se quedaría congelada en el penúltimo valor para siempre.
+    fn emit_progress(&self, totals: ScanTotals) {
+        let _ = self.app.emit(
+            "scan:progress",
+            ProgressPayload {
+                scan_id: self.scan_id.clone(),
+                dirs: totals.dirs,
+                files: totals.files,
+                bytes: totals.bytes,
+            },
+        );
+    }
+}
+
+/// Arranca un escaneo y devuelve su identificador.
+///
+/// Valida antes de lanzar el hilo para que una carpeta que no existe se
+/// conteste en el acto, con su frase, en vez de como un escaneo vacío que
+/// el usuario tiene que interpretar.
+#[tauri::command]
+pub fn scan_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: PathBuf,
+) -> CvResult<ScanId> {
+    let metadata = std::fs::metadata(&path).map_err(|e| CvError::from_io(&path, &e))?;
+    if !metadata.is_dir() {
+        return Err(CvError::NotADirectory { path });
+    }
+
+    let (scan_id, cancel) = state.begin_scan();
+
+    let _ = app.emit(
+        "scan:started",
+        StartedPayload { scan_id: scan_id.clone(), root: path.clone() },
+    );
+
+    spawn_scan(app, scan_id.clone(), path, cancel);
+    Ok(scan_id)
+}
+
+/// El recorrido bloquea, así que va a un hilo del pool y no al runtime
+/// asíncrono: `walkdir` no es `await`-able y retenerlo ahí congelaría
+/// todo lo demás.
+fn spawn_scan(app: AppHandle, scan_id: ScanId, root: PathBuf, cancel: Arc<AtomicBool>) {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut sink = EventSink {
+            app: app.clone(),
+            scan_id: scan_id.clone(),
+            last_progress: Instant::now(),
+        };
+
+        let totals = scanner::scan(&root, &cancel, &mut sink);
+
+        // El último progreso se fuerza: si cayera dentro de la ventana de
+        // estrangulamiento, la barra se quedaría en el penúltimo valor.
+        sink.emit_progress(totals);
+
+        let _ = app.emit(
+            "scan:finished",
+            FinishedPayload { scan_id: scan_id.clone(), totals, camera_model: None },
+        );
+
+        // Se quita del registro pase lo que pase, incluso si lo
+        // cancelaron: si no, el mapa crecería para siempre.
+        tauri::Manager::state::<AppState>(&app).finish_scan(&scan_id);
+    });
+}
+
+/// Marca un escaneo para que pare.
+///
+/// No devuelve error si el escaneo ya no existe. El usuario pidió que
+/// parase y está parado; contestarle con un fallo sería ruido.
+#[tauri::command]
+pub fn cancel_scan(state: State<'_, AppState>, scan_id: String) -> bool {
+    state.cancel_scan(&scan_id)
+}
