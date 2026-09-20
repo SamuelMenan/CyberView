@@ -27,23 +27,28 @@ export default function ShellBody({
   side,
   status,
   transport,
+  withBands,
 }: {
   rail?: ReactNode;
   stage: ReactNode;
   side?: ReactNode;
   status?: ReactNode;
   transport?: ReactNode;
+  /** A tamaño completo hay que bajar por debajo de título y menú. */
+  withBands: boolean;
 }) {
+  const top = withBands ? "has-bands" : "";
+
   return (
     <>
       {rail}
 
-      <div className="body-stage cv-in">{stage}</div>
+      <div className={`body-stage cv-in ${top}`}>{stage}</div>
 
       {/* El rótulo del panel va SOBRE la carcasa, encima del panel, no
           como cabecera dentro de él: en la referencia "CARD INFO" está
           impreso en el chasis. */}
-      {side !== undefined && <aside className="body-side">{side}</aside>}
+      {side !== undefined && <aside className={`body-side ${top}`}>{side}</aside>}
 
       {status !== undefined && <div className="body-status">{status}</div>}
       {transport !== undefined && <div className="body-transport">{transport}</div>}

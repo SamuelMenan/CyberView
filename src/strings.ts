@@ -137,6 +137,16 @@ export const STRINGS = {
     statusDuplicate: "ALREADY THERE",
   },
 
+  /* La franja de estado y el transporte, al pie del chasis. En la
+   * referencia dicen SCAN COMPLETE / 342 PHOTOS • 18 VIDEOS a la
+   * izquierda y los totales a la derecha. */
+  foot: {
+    idle: "NO SOURCE",
+    photos: "PHOTOS",
+    videos: "VIDEOS",
+    total: "TOTAL",
+  },
+
   /* Rótulos de lectura. Van en un pozo, en monoespaciada, alineados a la
    * derecha — son valores técnicos, no prosa. */
   readout: {

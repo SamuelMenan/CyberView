@@ -21,10 +21,12 @@
 
 .body-stage {
   position: absolute;
+  z-index: 1;
   left: var(--cv-x-stage);
   /* El panel derecho más su canal. */
   right: calc(var(--cv-w-panel-right) + 14 * var(--cv-u));
-  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
+  /* Modo mínimo: sin bandas encima, el cuerpo arranca bajo el orbe. */
+  top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
   bottom: calc(var(--cv-lip) + var(--body-foot));
   overflow: hidden;
   background: var(--cv-stage);
@@ -32,12 +34,18 @@
 
 .body-side {
   position: absolute;
+  z-index: 1;
   right: calc(8 * var(--cv-u));
   width: var(--cv-w-panel-right);
-  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
+  top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
   bottom: calc(var(--cv-lip) + var(--body-foot));
   overflow: hidden auto;
   background: var(--cv-panel);
+}
+
+/* Modo completo: por debajo de la franja de título y la barra de menús. */
+:is(.body-stage, .body-side).has-bands {
+  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
 }
 
 /* La franja de estado: un campo negro que abarca escenario y panel, como
@@ -45,6 +53,7 @@
  * y los cruza. */
 .body-status {
   position: absolute;
+  z-index: 1;
   left: var(--cv-x-stage);
   right: calc(8 * var(--cv-u));
   bottom: calc(var(--cv-lip) + var(--cv-h-transport) - 2 * var(--cv-u));
@@ -57,6 +66,7 @@
  * la izquierda asoma por debajo, que es donde cae el botón redondo. */
 .body-transport {
   position: absolute;
+  z-index: 1;
   left: var(--cv-x-stage);
   right: calc(8 * var(--cv-u));
   bottom: var(--cv-lip);

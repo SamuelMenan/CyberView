@@ -1,0 +1,35 @@
+/* CyberView — la barra de transporte.
+ *
+ * Mudada desde StyleSample.css. El relleno es INTERIOR: hundido,
+ * cuadrado, bisel duro de 1px vía chrome.css.
+ */
+
+.transport-bar {
+  flex: 1 1 auto;
+  height: calc(8 * var(--cv-u));
+  padding: var(--cv-hairline);
+  background: var(--cv-well);
+}
+
+/* Bloques segmentados, como la barra de progreso de Windows 2000 y como
+ * la de la referencia. El verde es confirmación: mide algo que avanza. */
+.transport-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-phosphor) 0,
+    var(--cv-phosphor) calc(2 * var(--cv-u)),
+    transparent calc(2 * var(--cv-u)),
+    transparent calc(4 * var(--cv-u))
+  );
+}
+
+.transport-time {
+  flex: 0 0 auto;
+  min-width: calc(30 * var(--cv-u));
+  text-align: right;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-ink);
+}

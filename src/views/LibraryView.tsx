@@ -4,8 +4,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import "./LibraryView.css";
 
 import GalleryCell from "../components/GalleryCell";
-import MetaPanel from "../components/MetaPanel";
-import { useMetadata } from "../hooks/useMetadata";
 import { pixelsFor, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
@@ -54,7 +52,6 @@ function cellMeta(item: MediaItem): string {
 export default function LibraryView() {
   const all = useLibrary((s) => s.items);
   const filter = useUi((s) => s.filter);
-  const setView = useUi((s) => s.setView);
 
   /* El filtro del riel. Se aplica aquí y no en el store porque la lista
    * escaneada no cambia: lo que cambia es qué parte se enseña. */
@@ -64,12 +61,6 @@ export default function LibraryView() {
   );
   const selectedId = useSelection((s) => s.selectedId);
   const select = useSelection((s) => s.select);
-
-  /* La ficha se pide para el archivo elegido. `find` sobre la lista es
-   * barato comparado con leer EXIF del disco, y evita duplicar el objeto
-   * en el store de selección: el id manda. */
-  const selected = items.find((item) => item.id === selectedId) ?? null;
-  const { meta, labels } = useMetadata(selected);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -113,36 +104,16 @@ export default function LibraryView() {
    * computados, y hacerlo 4.000 veces fuerza otros tantos reflows. */
   const pixels = pixelsFor(STEP);
 
-  const back = (
-    <>
-      <button type="button" className="library-back cv-out" onClick={() => setView("home")}>
-        {STRINGS.library.back}
-      </button>
-      {items.length > 0 && (
-        <button type="button" className="library-back cv-out" onClick={() => setView("import")}>
-          {STRINGS.import.action}
-        </button>
-      )}
-    </>
-  );
-
   if (items.length === 0) {
     return (
       <div className="library is-empty">
         <p className="library-empty">{STRINGS.scan.empty}</p>
-        {back}
       </div>
     );
   }
 
   return (
     <div className="library">
-      {/* La barra va FUERA del área desplazable. Dentro ocuparía sitio en
-          el flujo y desplazaría el origen de las filas respecto a lo que
-          el virtualizador calcula, que se ve como celdas cortadas arriba.
-          Además no tiene por qué hacer scroll. */}
-      <div className="library-bar">{back}</div>
-
       <div className="library-body">
         <div className="library-scroll" ref={scrollRef}>
           {/* El alto total lo fija el virtualizador, para que la barra
@@ -182,11 +153,6 @@ export default function LibraryView() {
           </div>
         </div>
 
-        {/* El panel derecho. `PLAN.md` §5 lo quiere de 216px y
-            colapsable; de momento es fijo. */}
-        <aside className="library-side">
-          <MetaPanel meta={meta} labels={labels} />
-        </aside>
       </div>
     </div>
   );
