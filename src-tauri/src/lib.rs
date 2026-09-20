@@ -2,6 +2,7 @@ pub mod cache;
 pub mod commands;
 pub mod error;
 pub mod filesystem;
+pub mod import;
 pub mod media;
 pub mod metadata;
 pub mod state;
