@@ -134,7 +134,12 @@ pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeRe
         return;
     };
 
-    let Ok(app_data) = app.path().app_data_dir() else {
+    /* LOCAL y no roaming. En un equipo de dominio, `app_data_dir()` cae
+     * en `AppData\Roaming`, que Windows sincroniza contra el servidor al
+     * iniciar y cerrar sesión — y esta carpeta tiene un presupuesto de
+     * 512 MB de miniaturas regenerables. `PLAN.md` §8 ya decía
+     * `%LOCALAPPDATA%`. */
+    let Ok(app_data) = app.path().app_local_data_dir() else {
         reply(responder, StatusCode::INTERNAL_SERVER_ERROR, Vec::new());
         return;
     };

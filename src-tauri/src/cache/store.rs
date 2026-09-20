@@ -35,10 +35,16 @@ pub struct ThumbCache {
 }
 
 impl ThumbCache {
-    /// La raíz sale del directorio de datos de la aplicación, que da
-    /// Tauri. Nunca de una entrada del usuario.
-    pub fn new(app_data_dir: &Path) -> Self {
-        Self { root: app_data_dir.join("cache").join("thumbs") }
+    /// La raíz sale de `app_local_data_dir()`, que da Tauri. Nunca de una
+    /// entrada del usuario.
+    ///
+    /// El nombre del parámetro dice **local** a propósito: con
+    /// `app_data_dir()` esto cae en `AppData\Roaming`, que en un equipo
+    /// de dominio se sincroniza contra el servidor al iniciar sesión. Son
+    /// hasta 512 MB de miniaturas regenerables viajando por la red por
+    /// nada, y el fallo no se nota en una máquina suelta.
+    pub fn new(app_local_data_dir: &Path) -> Self {
+        Self { root: app_local_data_dir.join("cache").join("thumbs") }
     }
 
     pub fn root(&self) -> &Path {
