@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod error;
+pub mod filesystem;
 pub mod media;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
