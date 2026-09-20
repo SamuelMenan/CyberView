@@ -7,9 +7,21 @@
  */
 
 .library {
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  overflow-y: auto;
+  min-height: 0;
   background: var(--cv-stage);
+}
+
+/* El área desplazable, y el elemento que mide el virtualizador. La barra
+ * queda fuera a propósito: dentro desplazaría el origen de las filas.
+ * `min-height: 0` porque un hijo flex no encoge por debajo de su
+ * contenido sin él, y entonces el scroll se iría al contenedor de fuera. */
+.library-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .library.is-empty {
@@ -32,9 +44,7 @@
 /* La barra de vuelta. Provisional: cuando exista la banda superior de la
  * carcasa, navegar es cosa del riel y esta barra desaparece. */
 .library-bar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: 0 0 auto;
   padding: var(--cv-grid-2);
   background: var(--cv-stage);
 }
@@ -55,4 +65,25 @@
 .library-back:active {
   padding: calc(var(--btn-pad-y) + 1px) var(--btn-pad-x) var(--btn-pad-y)
     calc(var(--btn-pad-x) + 1px);
+}
+
+/* La pista del virtualizador: su alto es el de TODAS las filas, aunque
+ * solo existan las visibles. Es lo que hace que la barra de
+ * desplazamiento sea la real y no dé saltos al hacer scroll. */
+.library-runway {
+  position: relative;
+  width: 100%;
+}
+
+/* Cada fila se coloca con `transform` y no con `top`: `transform` no
+ * provoca layout, solo composición, que es lo que permite que el scroll
+ * vaya suave con miles de filas. */
+.library-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: var(--cv-grid-3);
+  padding: 0 var(--cv-grid-3) var(--cv-grid-3);
+  will-change: transform;
 }

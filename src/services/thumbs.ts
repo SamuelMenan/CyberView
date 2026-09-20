@@ -11,6 +11,8 @@
  * qué lado está la frontera.
  */
 
+import { designUnitPx } from "../utils/metrics";
+
 /** El rango que Rust acepta, en píxeles. Su espejo. */
 export const MIN_THUMB = 64;
 export const MAX_THUMB = 2048;
@@ -19,20 +21,6 @@ export const MAX_THUMB = 2048;
 export const THUMB_STEPS = [128, 192, 256] as const;
 
 export type ThumbStep = (typeof THUMB_STEPS)[number];
-
-/* La base de la rejilla: `--cv-u` vale `1rem / 11`, y el `font-size` de
- * la raíz es `11px * --cv-scale`. Así que una unidad de diseño en
- * píxeles CSS es el tamaño de fuente de la raíz partido por 11.
- *
- * Se mide en vez de codificarlo porque `--cv-scale` cambia: "texto
- * grande" en Settings lo multiplica, y entonces la celda crece sin que
- * nadie toque este archivo. Leer la variable CSS directamente no vale —
- * `getComputedStyle` devuelve `calc(1rem / 11)` sin resolver. */
-function designUnitInPixels(): number {
-  if (typeof document === "undefined") return 1;
-  const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  return Number.isFinite(rootFontSize) && rootFontSize > 0 ? rootFontSize / 11 : 1;
-}
 
 /**
  * De unidades de diseño a los píxeles **exactos** que se van a pintar.
@@ -47,7 +35,7 @@ function designUnitInPixels(): number {
  */
 export function pixelsFor(step: ThumbStep): number {
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-  const exact = Math.ceil(step * designUnitInPixels() * dpr);
+  const exact = Math.ceil(step * designUnitPx() * dpr);
 
   return Math.min(Math.max(exact, MIN_THUMB), MAX_THUMB);
 }
