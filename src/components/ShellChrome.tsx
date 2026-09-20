@@ -5,23 +5,27 @@ import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "../services/w
 import { STRINGS } from "../strings";
 
 /* ═══════════════════════════════════════════════════════════════════════
- * ShellChrome — la banda superior de la carcasa.
+ * ShellChrome — las dos primeras bandas de la carcasa.
  *
- * **No es una barra de título.** La referencia no tiene ninguna: el canto
- * superior es una curva continua que baja en platillo sobre el escenario
- * y vuelve a subir en el hombro derecho, y estas piezas flotan sobre
- * ella. Lo único que vive aquí es el orbe y los dos botones de ventana.
+ * El orden importa más que el aspecto. En la referencia (WMP9) el
+ * programa se apila en tres capas, y meterlas en el orden equivocado es
+ * lo que hace que deje de parecerse:
  *
- * Es también la zona de arrastre. Con `decorations: false` no hay marco
- * de sistema por debajo, así que minimizar, cerrar y mover la ventana
- * **solo existen si los ponemos nosotros**.
+ *   1. franja de título — nombre a la izquierda, botones de ventana a la
+ *      derecha, y toda ella zona de arrastre;
+ *   2. barra de menús — en banda PROPIA, justo debajo;
+ *   3. la aplicación — el orbe, el saliente y el riel, el escenario.
  *
- * Maximizar no tiene botón: se resuelve con doble clic en la banda, como
- * en la referencia. Un tercer botón rompería la simetría del hombro.
+ * Aquí viven la 1 y la 2. El orbe **no** está aquí: pertenece a la banda
+ * 3, como en la referencia. Antes lo tenía en esta banda compartiendo
+ * sitio con el menú, y era justo el error.
  *
- * La barra de menús vive aquí, a la derecha del orbe. En WMP9 va sobre
- * una barra de título del sistema; aquí no hay ninguna, así que comparte
- * banda con el orbe y los botones de ventana.
+ * La franja de título la dibujamos nosotros: la ventana sigue siendo
+ * `decorations: false`, así que Windows no pone ninguna. Minimizar,
+ * cerrar y mover solo existen porque están aquí.
+ *
+ * Maximizar no tiene botón: doble clic en la franja, como en la
+ * referencia.
  * ═══════════════════════════════════════════════════════════════════════ */
 
 export default function ShellChrome({
@@ -32,42 +36,42 @@ export default function ShellChrome({
   hasMedia: boolean;
 }) {
   return (
-    <div
-      className="shell-top"
-      data-tauri-drag-region
-      onDoubleClick={() => void toggleMaximizeWindow()}
-    >
-      {/* El orbe sigue siendo la identidad de la esquina, en WMP8 y en
-          WMP9. Todavía no despliega nada —eso lo hace ya la barra— así
-          que va como `span` y no como `button`: algo que parece pulsable
-          y no hace nada es peor que algo que no lo parece. */}
-      <span className="orb" aria-hidden="true" />
+    <>
+      <div
+        className="shell-title"
+        data-tauri-drag-region
+        onDoubleClick={() => void toggleMaximizeWindow()}
+      >
+        <span className="shell-icon" aria-hidden="true" />
+        <span className="shell-name">{STRINGS.app.name}</span>
 
-      {/* La zona de arrastre no debe tragarse los clics del menú. */}
-      <div className="shell-menu" data-tauri-drag-region={undefined}>
-        <ShellMenu actions={menu} hasMedia={hasMedia} />
+        <span className="win">
+          <button
+            className="win-btn is-min"
+            type="button"
+            title={STRINGS.window.minimize}
+            aria-label={STRINGS.window.minimize}
+            onClick={() => void minimizeWindow()}
+          >
+            <i className="win-glyph">&minus;</i>
+          </button>
+          <button
+            className="win-btn is-close"
+            type="button"
+            title={STRINGS.window.close}
+            aria-label={STRINGS.window.close}
+            onClick={() => void closeWindow()}
+          >
+            <i className="win-glyph">&times;</i>
+          </button>
+        </span>
       </div>
 
-      <span className="win">
-        <button
-          className="win-btn is-min"
-          type="button"
-          title={STRINGS.window.minimize}
-          aria-label={STRINGS.window.minimize}
-          onClick={() => void minimizeWindow()}
-        >
-          <i className="win-glyph">&minus;</i>
-        </button>
-        <button
-          className="win-btn is-close"
-          type="button"
-          title={STRINGS.window.close}
-          aria-label={STRINGS.window.close}
-          onClick={() => void closeWindow()}
-        >
-          <i className="win-glyph">&times;</i>
-        </button>
-      </span>
-    </div>
+      {/* Banda propia. Compartirla con cualquier otra cosa es lo que
+          rompe la lectura de aplicación clásica. */}
+      <div className="shell-menubar">
+        <ShellMenu actions={menu} hasMedia={hasMedia} />
+      </div>
+    </>
   );
 }

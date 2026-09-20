@@ -15,7 +15,7 @@
   /* El borde derecho de la teja toca el borde del cuerpo. Es la medida
    * de la referencia y sale sola de los dos tokens, sin número suelto. */
   left: calc(var(--cv-wing-out) - var(--cv-tile));
-  top: calc(44 * var(--cv-u));
+  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row) + 3 * var(--cv-u));
   display: flex;
   flex-direction: column;
   /* El paso lo pone el riel; el hueco es lo que sobra de la teja. Así la
@@ -59,7 +59,7 @@
   position: absolute;
   left: calc(var(--cv-wing-out) + var(--cv-x-rail));
   width: var(--cv-w-rail);
-  top: var(--cv-h-shell-top);
+  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
   bottom: var(--cv-lip);
   padding-top: 0;
   background: var(--cv-rail-grad);

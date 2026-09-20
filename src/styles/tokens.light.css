@@ -304,6 +304,18 @@
   /* Profundidad del platillo del canto superior. */
   --cv-scoop: calc(15 * var(--cv-u));
 
+  /* Lo que ocupan las dos bandas superiores juntas: franja de título y
+   * barra de menús. Todo lo de la banda 3 —el orbe, el riel, el
+   * escenario— arranca por debajo de esto, así que existe como token y
+   * no como suma repetida en cuatro archivos. */
+  --cv-h-bands: calc(var(--cv-h-titlebar) + var(--cv-h-menu));
+
+  /* La fila del orbe, ya dentro de la aplicación. */
+  --cv-h-orb-row: calc(26 * var(--cv-u));
+
+  /* Queda de cuando la banda superior era una sola y alojaba el orbe.
+   * Ya no se usa para colocar nada; se conserva porque ShellFrame la
+   * consulta al medir la geometría del canto. */
   --cv-h-shell-top: calc(35 * var(--cv-u));
   --cv-h-readout: calc(31 * var(--cv-u));
   /* Altura del tramo FINO. El grueso de la izquierda lo dibuja ShellFrame

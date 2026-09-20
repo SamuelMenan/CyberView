@@ -1,57 +1,72 @@
-/* CyberView — la banda superior de la carcasa.
+/* CyberView — las dos bandas superiores de la carcasa.
  *
- * Mudada desde StyleSample.css, que se borra. Es CARCASA, no interior:
- * redondos y con brillo blando, sin biseles duros. Es justo aquí donde la
- * frontera entre los dos sistemas de profundidad tiene que verse — a tres
- * píxeles hay biseles de 1px y estos no los tienen.
+ * Son CARCASA, no interior: sin biseles duros de 1px. Es justo aquí donde
+ * la frontera entre los dos sistemas de profundidad tiene que verse — a
+ * tres píxeles, dentro del escenario, todo tiene bisel de 1px y esto no.
  *
  * Solo depende de tokens, que main.tsx carga en la raíz.
  */
 
-/* ── Banda superior: orbe y botones de ventana ────────────────────
- * No es una barra de título. La referencia no tiene ninguna: el canto
- * superior es una curva continua —baja en platillo sobre el escenario y
- * vuelve a subir en el hombro derecho, sobre el panel de tarjeta— y estas
- * piezas flotan sobre ella. La altura de la banda (35du) está por debajo
- * del fondo del platillo (15du), así que ninguna se sale del marco. */
+/* ── Banda 1: la franja de título ───────────────────────────────────
+ * La dibujamos nosotros. Con `decorations: false` Windows no pone
+ * ninguna, así que mover, minimizar y cerrar solo existen porque están
+ * aquí. Toda la franja es zona de arrastre salvo los botones. */
 
-.shell-top {
+.shell-title {
   position: absolute;
   top: 0;
   left: var(--cv-wing-out);
   right: 0;
-  height: var(--cv-h-shell-top);
+  height: var(--cv-h-titlebar);
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  padding: 0 calc(6 * var(--cv-u)) 0 calc(8 * var(--cv-u));
+  /* El canto superior de la carcasa es curvo, así que la franja no lleva
+   * fondo propio: se apoya en el degradado que dibuja ShellFrame. */
 }
 
-.orb {
-  position: absolute;
-  left: calc(6 * var(--cv-u));
-  top: calc(9 * var(--cv-u));
-  width: var(--cv-orb);
-  height: var(--cv-orb);
+/* El icono del programa, como el disco de WMP en su esquina. No es el
+ * orbe: el orbe vive en la banda 3 y es más grande. */
+.shell-icon {
+  width: calc(12 * var(--cv-u));
+  height: calc(12 * var(--cv-u));
+  flex: 0 0 auto;
   border-radius: 50%;
   border: var(--cv-hairline) solid var(--cv-shell-edge);
   background: var(--cv-gloss), var(--cv-orb-grad);
 }
 
+.shell-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink);
+  /* El nombre no se selecciona: es chapa del aparato, no texto. */
+  user-select: none;
+}
+
 .win {
-  position: absolute;
-  top: calc(4 * var(--cv-u));
-  right: calc(8 * var(--cv-u));
+  flex: 0 0 auto;
   display: flex;
   gap: var(--cv-grid);
 }
 
-/* Carcasa, no interior: redondos y con brillo blando. Es justo aquí
- * donde la frontera entre los dos sistemas de profundidad tiene que
- * verse — a tres píxeles hay biseles duros de 1px y estos no. */
+/* Carcasa, no interior: redondos y con brillo blando. */
 .win-btn {
   width: var(--cv-win-btn);
   height: var(--cv-win-btn);
   display: grid;
   place-items: center;
+  padding: 0;
   border-radius: 50%;
   border: var(--cv-hairline) solid var(--cv-shell-edge);
+  font-family: inherit;
+  cursor: default;
 }
 
 .win-btn.is-min {
@@ -76,19 +91,23 @@
   line-height: 1;
 }
 
-/* El reset deja los botones sin fuente ni cursor propios. */
-.win-btn {
-  font-family: inherit;
-  cursor: default;
-  padding: 0;
-}
+/* ── Banda 2: la barra de menús ─────────────────────────────────────
+ * Banda propia, pegada bajo la franja de título. Compartirla con
+ * cualquier otra cosa es lo que rompe la lectura de aplicación clásica.
+ *
+ * Empieza en el borde del cuerpo, no en el del saliente: el menú
+ * pertenece al cuerpo, y arrancarlo sobre el saliente lo dejaría colgando
+ * fuera de la caja que lo contiene. */
 
-/* El menú, a la derecha del orbe y alineado con él. La banda entera es
- * zona de arrastre, así que esta caja tiene que estar por encima o los
- * clics del menú se los comería el arrastre de la ventana. */
-.shell-menu {
+.shell-menubar {
   position: absolute;
-  left: calc(var(--cv-orb) + 14 * var(--cv-u));
-  top: calc(9 * var(--cv-u));
-  z-index: 3;
+  top: var(--cv-h-titlebar);
+  left: var(--cv-wing-out);
+  right: 0;
+  height: var(--cv-h-menu);
+  display: flex;
+  align-items: center;
+  padding-left: calc(4 * var(--cv-u));
+  /* Por encima del escenario, para que un desplegable no quede debajo. */
+  z-index: 5;
 }

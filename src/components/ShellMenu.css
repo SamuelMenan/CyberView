@@ -12,15 +12,19 @@
  * y sale de tokens.
  */
 
+/* La barra ocupa su banda entera. La altura la pone `.shell-menubar`;
+ * aquí solo se alinea. */
 .menubar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 0;
-  height: var(--cv-h-menu);
+  height: 100%;
 }
 
 .menu-title {
-  padding: calc(2 * var(--cv-u)) var(--cv-grid-2);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--cv-grid-2);
   border: 0;
   background: none;
   font-family: inherit;

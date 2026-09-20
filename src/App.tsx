@@ -50,6 +50,12 @@ export default function App() {
     <ShellFrame className="app-shell">
       <ShellChrome menu={menu} hasMedia={hasMedia} />
 
+      {/* Banda 3. El orbe es la identidad de la esquina en WMP8 y en
+          WMP9. Todavía no despliega nada —de eso se encarga la barra— así
+          que es un `span`: algo que parece pulsable y no hace nada es
+          peor que algo que no lo parece. */}
+      <span className="app-orb" aria-hidden="true" />
+
       {/* Sin nada escaneado el riel no lleva a ninguna parte, así que no
           se enseña: una fila de pestañas muertas es peor que ninguna. */}
       {hasMedia && <LibraryRail tabs={TABS} active={active} onSelect={select} />}

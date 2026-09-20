@@ -19,9 +19,24 @@
  * El borde superior es --cv-h-shell-top, la altura de la banda: el
  * contenido empieza donde acaba el orbe, no donde acaba el platillo. Los
  * laterales salen del saliente, que sobresale por la izquierda. */
+/* El orbe. Banda 3, como en la referencia: dentro de la aplicación y
+ * sobre el riel, no arriba del todo. Estuvo en la franja de título
+ * compartiendo sitio con el menú, y ese era el error de estructura. */
+.app-orb {
+  position: absolute;
+  top: calc(var(--cv-h-bands) + 4 * var(--cv-u));
+  left: calc(var(--cv-wing-out) + 6 * var(--cv-u));
+  width: var(--cv-orb);
+  height: var(--cv-orb);
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-orb-grad);
+  z-index: 4;
+}
+
 .app-stage {
   position: absolute;
-  top: var(--cv-h-shell-top);
+  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
   left: calc(var(--cv-wing-out) + var(--cv-grid-3));
   right: var(--cv-grid-3);
   bottom: var(--cv-grid-3);

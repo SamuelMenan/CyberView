@@ -44,21 +44,30 @@ Rules that follow from that:
 What stays wrong: parody, pixel art, gamer aesthetics, and a modern SaaS
 UI with a retro filter on top.
 
-**The window is a floating chassis.** No title bar, no system frame. The
-silhouette is non-rectangular and flies over the desktop
-(`decorations: false`, `transparent: true` — both are load-bearing). Every
-control is integrated into the casing.
+**The window is a floating chassis.** No *system* frame: the silhouette is
+non-rectangular and flies over the desktop (`decorations: false`,
+`transparent: true` — both are load-bearing). Every control is drawn by
+us and integrated into the casing.
 
-**There is a menu bar**, as in the WMP9 reference, and it lives *inside*
-the casing — it is not a system menu bar hanging off a system frame,
-because there is no system frame. Earlier this file forbade it outright
-and routed everything through the orb; that was decided against, and the
-reasoning is worth keeping: the orb alone had nowhere to put the dozen
-commands a full-size layout needs, and hiding them all behind one circle
-is a worse answer than the one the reference already gives.
+**The top of the chassis is three bands, as in the WMP9 reference**, and
+getting the order wrong is what makes it stop looking like the reference:
 
-The orb stays. It is the identity of the top-left corner in both WMP8 and
-WMP9, and it holds what a menu bar is bad at.
+1. **Title strip** — app name on the left, window buttons on the right.
+   Drawn by us, not by Windows. It is the drag region.
+2. **Menu bar** — `File View Tools Help`, in a band of its own, directly
+   under the title strip. This is how classic applications stack, and it
+   is why the menu must not share a band with anything else.
+3. **The application** — the orb at the top left, the wing and rail, the
+   stage, the right panel, the status strip and the transport bar.
+
+Two rules here were reversed and the reasoning is worth keeping. This file
+used to forbid a menu bar outright and route everything through the orb;
+the orb alone had nowhere to put the dozen commands a full-size layout
+needs. It also said "no title bar", meaning no *system* one — the chassis
+draws its own, and that is not the same thing.
+
+The orb stays, and it belongs to band 3, not to the title strip. It is the
+identity of the top-left corner in both WMP8 and WMP9.
 
 Reference docs, read on demand — do not load unless relevant to the task:
 - `PLAN.md` — architecture decisions and rationale
