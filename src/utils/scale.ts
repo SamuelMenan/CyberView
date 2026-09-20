@@ -1,0 +1,68 @@
+/* Cuánto mide el aparato en esta pantalla.
+ *
+ * El chasis está medido en unidades de diseño —734 × 442— y `--cv-scale`
+ * dice cuántos píxeles vale una unidad. De ahí sale el tamaño de la
+ * ventana: no son dos números independientes que haya que mantener a
+ * mano, uno es función del otro.
+ *
+ * # Por qué se deriva del monitor
+ *
+ * El modo mínimo es una skin de tamaño fijo, como las de WMP: no se
+ * redimensiona mientras se usa. Pero "fijo" no puede significar "el mismo
+ * número de píxeles en todos los monitores" — 1285 px es dos tercios de
+ * una pantalla de 1920 y la mitad de una de 2560, así que el mismo
+ * aparato se siente bien en una y perdido en la otra.
+ *
+ * Así que se calcula una vez al arrancar y ya no se mueve. Sigue siendo
+ * fijo; lo que cambia es respecto a qué.
+ */
+
+/** Las medidas del chasis, de `referenciafinal copy.jpg`. */
+export const CHASSIS_DU = { width: 734, height: 442 } as const;
+
+/* Qué parte de la pantalla ocupa. Un reproductor no se apodera del
+ * escritorio: la referencia es una ventana que convive con otras cosas. */
+const WIDTH_FRACTION = 0.66;
+const HEIGHT_FRACTION = 0.72;
+
+/* Suelo: por debajo de esto el texto de 11px deja de leerse y los
+ * biseles de 1px se comen el diseño. Es además la escala con la que se
+ * construyó todo en la sesión 4. */
+const MIN_SCALE = 1.75;
+
+/* Techo: más allá, el aparato se vuelve una parodia de sí mismo en un
+ * monitor 4K en vez de un programa. */
+const MAX_SCALE = 3.5;
+
+/* Se redondea a cuartos para que una unidad de diseño valga un número
+ * previsible de píxeles y dos capturas del mismo diseño en pantallas
+ * parecidas den lo mismo. */
+const STEP = 0.25;
+
+/**
+ * La escala que le toca a una pantalla.
+ *
+ * Manda la dimensión más apretada: de nada sirve encajar a lo ancho si
+ * luego el pie se sale por abajo.
+ *
+ * En 1920×1080 da exactamente 1.75 — la escala con la que se diseñó todo,
+ * así que en un monitor Full HD el resultado es idéntico al de siempre.
+ */
+export function scaleForScreen(screenWidth: number, screenHeight: number): number {
+  if (!Number.isFinite(screenWidth) || !Number.isFinite(screenHeight)) return MIN_SCALE;
+  if (screenWidth <= 0 || screenHeight <= 0) return MIN_SCALE;
+
+  const byWidth = (screenWidth * WIDTH_FRACTION) / CHASSIS_DU.width;
+  const byHeight = (screenHeight * HEIGHT_FRACTION) / CHASSIS_DU.height;
+
+  const snapped = Math.round(Math.min(byWidth, byHeight) / STEP) * STEP;
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, snapped));
+}
+
+/** El tamaño de la ventana para una escala. Una unidad vale `scale` px. */
+export function chassisSize(scale: number): { width: number; height: number } {
+  return {
+    width: Math.round(CHASSIS_DU.width * scale),
+    height: Math.round(CHASSIS_DU.height * scale),
+  };
+}

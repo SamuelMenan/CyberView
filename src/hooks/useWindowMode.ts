@@ -16,7 +16,8 @@
 
 import { useEffect, useState } from "react";
 
-import { isWindowMaximized, onWindowResized } from "../services/window";
+import { isWindowMaximized, lockToChassis, onWindowResized, unlockSize } from "../services/window";
+import { chassisSize, scaleForScreen } from "../utils/scale";
 
 export type WindowMode = "min" | "full";
 
@@ -44,7 +45,20 @@ export function useWindowMode(): WindowMode {
     const read = () => {
       void isWindowMaximized()
         .then((maximized) => {
-          if (live) setMode(maximized ? "full" : "min");
+          if (!live) return;
+          setMode(maximized ? "full" : "min");
+
+          /* A tamaño completo la ventana es una caja y se puede
+           * redimensionar; al volver a mínimo vuelve a ser una skin y se
+           * fija, porque la silueta solo es correcta a su proporción. */
+          if (maximized) {
+            void unlockSize().catch(() => {});
+            return;
+          }
+          const { width, height } = chassisSize(
+            scaleForScreen(window.screen.width, window.screen.height),
+          );
+          void lockToChassis(width, height).catch(() => {});
         })
         /* Fuera de Tauri —en el navegador, donde se revisa el sistema
          * visual— esto no existe. Quedarse en `min` es lo correcto: es

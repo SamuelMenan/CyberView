@@ -12,9 +12,15 @@ import "./styles/chrome.css";
 
 import App from "./App";
 import { seedDemo } from "./dev/fixture";
+import { applyChassisScale } from "./startup";
 
-/* Antes de montar: sembrar después haría parpadear la pantalla vacía y
- * ensuciaría cualquier captura. Sin `?demo=1` no hace nada. */
+/* La escala ANTES de montar: cambia `--cv-u`, o sea todas las medidas
+ * del programa. Aplicarla después repintaría el aparato entero a otro
+ * tamaño delante del usuario. */
+applyChassisScale();
+
+/* Y sembrar también antes: hacerlo después haría parpadear la pantalla
+ * vacía y ensuciaría cualquier captura. Sin `?demo=1` no hace nada. */
 seedDemo();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

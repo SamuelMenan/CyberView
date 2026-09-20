@@ -10,7 +10,7 @@
  * barra de título de reserva por debajo.
  */
 
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
 export async function minimizeWindow(): Promise<void> {
@@ -43,4 +43,24 @@ export async function isWindowMaximized(): Promise<boolean> {
  */
 export async function onWindowResized(handler: () => void): Promise<UnlistenFn> {
   return getCurrentWindow().onResized(handler);
+}
+
+/**
+ * Fija el tamaño de la ventana al del chasis y **la bloquea**.
+ *
+ * El modo mínimo es una skin: no se redimensiona mientras se usa. Y eso
+ * no es capricho — el chasis está medido en unidades de diseño y su
+ * silueta solo es correcta a su proporción; estirarla deforma el platillo
+ * y el saliente. Bloquear el tamaño quita el problema de raíz en vez de
+ * pelearse con él.
+ */
+export async function lockToChassis(width: number, height: number): Promise<void> {
+  const win = getCurrentWindow();
+  await win.setSize(new LogicalSize(width, height));
+  await win.setResizable(false);
+}
+
+/** A tamaño completo la ventana vuelve a ser una caja redimensionable. */
+export async function unlockSize(): Promise<void> {
+  await getCurrentWindow().setResizable(true);
 }
