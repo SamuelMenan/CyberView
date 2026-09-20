@@ -36,7 +36,7 @@ const JPEG_QUALITY: u8 = 82;
 /// cubre lo que de verdad va a dibujar. La lista sigue siendo cerrada
 /// porque el tamaño llega por URL y sin validar, un `…/99999/…` pediría
 /// redimensionar a 99999px.
-pub const THUMB_SIZES: &[u32] = &[128, 192, 256, 384, 512, 768];
+pub const THUMB_SIZES: &[u32] = &[128, 192, 256, 384, 512, 768, 1024];
 
 pub fn is_valid_size(target: u32) -> bool {
     THUMB_SIZES.contains(&target)
@@ -59,31 +59,55 @@ pub fn generate(path: &Path, target: u32) -> CvResult<Vec<u8>> {
     })?;
 
     let oriented = apply_orientation(decoded, read_orientation(&bytes));
-    let resized = resize_to_long_edge(&oriented, target);
+    let resized = resize_to_square(&oriented, target);
 
     encode_jpeg(&resized, path)
 }
 
-/// Redimensiona al **lado largo**, conservando proporción.
+/// Redimensiona y recorta a un **cuadrado** de `target`.
 ///
-/// Nunca amplía: una foto de 160×120 pedida a 256 se queda como está. Un
-/// `.THM` escalado a 256 se vería peor que el mismo archivo tal cual, y
-/// además pesaría más.
-fn resize_to_long_edge(image: &DynamicImage, target: u32) -> DynamicImage {
+/// # Por qué cuadrado, y no al lado largo como dice `PLAN.md` §8
+///
+/// Porque la celda ya recorta. `GalleryCell` dibuja la miniatura en una
+/// caja `aspect-ratio: 1` con `object-fit: cover`, así que el recorte
+/// ocurre igual; la única pregunta es dónde.
+///
+/// Y hacerlo al lado largo garantiza una imagen blanda. Una foto 4:3
+/// pedida a 512 sale 512×384, y para cubrir un cuadrado de 512 el
+/// navegador tiene que estirar ese 384 hasta 512: un 33 % de ampliación
+/// que **no se arregla subiendo el paso**, porque la proporción no
+/// cambia. Escalar por el lado corto lo quita de raíz y además sale más
+/// barato en bytes: se guardan los píxeles que se ven, no los que se
+/// recortan.
+///
+/// Nunca amplía. Si el lado corto no llega al objetivo —un `.THM` de
+/// 160×120 pedido a 512— se recorta al cuadrado que dé de sí, y la celda
+/// lo estira como haría de todas formas.
+fn resize_to_square(image: &DynamicImage, target: u32) -> DynamicImage {
     let (w, h) = (image.width(), image.height());
-    let long = w.max(h);
-
-    if long <= target || long == 0 {
+    if w == 0 || h == 0 {
         return image.clone();
     }
 
-    let scale = target as f32 / long as f32;
-    let width = ((w as f32 * scale).round() as u32).max(1);
-    let height = ((h as f32 * scale).round() as u32).max(1);
+    let short = w.min(h);
+    let side = target.min(short).max(1);
+
+    // Escalar por el lado CORTO: el largo se pasa, y lo que se pasa es
+    // justo lo que el recorte se lleva.
+    let scale = side as f32 / short as f32;
+    let width = ((w as f32 * scale).round() as u32).max(side);
+    let height = ((h as f32 * scale).round() as u32).max(side);
 
     // Lanczos3 (PLAN.md §8): más caro que el triangular, pero en una
-    // reducción de 12 Mpx a 256px la diferencia de nitidez se ve.
-    image.resize_exact(width, height, FilterType::Lanczos3)
+    // reducción de 12 Mpx la diferencia de nitidez se ve.
+    let scaled = image.resize_exact(width, height, FilterType::Lanczos3);
+
+    // Recorte centrado. Descentrarlo hacia arriba favorecería los
+    // retratos y perjudicaría los paisajes; el centro no favorece a nadie
+    // y es lo que hace `object-fit: cover`.
+    let x = (width - side) / 2;
+    let y = (height - side) / 2;
+    scaled.crop_imm(x, y, side, side)
 }
 
 /// La etiqueta `Orientation` del EXIF, 1–8.
@@ -159,35 +183,54 @@ mod tests {
         out.into_inner()
     }
 
+    /// Lo que arregla la borrosidad: sale exactamente el cuadrado que la
+    /// celda va a pintar, sin que el navegador tenga que estirar nada.
     #[test]
-    fn resizes_to_the_long_edge_keeping_aspect() {
-        let wide = resize_to_long_edge(&photo(1200, 600), 256);
-        assert_eq!((wide.width(), wide.height()), (256, 128));
-
-        let tall = resize_to_long_edge(&photo(600, 1200), 256);
-        assert_eq!((tall.width(), tall.height()), (128, 256));
+    fn produces_an_exact_square_whatever_the_aspect() {
+        for (w, h) in [(1200, 600), (600, 1200), (1000, 1000), (4000, 2250)] {
+            let out = resize_to_square(&photo(w, h), 256);
+            assert_eq!((out.width(), out.height()), (256, 256), "{w}x{h}");
+        }
     }
 
-    /// Ampliar un `.THM` de 160×120 a 256 se vería peor y pesaría más.
+    /// El caso que motivó el cambio. Al lado largo, una 4:3 pedida a 512
+    /// daba un lado corto de 384 y la celda lo estiraba un 33 %.
+    #[test]
+    fn a_four_by_three_photo_fills_the_square_without_stretching() {
+        let out = resize_to_square(&photo(4000, 3000), 512);
+        assert_eq!(out.height(), 512, "el lado corto llega al objetivo");
+        assert_eq!(out.width(), 512);
+    }
+
+    /// Ampliar un `.THM` de 160×120 se vería peor y pesaría más.
     #[test]
     fn never_enlarges() {
-        let small = photo(160, 120);
-        let out = resize_to_long_edge(&small, 256);
-        assert_eq!((out.width(), out.height()), (160, 120));
-    }
-
-    #[test]
-    fn a_square_stays_square() {
-        let out = resize_to_long_edge(&photo(1000, 1000), 192);
-        assert_eq!((out.width(), out.height()), (192, 192));
+        let out = resize_to_square(&photo(160, 120), 512);
+        assert_eq!((out.width(), out.height()), (120, 120), "el cuadrado que da de sí");
     }
 
     /// Una tira muy alargada no puede degenerar en un lado de 0px.
     #[test]
     fn an_extreme_ratio_never_collapses_to_zero() {
-        let out = resize_to_long_edge(&photo(4000, 3), 128);
-        assert_eq!(out.width(), 128);
-        assert!(out.height() >= 1);
+        let out = resize_to_square(&photo(4000, 3), 128);
+        assert_eq!((out.width(), out.height()), (3, 3));
+    }
+
+    /// El recorte es centrado, así que no favorece ni a retratos ni a
+    /// paisajes. Se comprueba mirando qué franja del degradado sobrevive.
+    #[test]
+    fn the_crop_is_centred() {
+        let out = resize_to_square(&photo(300, 100), 100);
+        assert_eq!((out.width(), out.height()), (100, 100));
+
+        // Con recorte centrado el píxel (0,0) viene de x≈100 del
+        // original, no de x=0.
+        let original = photo(300, 100);
+        assert_ne!(
+            out.to_rgb8().get_pixel(0, 0),
+            original.to_rgb8().get_pixel(0, 0),
+            "el recorte empieza en el borde: no está centrado"
+        );
     }
 
     /// Sin esto, la mitad de las fotos verticales salen tumbadas.

@@ -19,7 +19,9 @@ use std::path::{Path, PathBuf};
 ///
 /// Se sube cuando cambia algo que altere el **resultado** — el filtro de
 /// redimensionado, la calidad JPEG, aplicar o no la rotación EXIF.
-pub const CACHE_VERSION: u32 = 1;
+///
+/// v2: se pasó de escalar al lado largo a recortar cuadrado.
+pub const CACHE_VERSION: u32 = 2;
 
 /// `blake3(path ‖ mtime ‖ size ‖ target ‖ CACHE_VERSION)`.
 ///

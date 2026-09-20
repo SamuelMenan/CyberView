@@ -12,7 +12,7 @@
  */
 
 /** Los tamaños que Rust acepta, **en píxeles reales**. Su espejo. */
-export const THUMB_SIZES = [128, 192, 256, 384, 512, 768] as const;
+export const THUMB_SIZES = [128, 192, 256, 384, 512, 768, 1024] as const;
 
 export type ThumbSize = (typeof THUMB_SIZES)[number];
 
