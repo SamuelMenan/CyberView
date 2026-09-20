@@ -1,0 +1,68 @@
+/* CyberView — el cuerpo de la carcasa.
+ *
+ * Las proporciones son las de `referenciafinal.jpg`, y son fijas a
+ * propósito: riel y panel derecho no se estiran, estado y transporte
+ * tienen altura fija, y lo único que crece con la ventana es el
+ * escenario. Es lo mismo que hace WMP9, y es lo que impide que el negro
+ * se coma el aparato.
+ *
+ * Todas las medidas salen de tokens que ya existían desde la sesión 4;
+ * aquí no se inventa ni un número.
+ */
+
+/* Lo que ocupan la franja de estado y el transporte juntos, más sus
+ * canales. El escenario y el panel se apoyan en esto para saber dónde
+ * terminar, así que existe una vez y no cuatro. */
+.shell :is(.body-stage, .body-side) {
+  --body-foot: calc(
+    var(--cv-h-transport) + var(--cv-h-readout) + 5 * var(--cv-u)
+  );
+}
+
+.body-stage {
+  position: absolute;
+  left: var(--cv-x-stage);
+  /* El panel derecho más su canal. */
+  right: calc(var(--cv-w-panel-right) + 14 * var(--cv-u));
+  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
+  bottom: calc(var(--cv-lip) + var(--body-foot));
+  overflow: hidden;
+  background: var(--cv-stage);
+}
+
+.body-side {
+  position: absolute;
+  right: calc(8 * var(--cv-u));
+  width: var(--cv-w-panel-right);
+  top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
+  bottom: calc(var(--cv-lip) + var(--body-foot));
+  overflow: hidden auto;
+  background: var(--cv-panel);
+}
+
+/* La franja de estado: un campo negro que abarca escenario y panel, como
+ * en la referencia. No es parte del escenario — va por debajo de los dos
+ * y los cruza. */
+.body-status {
+  position: absolute;
+  left: var(--cv-x-stage);
+  right: calc(8 * var(--cv-u));
+  bottom: calc(var(--cv-lip) + var(--cv-h-transport) - 2 * var(--cv-u));
+  height: var(--cv-h-readout);
+  background: var(--cv-stage);
+}
+
+/* Sin fondo, sin borde y sin sombra: la barra la PINTA ShellFrame. Esta
+ * caja solo coloca los controles, y abarca el tramo FINO — el grueso de
+ * la izquierda asoma por debajo, que es donde cae el botón redondo. */
+.body-transport {
+  position: absolute;
+  left: var(--cv-x-stage);
+  right: calc(8 * var(--cv-u));
+  bottom: var(--cv-lip);
+  height: var(--cv-h-transport);
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  padding: 0 var(--cv-grid-2) 0 calc(6 * var(--cv-u));
+}

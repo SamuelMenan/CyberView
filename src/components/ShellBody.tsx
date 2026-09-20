@@ -1,0 +1,52 @@
+import type { ReactNode } from "react";
+
+import "./ShellBody.css";
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * ShellBody — la banda 3: el cuerpo del aparato.
+ *
+ * Es lo que faltaba, y era la causa de que el diseño se viera vacío: sin
+ * panel derecho, sin franja de estado y sin transporte, el escenario se
+ * estiraba hasta ocupar el 94 % de la ventana y la carcasa quedaba
+ * reducida a un borde.
+ *
+ * En `referenciafinal.jpg` el cuerpo es denso y sus proporciones son
+ * fijas: el riel y el panel derecho no se estiran, la franja de estado y
+ * el transporte tienen altura fija, y **lo único que crece con la ventana
+ * es el escenario** — exactamente igual que en WMP9.
+ *
+ * La barra de transporte no lleva fondo: la dibuja `ShellFrame` como
+ * `<path>`, porque su canto inferior es el perfil del marco desplazado y
+ * escribirlo dos veces garantiza que las dos copias se separen. Esta caja
+ * solo coloca los controles encima.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+export default function ShellBody({
+  rail,
+  stage,
+  side,
+  status,
+  transport,
+}: {
+  rail?: ReactNode;
+  stage: ReactNode;
+  side?: ReactNode;
+  status?: ReactNode;
+  transport?: ReactNode;
+}) {
+  return (
+    <>
+      {rail}
+
+      <div className="body-stage cv-in">{stage}</div>
+
+      {/* El rótulo del panel va SOBRE la carcasa, encima del panel, no
+          como cabecera dentro de él: en la referencia "CARD INFO" está
+          impreso en el chasis. */}
+      {side !== undefined && <aside className="body-side">{side}</aside>}
+
+      {status !== undefined && <div className="body-status">{status}</div>}
+      {transport !== undefined && <div className="body-transport">{transport}</div>}
+    </>
+  );
+}

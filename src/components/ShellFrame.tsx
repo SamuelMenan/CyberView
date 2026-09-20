@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "./ShellFrame.css";
 
+import { flattenPath, setWindowShape } from "../services/shape";
+
 /* ═══════════════════════════════════════════════════════════════════════
  * ShellFrame — la carcasa de CyberView.
  *
@@ -473,6 +475,7 @@ export default function ShellFrame({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const outlineRef = useRef<SVGPathElement>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
 
   /* useId y no cadenas fijas: si algún día hay dos carcasas en pantalla
@@ -507,6 +510,30 @@ export default function ShellFrame({
 
   const parts = frame ? shellPaths(frame) : null;
   const u = frame?.geo["--cv-u"] ?? 1;
+
+  /* Recortar la ventana a la silueta.
+   *
+   * Con `transparent: true` la ventana seguiría siendo un rectángulo: se
+   * vería el escritorio por los píxeles alfa, pero la caja estaría ahí y
+   * capturaría los clics de la zona vacía. `SetWindowRgn` la recorta de
+   * verdad, como hacían las skins de WMP en 2002.
+   *
+   * Se rehace en cada cambio de tamaño porque el trazado cambia con él.
+   * Si falla, la ventana se queda rectangular: es feo, pero no impide
+   * usar el programa, así que no se interrumpe a nadie por esto. */
+  useEffect(() => {
+    const path = outlineRef.current;
+    if (path === null || parts === null) return;
+
+    const points = flattenPath(path, window.devicePixelRatio || 1);
+    if (points.length === 0) return;
+
+    void setWindowShape(points).catch(() => {
+      /* Silencioso a propósito. Fuera de Tauri —en el navegador, donde se
+       * revisa el sistema visual— el comando no existe y fallar aquí
+       * llenaría la consola sin que signifique nada. */
+    });
+  }, [parts]);
 
   return (
     <div ref={ref} className={className ? `shell ${className}` : "shell"}>
@@ -562,8 +589,13 @@ export default function ShellFrame({
 
           <g transform="translate(0.5 0.5)">
             {/* 1 — placa base: es también la silueta y quien lleva el
-                   contorno de 1px que rodea el conjunto. */}
+                   contorno de 1px que rodea el conjunto.
+                   
+                   Es además el trazado del que sale la región de la
+                   ventana: se mide ESTE elemento, no una copia, para que
+                   lo recortado y lo dibujado no puedan discrepar. */}
             <path
+              ref={outlineRef}
               d={parts.outline}
               fill={`url(#${gradBase})`}
               stroke="var(--cv-shell-edge)"

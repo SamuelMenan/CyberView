@@ -1,0 +1,63 @@
+/* Recortar la ventana a la silueta.
+ *
+ * La geometría vive en `ShellFrame`, que es quien la dibuja. Aquí solo se
+ * aplana a una polilínea y se manda: reimplementar las curvas en Rust
+ * daría dos siluetas que se separarían en cuanto alguien tocara una.
+ */
+
+import { invoke } from "@tauri-apps/api/core";
+
+import { toCvError } from "./errors";
+
+export interface ShapePoint {
+  x: number;
+  y: number;
+}
+
+/* Cada cuántos píxeles de recorrido se toma un punto.
+ *
+ * El canto de una región GDI sale dentado igualmente —no hay suavizado—,
+ * así que bajar de 2px no compra nitidez, solo puntos. A 2px una silueta
+ * de ~3000px de contorno son unos 1500 vértices, que `CreatePolygonRgn`
+ * digiere sin notarlo. */
+const STEP_PX = 2;
+
+/**
+ * Convierte un `<path>` de SVG en la polilínea que Win32 necesita.
+ *
+ * Usa `getTotalLength` y `getPointAtLength`, que es el propio navegador
+ * aplanando sus curvas — el mismo motor que las pinta, así que el
+ * contorno recortado y el dibujado no pueden discrepar.
+ *
+ * `scale` lleva de píxeles CSS a físicos: Win32 razona en píxeles del
+ * dispositivo, y en un monitor al 150 % una silueta sin escalar recortaría
+ * dos tercios de la ventana.
+ */
+export function flattenPath(path: SVGPathElement, scale: number): ShapePoint[] {
+  const total = path.getTotalLength();
+  if (!Number.isFinite(total) || total <= 0) return [];
+
+  const count = Math.max(3, Math.ceil(total / STEP_PX));
+  const points: ShapePoint[] = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const at = path.getPointAtLength((i / count) * total);
+    points.push({ x: at.x * scale, y: at.y * scale });
+  }
+
+  return points;
+}
+
+/**
+ * Aplica el recorte.
+ *
+ * Un fallo aquí **no es fatal**: la ventana se queda rectangular, que es
+ * feo pero funciona. Peor sería no arrancar por no poder recortar.
+ */
+export async function setWindowShape(points: ShapePoint[]): Promise<void> {
+  try {
+    await invoke("set_window_shape", { points });
+  } catch (rejection) {
+    throw toCvError(rejection);
+  }
+}

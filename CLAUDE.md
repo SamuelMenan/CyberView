@@ -58,9 +58,24 @@ What stays wrong: parody, pixel art, gamer aesthetics, and a modern SaaS
 UI with a retro filter on top.
 
 **The window is a floating chassis.** No *system* frame: the silhouette is
-non-rectangular and flies over the desktop (`decorations: false`,
-`transparent: true` — both are load-bearing). Every control is drawn by
-us and integrated into the casing.
+non-rectangular and flies over the desktop (`decorations: false` is
+load-bearing). Every control is drawn by us and integrated into the
+casing.
+
+**The silhouette is the window, not a transparent picture of one.** The
+window region is clipped to the outline with `SetWindowRgn`
+(`window/shape.rs`), the way WMP skins did it in 2002. `transparent: true`
+would leave a rectangle behind: the desktop shows through the alpha, but
+the box is still there, still swallowing clicks over the empty corners and
+still betraying itself when the window is dragged. With a region there is
+no box — outside the outline there is no window at all.
+
+The cost is a hard, aliased edge, because GDI does not antialias a region.
+That is not a defect to hide; it is what the era looked like.
+
+The points come from the frontend: `ShellFrame` flattens the very `<path>`
+it draws and sends it over. Reimplementing those curves in Rust would give
+two silhouettes that drift apart the first time anyone edits one.
 
 **At full size the chassis is three bands**, and getting the order wrong
 is what makes it stop looking like the reference:

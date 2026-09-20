@@ -33,6 +33,15 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 kamadak-exif = "0.6"
 urlencoding = "2"
 
+# Recortar la ventana a la silueta con SetWindowRgn. Ya venía en el
+# Cargo.lock porque lo usa Tauri, así que esto solo habilita los módulos
+# de GDI: no descarga nada nuevo.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+] }
+
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

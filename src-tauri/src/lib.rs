@@ -6,6 +6,7 @@ pub mod import;
 pub mod media;
 pub mod metadata;
 pub mod state;
+pub mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -25,7 +26,8 @@ pub fn run() {
             commands::import::plan_import,
             commands::import::default_destination,
             commands::import::execute_import,
-            commands::import::cancel_import
+            commands::import::cancel_import,
+            commands::window::set_window_shape
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

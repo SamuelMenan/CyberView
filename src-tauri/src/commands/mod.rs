@@ -6,3 +6,4 @@ pub mod formats;
 pub mod import;
 pub mod metadata;
 pub mod scan;
+pub mod window;
