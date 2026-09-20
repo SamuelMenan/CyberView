@@ -38,16 +38,19 @@ export default function ShellBody({
   status?: ReactNode;
   transport?: ReactNode;
 }) {
-  /* Sin panel, el escenario llega al borde. Reservarle sitio a algo que
-   * no está deja una franja de chasis vacía a la derecha, que es la mitad
-   * de lo que hacía que esto pareciera roto. */
+  /* Reservarle sitio a algo que no está deja una franja de chasis vacía,
+   * y se lee como un fallo de pintado. Pasa por los dos lados: sin panel
+   * a la derecha, y sin riel a la izquierda — esto último se veía como un
+   * margen azul enorme en la pantalla de origen, donde todavía no hay
+   * nada escaneado y por tanto no hay riel. */
   const wide = side === undefined ? "is-wide" : "";
+  const flush = rail === undefined ? "is-flush" : "";
 
   return (
     <>
       {rail}
 
-      <div className={`body-stage cv-in ${wide}`}>
+      <div className={`body-stage cv-in ${wide} ${flush}`}>
         {stageHeader}
         <div className="body-stage-content">{stage}</div>
       </div>
@@ -57,8 +60,8 @@ export default function ShellBody({
           impreso en el chasis. */}
       {side !== undefined && <aside className="body-side">{side}</aside>}
 
-      {status !== undefined && <div className="body-status">{status}</div>}
-      {transport !== undefined && <div className="body-transport">{transport}</div>}
+      {status !== undefined && <div className={`body-status ${flush}`}>{status}</div>}
+      {transport !== undefined && <div className={`body-transport ${flush}`}>{transport}</div>}
     </>
   );
 }

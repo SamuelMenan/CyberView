@@ -115,6 +115,14 @@
   right: calc(8 * var(--cv-u));
 }
 
+/* Y sin riel, arranca por la izquierda donde arrancaría el riel. Sin
+ * esto, la pantalla de origen —que no tiene riel porque no hay nada
+ * escaneado— deja un margen azul de 111du a la izquierda que parece un
+ * error de pintado. */
+:is(.body-stage, .body-status, .body-transport).is-flush {
+  left: calc(var(--cv-wing-out) + var(--cv-x-rail));
+}
+
 /* La franja de estado: un campo negro que abarca escenario y panel, como
  * en la referencia. No es parte del escenario — va por debajo de los dos
  * y los cruza. */
