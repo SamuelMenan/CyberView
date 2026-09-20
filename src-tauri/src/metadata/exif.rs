@@ -22,7 +22,7 @@ use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
-use exif::{In, Tag, Value};
+use exif::{DateTime, In, Tag, Value};
 use serde::Serialize;
 
 /// Lo que se muestra en la ficha. Todo opcional: `PLAN.md` §9 dice que
@@ -121,9 +121,8 @@ fn from_exif(path: &Path) -> Option<ExifData> {
         exposure_time: rational(Tag::ExposureTime).map(|(n, d)| format_shutter(n, d)),
         f_number: rational(Tag::FNumber).and_then(|(n, d)| ratio(n, d)),
         focal_length: rational(Tag::FocalLength).and_then(|(n, d)| ratio(n, d)),
-        taken_at: text(Tag::DateTimeOriginal)
-            .or_else(|| text(Tag::DateTimeDigitized))
-            .and_then(|s| parse_exif_datetime(&s)),
+        taken_at: datetime(&exif, Tag::DateTimeOriginal)
+            .or_else(|| datetime(&exif, Tag::DateTimeDigitized)),
         date_is_fallback: false,
     })
 }
@@ -156,36 +155,35 @@ fn format_shutter(num: u32, denom: u32) -> String {
     format!("1/{}", (1.0 / seconds).round() as u64)
 }
 
-/// EXIF escribe `YYYY:MM:DD HH:MM:SS`. Se pasa a ISO para que
-/// `Intl.DateTimeFormat` lo entienda sin más.
+/// La fecha de una etiqueta, en ISO.
 ///
-/// Las fechas basura se descartan. `0000:00:00 00:00:00` es
-/// **frecuente** en cámaras baratas y en tarjetas cuya pila se agotó, y
-/// dejarla pasar pondría todas esas fotos en el año cero.
-fn parse_exif_datetime(raw: &str) -> Option<String> {
-    let raw = raw.trim();
-    let (date, time) = raw.split_once(' ')?;
+/// Se parsea desde los **bytes crudos** con el parser del propio crate,
+/// no desde `display_value()`. Esa distinción costó un bug: para una
+/// etiqueta de fecha, `display_value()` no devuelve el `YYYY:MM:DD` del
+/// EXIF sino un `YYYY-MM-DD` ya embellecido, así que cualquier lector que
+/// espere los dos puntos del formato original la descarta entera y se
+/// cae al mtime — en silencio, porque una fecha de reserva parece una
+/// fecha normal.
+fn datetime(exif: &exif::Exif, tag: Tag) -> Option<String> {
+    let field = exif.get_field(tag, In::PRIMARY)?;
+    let Value::Ascii(ref values) = field.value else {
+        return None;
+    };
 
-    let parts: Vec<&str> = date.split(':').collect();
-    if parts.len() != 3 {
+    let dt = DateTime::from_ascii(values.first()?).ok()?;
+
+    /* Fechas basura. `0000:00:00 00:00:00` es **frecuente** en cámaras
+     * baratas y en tarjetas cuya pila se agotó; dejarla pasar pondría
+     * todas esas fotos en el año cero. `from_ascii` ya rechaza el valor
+     * en blanco, pero no un mes 13. */
+    if dt.year == 0 || !(1..=12).contains(&dt.month) || !(1..=31).contains(&dt.day) {
         return None;
     }
 
-    let year: u32 = parts[0].parse().ok()?;
-    let month: u32 = parts[1].parse().ok()?;
-    let day: u32 = parts[2].parse().ok()?;
-
-    if year == 0 || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-
-    // La hora se valida por forma, no por rango: un HH:MM:SS raro es
-    // menos dañino que perder la fecha entera por él.
-    if time.split(':').count() != 3 {
-        return None;
-    }
-
-    Some(format!("{year:04}-{month:02}-{day:02}T{time}"))
+    Some(format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}",
+        dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second
+    ))
 }
 
 /// El mtime como fecha local ingenua, misma forma que la del EXIF.
@@ -252,10 +250,39 @@ mod tests {
         assert_eq!(format_shutter(0, 100), "0");
     }
 
+    /// Construye un EXIF de una etiqueta con el valor ascii dado, para
+    /// poder probar `datetime` sin un archivo de verdad.
+    fn exif_with_date(raw: &[u8]) -> exif::Exif {
+        // Un TIFF mínimo: cabecera little-endian, un IFD con
+        // DateTimeOriginal (0x9003) dentro del IFD Exif (0x8769).
+        let mut buf: Vec<u8> = vec![0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00];
+        buf.extend_from_slice(&1u16.to_le_bytes()); // una entrada
+        buf.extend_from_slice(&0x8769u16.to_le_bytes()); // ExifIFDPointer
+        buf.extend_from_slice(&4u16.to_le_bytes()); // LONG
+        buf.extend_from_slice(&1u32.to_le_bytes());
+        buf.extend_from_slice(&26u32.to_le_bytes()); // offset del sub-IFD
+        buf.extend_from_slice(&0u32.to_le_bytes()); // fin del IFD0
+
+        let value_offset = 26 + 2 + 12 + 4;
+        buf.extend_from_slice(&1u16.to_le_bytes());
+        buf.extend_from_slice(&0x9003u16.to_le_bytes()); // DateTimeOriginal
+        buf.extend_from_slice(&2u16.to_le_bytes()); // ASCII
+        buf.extend_from_slice(&(raw.len() as u32).to_le_bytes());
+        buf.extend_from_slice(&(value_offset as u32).to_le_bytes());
+        buf.extend_from_slice(&0u32.to_le_bytes());
+        buf.extend_from_slice(raw);
+
+        exif::Reader::new().read_raw(buf).expect("TIFF de prueba")
+    }
+
+    /// El bug que mandaba toda fecha al mtime: `display_value()` de una
+    /// etiqueta de fecha devuelve `YYYY-MM-DD`, no el `YYYY:MM:DD` del
+    /// EXIF. Se lee de los bytes crudos justamente por esto.
     #[test]
     fn exif_dates_become_iso() {
+        let exif = exif_with_date(b"2004:08:12 14:33:07 ");
         assert_eq!(
-            parse_exif_datetime("2004:08:12 14:33:07").as_deref(),
+            datetime(&exif, Tag::DateTimeOriginal).as_deref(),
             Some("2004-08-12T14:33:07")
         );
     }
@@ -265,16 +292,20 @@ mod tests {
     #[test]
     fn garbage_dates_are_rejected() {
         for raw in [
-            "0000:00:00 00:00:00",
-            "0000:01:01 00:00:00",
-            "2004:13:01 00:00:00",
-            "2004:00:12 00:00:00",
-            "2004:08:32 00:00:00",
-            "2004:08:12",
-            "no es una fecha",
-            "",
+            &b"0000:00:00 00:00:00 "[..],
+            &b"0000:01:01 00:00:00 "[..],
+            &b"2004:13:01 00:00:00 "[..],
+            &b"2004:00:12 00:00:00 "[..],
+            &b"2004:08:32 00:00:00 "[..],
+            &b"no es una fecha "[..],
+            &b" "[..],
         ] {
-            assert!(parse_exif_datetime(raw).is_none(), "{raw}");
+            let exif = exif_with_date(raw);
+            assert!(
+                datetime(&exif, Tag::DateTimeOriginal).is_none(),
+                "{}",
+                String::from_utf8_lossy(raw)
+            );
         }
     }
 
