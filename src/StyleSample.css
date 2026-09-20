@@ -112,7 +112,8 @@
 
 /* ─── 0. Carcasa y escenario ──────────────────────────────────────
  * La silueta ya no se monta aquí: la dibuja components/ShellFrame.tsx
- * como UN solo <path>. Esta hoja solo coloca el contenido encima.
+ * como UN solo <path>, y sus dos reglas (.shell y .shell-frame) viven en
+ * components/ShellFrame.css. Esta hoja solo coloca el contenido encima.
  *
  * Todo el interior va posicionado en absoluto contra tokens, y es
  * deliberado. Este chasis tiene medidas fijas tomadas de
@@ -137,20 +138,6 @@
 .shell-wrap .shell {
   width: calc((708 + 26) * var(--cv-u));
   height: calc(442 * var(--cv-u));
-}
-
-.shell {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-/* La sombra exterior va en el SVG y no en el contenedor: si fuera en
- * .shell teñiría también al contenido. */
-.shell-frame {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  filter: var(--cv-shell-drop);
 }
 
 /* ── Banda superior: orbe y botones de ventana ────────────────────

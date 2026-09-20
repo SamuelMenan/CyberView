@@ -1,0 +1,31 @@
+/* CyberView — estilos de ShellFrame.
+ *
+ * Vive JUNTO al componente y no en StyleSample.css, que se borra en la
+ * sesión 5. Es la misma bomba que ya se desactivó en GalleryCell y
+ * MetaPanel, y era la última que quedaba armada: .shell-frame estaba en
+ * la hoja de la muestra, así que la carcasa —el componente más grande de
+ * los tres— se habría quedado sin estilos el día del borrado.
+ *
+ * Aquí solo va lo que ShellFrame DIBUJA: el contenedor y el SVG de la
+ * silueta. Colocar el contenido encima (banda superior, riel, escenario,
+ * transporte) es trabajo de quien usa el componente, y sus reglas siguen
+ * en StyleSample.css hasta que se construyan las pantallas reales.
+ *
+ * Solo depende de tokens, que main.tsx carga en la raíz. El tamaño no se
+ * fija aquí a propósito: .shell se adapta a su contenedor y es éste quien
+ * decide las medidas (la muestra las clava a las de la referencia).
+ */
+
+.shell {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+/* La sombra exterior va en el SVG y no en el contenedor: si fuera en
+ * .shell teñiría también al contenido. */
+.shell-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: var(--cv-shell-drop);
+}

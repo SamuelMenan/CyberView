@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import "./ShellFrame.css";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * ShellFrame — la carcasa de CyberView.
