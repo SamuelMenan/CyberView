@@ -217,6 +217,32 @@ function cubic(
 
 type Parts = { outline: string; upper: string; rim: string; pill: string };
 
+/* El chasis de tamaño COMPLETO: un rectángulo, sin más.
+ *
+ * WMP9 acoplado es una ventana normal, y dibujar ahí la silueta flotante
+ * —con su platillo, su saliente y su barra de transporte perfilada— la
+ * deja estirada sobre un contenido que ya no la pide. La silueta es del
+ * modo mínimo; este modo es una caja.
+ *
+ * Se devuelven las cuatro partes para no cambiar la forma del tipo, pero
+ * solo `outline` lleva algo: no hay platillo que rematar ni canto que
+ * iluminar en un rectángulo. */
+function rectPaths({ w, h }: Frame): Parts {
+  if (w <= 0 || h <= 0) return { outline: "", upper: "", rim: "", pill: "" };
+
+  // Mismo ajuste de 1px que la silueta: el trazo monta a caballo sobre la
+  // línea y sin esto se recorta contra el borde de la ventana.
+  const right = w - 1;
+  const bottom = h - 1;
+
+  return {
+    outline: `M0 0 H${n(right)} V${n(bottom)} H0 Z`,
+    upper: "",
+    rim: "",
+    pill: "",
+  };
+}
+
 /* Recorrido horario desde la esquina superior izquierda del cuerpo. En
  * coordenadas SVG (y hacia abajo) un vértice CONVEXO recorrido en ese
  * sentido lleva sweep-flag 1; los dos filetes que unen el saliente con el
@@ -511,7 +537,7 @@ export default function ShellFrame({
     return () => observer.disconnect();
   }, []);
 
-  const parts = frame ? shellPaths(frame) : null;
+  const parts = frame ? (shaped ? shellPaths(frame) : rectPaths(frame)) : null;
   const u = frame?.geo["--cv-u"] ?? 1;
 
   /* Recortar la ventana a la silueta.
@@ -616,15 +642,22 @@ export default function ShellFrame({
           <g clipPath={`url(#${clipId})`}>
             <g transform="translate(0.5 0.5)">
               {/* 2 — la sombra, y encima la placa superior que tapa su
-                     mitad interior. */}
-              <path
-                d={parts.upper}
-                fill="none"
-                stroke="var(--cv-plate-shadow)"
-                strokeWidth={n(34 * u)}
-                filter={`url(#${shadowId})`}
-              />
-              <path d={parts.upper} fill={`url(#${gradTop})`} />
+                     mitad interior. A tamaño completo no hay platillo que
+                     rematar, así que `upper` viene vacío y estas dos se
+                     omiten: un `<path>` sin `d` pinta nada, pero el filtro
+                     de desenfoque se evalúa igual y cuesta. */}
+              {parts.upper ? (
+                <>
+                  <path
+                    d={parts.upper}
+                    fill="none"
+                    stroke="var(--cv-plate-shadow)"
+                    strokeWidth={n(34 * u)}
+                    filter={`url(#${shadowId})`}
+                  />
+                  <path d={parts.upper} fill={`url(#${gradTop})`} />
+                </>
+              ) : null}
               {/* 3 — la barra de transporte, con la misma sombra: es una
                      pieza puesta ENCIMA de la carcasa, no embutida. */}
               {parts.pill ? (
@@ -645,7 +678,9 @@ export default function ShellFrame({
                 </>
               ) : null}
             </g>
-            {/* 4 — brillo del canto superior, 1px por dentro. */}
+            {/* 4 — brillo del canto superior, 1px por dentro. Vacío a
+                   tamaño completo: un rectángulo no tiene canto curvo que
+                   iluminar. */}
             <g transform="translate(0.5 1.5)">
               <path
                 d={parts.rim}

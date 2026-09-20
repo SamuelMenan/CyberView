@@ -38,12 +38,16 @@ export default function ShellBody({
   withBands: boolean;
 }) {
   const top = withBands ? "has-bands" : "";
+  /* Sin panel, el escenario llega al borde. Reservarle sitio a algo que
+   * no está deja una franja de chasis vacía a la derecha, que es la mitad
+   * de lo que hacía que esto pareciera roto. */
+  const wide = side === undefined ? "is-wide" : "";
 
   return (
     <>
       {rail}
 
-      <div className={`body-stage cv-in ${top}`}>{stage}</div>
+      <div className={`body-stage cv-in ${top} ${wide}`}>{stage}</div>
 
       {/* El rótulo del panel va SOBRE la carcasa, encima del panel, no
           como cabecera dentro de él: en la referencia "CARD INFO" está

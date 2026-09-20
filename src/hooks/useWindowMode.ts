@@ -20,12 +20,24 @@ import { isWindowMaximized, onWindowResized } from "../services/window";
 
 export type WindowMode = "min" | "full";
 
+/* Fuera de Tauri no hay ventana que preguntar, y el sistema visual se
+ * revisa en Chrome (`VISUAL.md` §8). Sin esto, el modo completo no se
+ * puede mirar en ninguna parte salvo maximizando la app de verdad, que
+ * es justo cuando cuesta más iterar. `?mode=full` lo fuerza. */
+function forcedMode(): WindowMode | null {
+  if (typeof window === "undefined") return null;
+  const asked = new URLSearchParams(window.location.search).get("mode");
+  return asked === "full" || asked === "min" ? asked : null;
+}
+
 export function useWindowMode(): WindowMode {
   /* Arranca en `min` porque es como se abre la ventana. Suponer `full` y
    * corregir haría parpadear el título y el menú en cada arranque. */
-  const [mode, setMode] = useState<WindowMode>("min");
+  const [mode, setMode] = useState<WindowMode>(() => forcedMode() ?? "min");
 
   useEffect(() => {
+    if (forcedMode() !== null) return;
+
     let live = true;
     let unlisten: (() => void) | null = null;
 
