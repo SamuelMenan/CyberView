@@ -8,12 +8,35 @@ import { describe, expect, it } from "vitest";
 import { chassisSize, scaleForScreen } from "./scale";
 
 describe("scaleForScreen", () => {
-  /* La garantía que hace seguro el cambio: en Full HD sale exactamente la
-   * escala con la que se diseñó todo en la sesión 4, así que el aparato
-   * mide lo mismo que siempre. */
-  it("en 1920×1080 da la escala de diseño", () => {
-    expect(scaleForScreen(1920, 1080)).toBe(1.75);
+  /* La escala de diseño de la sesión 4 sigue siendo el suelo, así que el
+   * chasis nunca se dibuja más pequeño de aquello para lo que se midió. */
+  it("la escala de diseño es el suelo, y da el chasis original", () => {
+    expect(scaleForScreen(1024, 768)).toBe(1.75);
     expect(chassisSize(1.75)).toEqual({ width: 1285, height: 774 });
+  });
+
+  /* Lo que se pidió: en un monitor grande el aparato tiene que ocupar, no
+   * quedarse como una pastilla en una esquina. Se mide sobre pantallas de
+   * proporción normal — en un ultrapanorámico manda la altura, y ahí
+   * ocupar tres cuartos del ancho sería una ventana absurda. */
+  it("ocupa buena parte de una pantalla de proporción normal", () => {
+    for (const [w, h] of [
+      [1920, 1080],
+      [2560, 1440],
+      [3840, 2160],
+    ]) {
+      const { width } = chassisSize(scaleForScreen(w, h));
+      expect(width / w).toBeGreaterThan(0.6);
+    }
+  });
+
+  /* En un ultrapanorámico la altura tiene que limitar: una ventana de
+   * 2580 px de ancho no la quiere nadie, y el pie se saldría igualmente. */
+  it("en un ultrapanorámico manda la altura, no el ancho", () => {
+    expect(scaleForScreen(3440, 1440)).toBe(scaleForScreen(2560, 1440));
+
+    const { height } = chassisSize(scaleForScreen(3440, 1440));
+    expect(height / 1440).toBeGreaterThan(0.7);
   });
 
   it("crece en pantallas más grandes", () => {
@@ -24,9 +47,8 @@ describe("scaleForScreen", () => {
   /* Manda la dimensión apretada: de nada sirve encajar a lo ancho si el
    * pie se sale por abajo. */
   it("manda la dimensión más apretada", () => {
-    // Muy ancha pero baja: la altura tiene que limitar.
-    const wide = scaleForScreen(5120, 1080);
-    expect(wide).toBe(scaleForScreen(1920, 1080));
+    // Muy ancha pero baja: la altura tiene que limitar, o el pie se sale.
+    expect(scaleForScreen(5120, 1080)).toBe(scaleForScreen(1920, 1080));
   });
 
   it("nunca baja del suelo ni pasa del techo", () => {
@@ -57,7 +79,7 @@ describe("scaleForScreen", () => {
   /* El aparato convive con otras ventanas: no se apodera del escritorio. */
   it("deja sitio alrededor", () => {
     const { width, height } = chassisSize(scaleForScreen(2560, 1440));
-    expect(width).toBeLessThan(2560 * 0.8);
-    expect(height).toBeLessThan(1440 * 0.85);
+    expect(width).toBeLessThan(2560 * 0.85);
+    expect(height).toBeLessThan(1440 * 0.9);
   });
 });

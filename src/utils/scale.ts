@@ -20,10 +20,15 @@
 /** Las medidas del chasis, de `referenciafinal copy.jpg`. */
 export const CHASSIS_DU = { width: 734, height: 442 } as const;
 
-/* Qué parte de la pantalla ocupa. Un reproductor no se apodera del
- * escritorio: la referencia es una ventana que convive con otras cosas. */
-const WIDTH_FRACTION = 0.66;
-const HEIGHT_FRACTION = 0.72;
+/* Qué parte de la pantalla ocupa.
+ *
+ * Tres cuartos del ancho. Empezó en dos tercios y se quedaba pequeño en
+ * un monitor grande — la referencia es una ventana que convive con otras
+ * cosas, no un panel de control, pero tampoco una pastilla perdida en el
+ * escritorio. La altura va un poco por encima porque abajo está la barra
+ * de tareas y arriba no hay nada. */
+const WIDTH_FRACTION = 0.75;
+const HEIGHT_FRACTION = 0.8;
 
 /* Suelo: por debajo de esto el texto de 11px deja de leerse y los
  * biseles de 1px se comen el diseño. Es además la escala con la que se
@@ -45,8 +50,8 @@ const STEP = 0.25;
  * Manda la dimensión más apretada: de nada sirve encajar a lo ancho si
  * luego el pie se sale por abajo.
  *
- * En 1920×1080 da exactamente 1.75 — la escala con la que se diseñó todo,
- * así que en un monitor Full HD el resultado es idéntico al de siempre.
+ * 1.75 —la escala con la que se diseñó todo— es además el suelo, así que
+ * en pantallas pequeñas el aparato mide lo que siempre midió.
  */
 export function scaleForScreen(screenWidth: number, screenHeight: number): number {
   if (!Number.isFinite(screenWidth) || !Number.isFinite(screenHeight)) return MIN_SCALE;
