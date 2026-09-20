@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 
 import { isWindowMaximized, lockToChassis, onWindowResized, unlockSize } from "../services/window";
+import { readPreferredMode, writePreferredMode } from "../services/windowPreference";
 import { chassisSize, scaleForScreen } from "../utils/scale";
 
 export type WindowMode = "min" | "full";
@@ -32,9 +33,10 @@ function forcedMode(): WindowMode | null {
 }
 
 export function useWindowMode(): WindowMode {
-  /* Arranca en `min` porque es como se abre la ventana. Suponer `full` y
-   * corregir haría parpadear el título y el menú en cada arranque. */
-  const [mode, setMode] = useState<WindowMode>(() => forcedMode() ?? "min");
+  /* Arranca en el modo con el que se pidió abrir, no en uno fijo:
+   * suponer el contrario y corregir al primer sondeo haría parpadear el
+   * título y el menú en cada arranque. */
+  const [mode, setMode] = useState<WindowMode>(() => forcedMode() ?? readPreferredMode());
 
   useEffect(() => {
     if (forcedMode() !== null) return;
@@ -46,7 +48,12 @@ export function useWindowMode(): WindowMode {
       void isWindowMaximized()
         .then((maximized) => {
           if (!live) return;
-          setMode(maximized ? "full" : "min");
+
+          const next: WindowMode = maximized ? "full" : "min";
+          setMode(next);
+          /* Se recuerda el modo en el que el usuario deja la ventana, para
+           * abrir ahí la próxima vez. */
+          writePreferredMode(next);
 
           /* A tamaño completo la ventana es una caja y se puede
            * redimensionar; al volver a mínimo vuelve a ser una skin y se

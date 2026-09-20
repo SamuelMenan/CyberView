@@ -64,3 +64,17 @@ export async function lockToChassis(width: number, height: number): Promise<void
 export async function unlockSize(): Promise<void> {
   await getCurrentWindow().setResizable(true);
 }
+
+/** Lleva la ventana a tamaño completo. */
+export async function maximizeWindow(): Promise<void> {
+  const win = getCurrentWindow();
+  /* Redimensionable primero: maximizar una ventana bloqueada no hace
+   * nada en Windows, y el fallo es mudo. */
+  await win.setResizable(true);
+  await win.maximize();
+}
+
+/** Y de vuelta a la skin. */
+export async function restoreWindow(): Promise<void> {
+  await getCurrentWindow().unmaximize();
+}

@@ -3,7 +3,8 @@
  * Solo una cosa por ahora: cuánto mide el aparato en esta pantalla.
  */
 
-import { lockToChassis } from "./services/window";
+import { lockToChassis, maximizeWindow } from "./services/window";
+import { readPreferredMode } from "./services/windowPreference";
 import { chassisSize, scaleForScreen } from "./utils/scale";
 
 /**
@@ -23,8 +24,14 @@ export function applyChassisScale(): void {
   const scale = scaleForScreen(window.screen.width, window.screen.height);
   document.documentElement.style.setProperty("--cv-scale", String(scale));
 
+  /* El modo con el que abrir: completo salvo que el usuario lo dejara en
+   * mínimo la última vez. Se hace aquí, junto a la escala, porque los dos
+   * deciden el tamaño de la ventana y hacerlos por separado daría un
+   * salto visible al arrancar. */
   const { width, height } = chassisSize(scale);
-  void lockToChassis(width, height).catch(() => {
+  const opening = readPreferredMode() === "full" ? maximizeWindow() : lockToChassis(width, height);
+
+  void opening.catch(() => {
     /* Silencioso: fuera de Tauri esto no existe, y ahí es donde se revisa
      * el sistema visual. Llenar la consola no ayudaría a nadie. */
   });
