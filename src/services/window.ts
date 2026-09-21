@@ -60,6 +60,21 @@ export async function lockToChassis(width: number, height: number): Promise<void
   await win.setResizable(false);
 }
 
+/**
+ * Enseña la ventana, que nace oculta.
+ *
+ * `tauri.conf.json` la crea con `visible: false` para que nadie vea el
+ * paso intermedio: entre que se crea con el tamaño del archivo y que
+ * `startup.ts` la ajusta a la escala de este monitor, el aparato está
+ * pintado más grande que su ventana.
+ *
+ * Quien la llame tiene que llamarla PASE LO QUE PASE. Una ventana que no
+ * aparece es peor que una ventana fea: parece que el programa no arranca.
+ */
+export async function showWindow(): Promise<void> {
+  await getCurrentWindow().show();
+}
+
 /** A tamaño completo la ventana vuelve a ser una caja redimensionable. */
 export async function unlockSize(): Promise<void> {
   await getCurrentWindow().setResizable(true);

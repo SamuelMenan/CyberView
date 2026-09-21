@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "cyberview",
+        "visible": false,
         "width": 1285,
         "height": 774,
         "minWidth": 880,

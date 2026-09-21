@@ -6,7 +6,7 @@
  */
 
 import { applyTheme, readSettings, watchSystemTheme } from "./services/settings";
-import { lockToChassis, maximizeWindow } from "./services/window";
+import { lockToChassis, maximizeWindow, showWindow } from "./services/window";
 import { readPreferredMode } from "./services/windowPreference";
 import { chassisSize, scaleForScreen } from "./utils/scale";
 
@@ -45,12 +45,37 @@ export function applyChassisScale(): void {
    * mínimo la última vez. Se hace aquí, junto a la escala, porque los dos
    * deciden el tamaño de la ventana y hacerlos por separado daría un
    * salto visible al arrancar. */
+  /* El tamaño del chasis a ESTA escala, y se aplica siempre — también
+   * cuando se va a maximizar.
+   *
+   * Antes solo se aplicaba en modo mínimo, y ahí estaba el fallo que se
+   * veía al abrir: `tauri.conf.json` crea la ventana a 1285×774, que es
+   * el chasis a escala 1.75, el SUELO. En un monitor de 2560 la escala
+   * sale 2.75 y el chasis pide 2019×1216, así que el aparato se pintaba
+   * desbordado dentro de una ventana demasiado pequeña. Si el maximizado
+   * no llegaba a aplicarse, nada lo corregía: seguía roto hasta que algo
+   * disparaba un `onResized` — y abrir el diálogo de carpeta es una de
+   * esas cosas. De ahí el "sale mal hasta que le das a CHOOSE FOLDER".
+   *
+   * Ajustando siempre primero, el peor caso pasa a ser "un chasis
+   * correcto sin maximizar" en vez de "un chasis roto". */
   const { width, height } = chassisSize(scale);
-  const opening = readPreferredMode() === "full" ? maximizeWindow() : lockToChassis(width, height);
 
-  /* Silencioso: fuera de Tauri esto no existe, y ahí es donde se revisa
-   * el sistema visual. Llenar la consola no ayudaría a nadie. */
-  settling = opening.catch(() => {});
+  const opening = lockToChassis(width, height).then(() =>
+    readPreferredMode() === "full" ? maximizeWindow() : undefined,
+  );
+
+  /* Y se enseña PASE LO QUE PASE. La ventana nace oculta para que nadie
+   * vea el paso intermedio; si algo de lo de arriba falla, lo correcto es
+   * una ventana fea, no una ventana que no aparece — eso último parece
+   * que el programa no arranca.
+   *
+   * El `catch` final cubre el propio `show`: fuera de Tauri no existe, y
+   * ahí es donde se revisa el sistema visual. */
+  settling = opening
+    .catch(() => {})
+    .then(() => showWindow())
+    .catch(() => {});
 }
 
 /* Lo que tarda la ventana en quedarse en el modo con el que abre.

@@ -67,7 +67,20 @@ export function scaleForScreen(screenWidth: number, screenHeight: number): numbe
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, snapped));
 }
 
-/** El tamaño de la ventana para una escala. Una unidad vale `scale` px. */
+/**
+ * El tamaño de la ventana para una escala. Una unidad vale `scale` px.
+ *
+ * `tauri.conf.json` trae 1285×774 escritos a mano, que es esto mismo a
+ * escala 1.75 — el SUELO. No es un duplicado que se pueda borrar: la
+ * ventana tiene que existir con ALGÚN tamaño antes de que corra una línea
+ * de JavaScript, y el formato no admite comentarios donde decirlo.
+ *
+ * Lo que sí importa es que ese número es solo el arranque. En un monitor
+ * de 2560 la escala sale 2.75 y el chasis pide 2019×1216, así que
+ * `startup.ts` ajusta la ventana ANTES de enseñarla. Se vio al revés: la
+ * ventana nacía visible a 1285×774 con el aparato pintado a 2.75 dentro,
+ * o sea desbordado, y así se quedaba hasta que algo disparaba un resize.
+ */
 export function chassisSize(scale: number): { width: number; height: number } {
   return {
     width: Math.round(CHASSIS_DU.width * scale),
