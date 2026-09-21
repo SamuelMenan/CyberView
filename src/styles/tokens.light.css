@@ -97,6 +97,11 @@
 
   /* Tejas de la columna de iconos, sobre el saliente izquierdo. */
   --cv-tile-grad: linear-gradient(#DEE9FC, #7E97D4);
+  /* La tinta del glifo grabado en la teja. Coincide con --cv-shell-edge
+   * en claro, y aun así es token propio: en oscuro la teja se funde en
+   * navy y un glifo casi negro encima da 1.66:1, o sea no se ve. Medido
+   * contra el extremo OSCURO del degradado, que es el caso peor: 5.19:1. */
+  --cv-tile-ink: #122452;
 
   /* El brillo de las piezas redondas de la carcasa: orbe, botones de
    * ventana, tejas y botón de transporte. Es una capa que se superpone al
@@ -180,7 +185,10 @@
    * hace que la franja se lea abombada en vez de plana; sin él, un
    * degradado de dos paradas parece papel pintado. */
   --cv-title-glint: #8AA6E6;
-  /* 9.9:1 contra --cv-title-b. */
+  /* 5.86:1 en el caso PEOR, que es arriba del todo contra --cv-title-a;
+   * contra --cv-title-b, al pie de la franja, son 9.72:1. Medido en la
+   * página, no estimado: la primera versión de este comentario decía 9.9
+   * porque miré la parada equivocada. */
   --cv-title-ink: #FFFFFF;
 
   --cv-menuband-grad: linear-gradient(#F2F6FD, #DCE5F3);

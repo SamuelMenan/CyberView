@@ -32,13 +32,14 @@
   background: var(--cv-gloss), var(--cv-tile-grad);
 }
 
-/* El glifo dentro de su pieza, en las dos. El color es el del contorno de
- * la carcasa y no --cv-ink: la teja es chapa, y su dibujo va grabado en
- * ella con la misma tinta que su canto. Sobre --cv-tile-grad da 6.9:1. */
+/* El glifo dentro de su pieza, en las dos. La tinta no es --cv-ink sino
+ * --cv-tile-ink: la teja es chapa, y su dibujo va grabado en ella. Token
+ * propio porque en oscuro hay que invertirlo — con la tinta del tema
+ * claro sobre la teja en navy salían 1.66:1. */
 :is(.tile, .rail-icon) {
   display: grid;
   place-items: center;
-  color: var(--cv-shell-edge);
+  color: var(--cv-tile-ink);
 }
 
 :is(.tile, .rail-icon) > svg {

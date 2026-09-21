@@ -52,6 +52,12 @@
   --cv-win-close-glyph: #FFDEDB;
 
   --cv-tile-grad: linear-gradient(#4E5F8E, #2B3757);
+  /* Invertida: sobre la teja en navy, la tinta del tema claro da 1.66:1,
+   * o sea el glifo no se ve. Con esta, el caso peor —el extremo CLARO del
+   * degradado— da 5.20:1, que es exactamente el mismo número que en
+   * claro. No es casualidad buscada, pero sí la comprobación de que las
+   * dos tejas están igual de contrastadas. */
+  --cv-tile-ink: #E4EAF7;
 
   /* El brillo se apaga a la mitad: sobre navy, el mismo 58% de blanco que
    * en claro convierte cada pieza redonda en una bombilla. */
