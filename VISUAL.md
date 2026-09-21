@@ -140,6 +140,12 @@ retoque.
   la izquierda, y la mitad exterior del contorno se perdia en todo el
   perimetro. Se veia como un borde mas fino que el filo claro de al lado,
   o sea como dos bordes distintos.
+- **Medir las cajas del interior contra la SILUETA**, con
+  `isPointInFill` sobre sus cuatro esquinas. Asi se encontro que la
+  primera teja se salia del saliente: el canto no llega a su x final
+  hasta 10du por debajo de `--cv-wing-top`, porque ahi sigue la S que
+  lo une al cuerpo. En Chrome no se ve —no hay region que recorte— y en
+  la ventana de verdad se ve la teja partida.
 - Medir **las cajas del interior**, no solo el trazado del SVG. Un `position`
   pisado colapsa el escenario sin que el SVG cambie ni un píxel.
 
