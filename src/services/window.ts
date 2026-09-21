@@ -89,6 +89,23 @@ export async function maximizeWindow(): Promise<void> {
   await win.maximize();
 }
 
+/**
+ * El tamano del area cliente en pixeles FISICOS.
+ *
+ * `innerWidth` de la pagina va en pixeles CSS, y la region se manda en
+ * fisicos, asi que la conversion es `css * devicePixelRatio`. Si ese
+ * producto no coincide con lo que devuelve esto, el recorte y el dibujo
+ * estan en escalas distintas — que es una de las dos explicaciones que
+ * quedan para el canto, y la unica forma de descartarla es mirarlo.
+ *
+ * `allow-inner-size` ya viene en `core:window:default`, asi que esto no
+ * toca capabilities ni obliga a recompilar.
+ */
+export async function windowPhysicalSize(): Promise<{ width: number; height: number }> {
+  const size = await getCurrentWindow().innerSize();
+  return { width: size.width, height: size.height };
+}
+
 /** Y de vuelta a la skin. */
 export async function restoreWindow(): Promise<void> {
   await getCurrentWindow().unmaximize();

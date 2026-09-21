@@ -54,7 +54,47 @@ export function flattenPath(
     points.push({ x: (at.x + offset) * scale, y: (at.y + offset) * scale });
   }
 
+  lastBounds = points.reduce(
+    (acc, pt) => ({
+      minX: Math.min(acc.minX, pt.x),
+      maxX: Math.max(acc.maxX, pt.x),
+      minY: Math.min(acc.minY, pt.y),
+      maxY: Math.max(acc.maxY, pt.y),
+      count: points.length,
+    }),
+    {
+      minX: Infinity,
+      maxX: -Infinity,
+      minY: Infinity,
+      maxY: -Infinity,
+      count: points.length,
+    },
+  );
+
   return points;
+}
+
+/* Los extremos del ULTIMO poligono enviado, en pixeles fisicos.
+ *
+ * Es el dato que faltaba para cerrar el diagnostico del canto: hasta
+ * ahora comparabamos el trazado dibujado contra lo que se VE, sin saber
+ * que poligono habia recibido Win32. Si el poligono empieza en x=0 y la
+ * ventana mide mas que el lienzo por el factor de escala, el descuadre es
+ * de escalado y no de geometria — y son dos arreglos distintos.
+ *
+ * Solo lo lee el modo `?edge=1`. */
+export interface PolygonBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  count: number;
+}
+
+let lastBounds: PolygonBounds | null = null;
+
+export function lastPolygonBounds(): PolygonBounds | null {
+  return lastBounds;
 }
 
 /**

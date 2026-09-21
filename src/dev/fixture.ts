@@ -22,6 +22,8 @@
  * que pinta body de magenta y saca por consola las métricas del canto.
  */
 
+import { lastPolygonBounds } from "../services/shape";
+import { windowPhysicalSize } from "../services/window";
 import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
@@ -50,6 +52,16 @@ export function applyEdgeDebug(): void {
   if (!isEdgeDebug()) return;
 
   if (typeof document !== "undefined") {
+    /* ANTES de pintar de magenta: el color que tenia `body` de verdad.
+     *
+     * Es la prueba de que la ventana esta corriendo el codigo actual y no
+     * uno anterior, y hace falta porque ya nos paso: una captura del
+     * canto medida a mano dio `#F4F7FC`, que es el `--cv-face` que `body`
+     * tenia ANTES del arreglo. Esa captura no probaba que el arreglo
+     * fallara, probaba que esa ventana no lo tenia. Una captura sin este
+     * dato no vale como prueba de nada. */
+    reportBuildSanity();
+
     document.body.style.backgroundColor = "#ff00ff";
     if (document.documentElement) {
       document.documentElement.style.backgroundColor = "#ff00ff";
@@ -103,8 +115,57 @@ export function applyEdgeDebug(): void {
     console.log("[edge] innerWidth:", window.innerWidth, "innerHeight:", window.innerHeight);
     console.log("[edge] devicePixelRatio:", window.devicePixelRatio);
     console.log("[edge] --cv-scale:", cvScale);
-    console.log("[edge] .shell real size:", { width: shellRect.width, height: shellRect.height });
-    console.log("[edge] extremos del trazado:", { minX, maxX, minY, maxY });
+    /* Todo aplanado a texto a proposito: esto se lee en una CAPTURA de la
+     * consola, y un objeto colapsado ahi pone "Object" y no dice nada. */
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    console.log(`[edge] .shell: ${r2(shellRect.width)} x ${r2(shellRect.height)}`);
+    console.log(
+      `[edge] trazado: x ${r2(minX)}..${r2(maxX)}  y ${r2(minY)}..${r2(maxY)}`,
+    );
+
+    /* Lo que de verdad recibio Win32, contra lo que se dibujo.
+     *
+     * Hasta ahora se comparaba el trazado contra lo que se VE, y eso no
+     * distingue un fallo de geometria de uno de escalado. Estos tres
+     * numeros juntos si: si el poligono empieza en 0 y el ancho fisico de
+     * la ventana no es el del lienzo por el dpr, el recorte y el dibujo
+     * estan en escalas distintas. */
+    /* Aqui y no en `reportBuildSanity`: aquello corre en `main.tsx` antes
+     * de montar React, cuando `.shell-frame` todavia no existe y la
+     * comprobacion diria "ausente" siempre. */
+    console.log(
+      "[edge] trazo interior:",
+      svg.querySelector('path[stroke-width="2"]') !== null
+        ? "presente (al dia)"
+        : "AUSENTE <- VENTANA VIEJA",
+    );
+
+    const bounds = lastPolygonBounds();
+    if (bounds !== null) {
+      const dpr = window.devicePixelRatio || 1;
+      console.log(
+        `[edge] poligono: ${bounds.count} pts  x ${r2(bounds.minX)}..${r2(bounds.maxX)}` +
+          `  y ${r2(bounds.minY)}..${r2(bounds.maxY)}`,
+      );
+      console.log(
+        `[edge] lienzo x dpr: ${r2(shellRect.width * dpr)} x ${r2(shellRect.height * dpr)}`,
+      );
+
+      void windowPhysicalSize()
+        .then((size) => {
+          const dx = size.width - shellRect.width * dpr;
+          const dy = size.height - shellRect.height * dpr;
+          console.log(`[edge] ventana fisica: ${size.width} x ${size.height}`);
+          console.log(
+            `[edge] desfase ventana-lienzo: dx ${r2(dx)}  dy ${r2(dy)}  ` +
+              (Math.abs(dx) > 1 || Math.abs(dy) > 1
+                ? "<- DESCUADRE: recorte y dibujo en escalas distintas"
+                : "(coinciden)"),
+          );
+        })
+        /* Fuera de Tauri no existe, y ahi no hay region que diagnosticar. */
+        .catch(() => {});
+    }
 
     return true;
   };
@@ -257,4 +318,22 @@ export function demoThumb(seed: string): string {
     `<rect width="64" height="64" fill="url(#g)"/></svg>`;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+/* Las tres cosas que tienen que ser ciertas para que el arreglo del canto
+ * este vivo en ESTA ventana. Se sacan antes de tocar nada.
+ *
+ * No es telemetria ni adorno: cuatro intentos de arreglo se juzgaron
+ * sobre capturas que no se sabia de que compilacion eran. */
+function reportBuildSanity(): void {
+  const body = getComputedStyle(document.body).backgroundColor;
+  const stale = body === "rgb(239, 244, 251)";
+
+  console.log(
+    "[edge] fondo de body:",
+    body,
+    stale
+      ? "<- VENTANA VIEJA: es --cv-face, el fondo de antes del arreglo"
+      : "(sustrato oscuro, al dia)",
+  );
 }

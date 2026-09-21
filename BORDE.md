@@ -91,3 +91,52 @@ Es decir: aunque la geometría fuera perfecta, el antialiasing del SVG se mezcla
 - `transparent: true`. Sigue descartado (`CLAUDE.md`): dejaría un rectángulo que se traga los clics. La región se queda.
 - Ninguna dependencia nueva.
 - El modo completo. Ahí no hay región y no hay nada que arreglar.
+
+---
+
+## Diagnostico diferencial (21-sep)
+
+El plan anterior esta aplicado entero y el canto seguia reportandose mal.
+Antes de tocar una linea mas hay que resolver una contradiccion en la
+evidencia.
+
+**El muestreo de pixeles de la captura de las 01:18:22 dice que esa
+ventana corria codigo viejo.** Midio `#FFFFFF` y `#F4F7FC` en la franja
+clara. `#F4F7FC` es `--cv-face` (`#EFF4FB`), que era el fondo de `body`
+**antes** de `c8334c4`. Desde ese commit `reset.css:35` es
+`var(--cv-shell-edge)`: `#122452` en claro, `#070C1C` en oscuro. Ninguno
+de los dos puede dar `#F4F7FC`.
+
+Asi que esa captura no prueba que el arreglo falle: prueba que esa
+ventana no lo tenia. Es el mismo fallo con el que empezo la sesion —
+"los cambios no se aplicaban"— y ya costo cuatro intentos.
+
+### Lo que `?edge=1` dice ahora, y por que
+
+Cada linea existe para descartar una cosa concreta:
+
+| linea | descarta |
+|---|---|
+| `fondo de body: … (al dia \| VENTANA VIEJA)` | que la captura sea de una compilacion anterior |
+| `trazo interior: presente \| AUSENTE` | lo mismo, del lado del SVG |
+| `trazado: x a..b y c..d` | donde dibuja el SVG |
+| `poligono: N pts x a..b y c..d` | que recibio Win32 de verdad |
+| `lienzo x dpr` / `ventana fisica` / `desfase` | que el recorte y el dibujo vayan en escalas distintas |
+
+Todo sale aplanado a texto a proposito: esto se lee en una **captura** de
+la consola, y un objeto colapsado ahi pone `Object` y no dice nada.
+
+### Como se lee el resultado
+
+| se ve en el canto | significa | siguiente paso |
+|---|---|---|
+| nada, limpio | arreglado desde `c8334c4` | quitar el andamio |
+| franja **magenta** | la region conserva pixeles que el SVG no pinta | mirar `desfase`: si no es 0, es escalado |
+| franja **azul clara** | el SVG pinta, pero asoma el relleno sin su contorno | mirar `clipPath` y el orden de capas |
+
+Magenta no esta en ninguna paleta del proyecto, asi que no admite
+interpretacion.
+
+### Regla
+
+Una captura del canto **sin la consola visible no vale como prueba**.
