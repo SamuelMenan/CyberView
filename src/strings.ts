@@ -72,6 +72,10 @@ export const STRINGS = {
   library: {
     view: "VIEW MEDIA",
     back: "BACK",
+    /* Las dos líneas de los estados vacíos. Dicen qué hacer, que es la
+     * mitad que le falta a un título solo. */
+    emptyHint: "This folder has no photos or videos CyberView can read.",
+    noMatchHint: "No file matches that name or folder. Clear the search to see everything.",
   },
 
   /* La barra de la banda del orbe. Ninguna de las dos referencias tiene

@@ -76,7 +76,15 @@ export default function HomeView() {
         </>
       )}
 
-      {error !== null && <p className="home-hint">{error.message}</p>}
+      {/* En rojo y con `role="alert"`: era una pista más, del mismo color
+          que el texto de ayuda, así que un fallo de lectura se leía como
+          una instrucción. `--cv-red` y no `--cv-red-ink` porque esto cae
+          sobre el escenario negro. */}
+      {error !== null && (
+        <p className="cv-err" role="alert">
+          {error.message}
+        </p>
+      )}
 
       <div className="home-actions">
         <button

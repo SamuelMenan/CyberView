@@ -17,11 +17,34 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--cv-grid-3);
+  gap: var(--cv-grid);
   height: calc(15 * var(--cv-u));
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
   letter-spacing: calc(1 * var(--cv-u));
+}
+
+/* QUINTA excepción al `border-radius: 0`, y la última.
+ *
+ * Redondo porque la forma ES el significado: un LED cuadrado no es un
+ * LED. Y es el único sitio del programa con halo — CLAUDE.md lo dice
+ * así: un LED es una luz y florece, un número en una pantalla no. Si
+ * aparece un `box-shadow` de emisión en cualquier otra parte, está mal.
+ *
+ * Verde en reposo, que es "lista", y no apagado: una lámpara apagada
+ * dice avería, no calma. */
+.status-led {
+  flex: 0 0 auto;
+  width: calc(6 * var(--cv-u));
+  height: calc(6 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-phosphor);
+  box-shadow: var(--cv-glow-lock);
+}
+
+.status-led.is-busy {
+  background: var(--cv-active);
+  box-shadow: var(--cv-glow-amber);
 }
 
 .status-key {
@@ -34,12 +57,17 @@
   color: var(--cv-active);
 }
 
-.status-count {
-  color: var(--cv-phosphor);
-}
-
 .status-val {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   color: var(--cv-osd-dim);
+}
+
+/* La segunda fila no lleva LED, así que su texto arrancaría 10du a la
+ * izquierda del de la primera. Se sangra lo que ocupan el punto y su
+ * hueco, en vez de meter un LED invisible: un elemento que solo existe
+ * para empujar es peor de mantener que un margen con un motivo. */
+.status-count {
+  margin-left: calc(6 * var(--cv-u) + var(--cv-grid));
+  color: var(--cv-phosphor);
 }

@@ -140,10 +140,15 @@ export default function LibraryView() {
       <div className="library is-empty">
         {/* Buscar y no encontrar no es lo mismo que no haber escaneado:
             el segundo mensaje mandaría a escanear una tarjeta que ya
-            está escaneada. */}
-        <p className="library-empty">
-          {query.trim() === "" ? STRINGS.scan.empty : STRINGS.toolbar.noMatches}
-        </p>
+            está escaneada, y el consejo tiene que cambiar con él. */}
+        <div className="cv-empty">
+          <p className="cv-empty-title">
+            {query.trim() === "" ? STRINGS.scan.empty : STRINGS.toolbar.noMatches}
+          </p>
+          <p className="cv-empty-sub">
+            {query.trim() === "" ? STRINGS.library.emptyHint : STRINGS.library.noMatchHint}
+          </p>
+        </div>
       </div>
     );
   }
