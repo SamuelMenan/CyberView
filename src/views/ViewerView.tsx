@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import "./ViewerView.css";
 
 import { originalUrl } from "../services/media";
 import { useLibrary } from "../store/library";
+import { usePlayback } from "../store/playback";
 import { useSelection } from "../store/selection";
 import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
@@ -30,11 +31,10 @@ import { STRINGS } from "../strings";
  * admite media docena de lecturas y ninguna se decide sin verla. La foto
  * se ajusta al escenario, que es lo que pide el SPEC para empezar.
  *
- * Y los vídeos salen con los controles del navegador. Es feo contra este
- * chasis y está dicho en voz alta en vez de escondido: un reproductor
- * nuestro es `SPEC.md` §13 entero, y entre un vídeo que se ve con
- * controles ajenos y un vídeo que no se ve, el SPEC ya eligió — "nothing
- * blocks".
+ * Volumen y pantalla completa (`SPEC.md` §13). Los vídeos salieron
+ * primero con los controles del navegador y ahora los lleva el
+ * transporte del chasis, que es donde están en la referencia; lo que
+ * falta de aquella lista son esos dos.
  * ═══════════════════════════════════════════════════════════════════════ */
 
 export default function ViewerView() {
@@ -55,7 +55,21 @@ export default function ViewerView() {
   const index = reel.findIndex((item) => item.id === selectedId);
   const current = index === -1 ? undefined : reel[index];
 
+  const attach = usePlayback((s) => s.attach);
+  const report = usePlayback((s) => s.report);
+  const toggle = usePlayback((s) => s.toggle);
+  const video = useRef<HTMLVideoElement>(null);
+
   const close = useCallback(() => setView("library"), [setView]);
+
+  /* El `<video>` se engancha al store para que lo mande el transporte del
+   * pie, que está fuera de esta vista. Y se suelta al salir: si no, el
+   * pomo del chasis seguiría creyendo que manda sobre un elemento que
+   * React ya ha desmontado. */
+  useEffect(() => {
+    attach(video.current);
+    return () => attach(null);
+  }, [attach, current?.path]);
 
   const step = useCallback(
     (delta: number) => {
@@ -85,12 +99,19 @@ export default function ViewerView() {
       if (event.key === "ArrowRight") {
         event.preventDefault();
         step(1);
+        return;
+      }
+      /* Espacio reproduce y pausa, como en cualquier reproductor. Se
+       * previene porque en un documento desplaza la página. */
+      if (event.key === " ") {
+        event.preventDefault();
+        toggle();
       }
     };
 
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [close, step]);
+  }, [close, step, toggle]);
 
   /* Sin nada que enseñar no hay visor. Pasa al borrarse la tarjeta con el
    * visor abierto, y quedarse en negro sería peor que volver. */
@@ -106,10 +127,35 @@ export default function ViewerView() {
     <div className="viewer">
       <div className="viewer-frame">
         {current.kind === "video" ? (
-          /* `key` con la ruta: sin él, React reutiliza el mismo elemento
+          /* Sin `controls`: los mandos son el pomo y la barra del pie del
+           * chasis, que es donde los pone la referencia. Los del
+           * navegador son una capa ajena encima del aparato.
+           *
+           * `key` con la ruta: sin él, React reutiliza el mismo elemento
            * al pasar de vídeo y Chromium se queda con el anterior
-           * cargado, reproduciendo el sonido del que ya no se ve. */
-          <video key={current.path} className="viewer-media" src={src} controls autoPlay />
+           * cargado, reproduciendo el sonido del que ya no se ve.
+           *
+           * El tiempo lo cuenta el propio elemento y se informa desde sus
+           * eventos. Un contador aparte se desincroniza en cuanto el
+           * vídeo se atasca cargando, y entonces la barra dice una cosa y
+           * la imagen otra. */
+          <video
+            key={current.path}
+            ref={video}
+            className="viewer-media"
+            src={src}
+            autoPlay
+            onPlay={() => report({ playing: true })}
+            onPause={() => report({ playing: false })}
+            onEnded={() => report({ playing: false })}
+            onTimeUpdate={(event) => report({ position: event.currentTarget.currentTime })}
+            onLoadedMetadata={(event) =>
+              report({ duration: event.currentTarget.duration, position: 0 })
+            }
+            /* Un clic en la imagen reproduce y pausa: es lo que hace todo
+               el mundo sin pensarlo, y el pomo está lejos, al pie. */
+            onClick={toggle}
+          />
         ) : (
           <img key={current.path} className="viewer-media" src={src} alt={current.fileName} />
         )}

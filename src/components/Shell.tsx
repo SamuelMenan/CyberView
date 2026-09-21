@@ -118,7 +118,11 @@ export default function Shell({ children }: { children: ReactNode }) {
           <TransportBar
             progress={foot.progress}
             readout={foot.readout}
-            playLabel={STRINGS.foot.play}
+            playing={foot.playing}
+            onPlay={foot.onPlay}
+            onSeek={foot.onSeek}
+            playLabel={foot.playing === true ? STRINGS.foot.pause : STRINGS.foot.play}
+            seekLabel={STRINGS.foot.seek}
           />
         }
       />

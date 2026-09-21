@@ -195,9 +195,14 @@ export const STRINGS = {
    * referencia dicen SCAN COMPLETE / 342 PHOTOS • 18 VIDEOS a la
    * izquierda y los totales a la derecha. */
   foot: {
-    /* El botón redondo del pie. Todavía no reproduce nada — no hay
-     * visor — así que va deshabilitado con su nombre puesto. */
+    /* El botón redondo del pie. Con un vídeo abierto en el visor manda
+     * sobre él; sin nada que reproducir va deshabilitado, con su nombre
+     * puesto. */
     play: "PLAY",
+    pause: "PAUSE",
+    seek: "SEEK",
+    playing: "PLAYING",
+    paused: "PAUSED",
     idle: "NO SOURCE",
     photos: "PHOTOS",
     videos: "VIDEOS",
@@ -238,6 +243,29 @@ export function formatSize(bytes: number): string {
 }
 
 /** "F3.5". El prefijo es copy, por eso vive aquí y no en Rust. */
+/**
+ * Segundos a `m:ss`, o `h:mm:ss` si pasa de la hora.
+ *
+ * Sin ceros a la izquierda en el primer grupo, como cualquier
+ * reproductor: `1:07` y no `01:07`. Un vídeo de cámara compacta rara vez
+ * llega al minuto, y `00:00:07` para siete segundos es ruido.
+ *
+ * Un `NaN` o un infinito devuelven `0:00` en vez de propagarse: la
+ * duración de un `<video>` es `NaN` hasta que llegan los metadatos, y el
+ * pie no puede enseñar "NaN:NaN" en ese hueco.
+ */
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+
+  const whole = Math.floor(seconds);
+  const s = whole % 60;
+  const m = Math.floor(whole / 60) % 60;
+  const h = Math.floor(whole / 3600);
+
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
 export function formatAperture(fNumber: number): string {
   return `F${fNumber.toFixed(1).replace(/\.0$/, "")}`;
 }

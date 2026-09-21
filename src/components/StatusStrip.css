@@ -13,10 +13,18 @@
   padding: 0 var(--cv-grid-2);
 }
 
+/* Sin `justify-content: space-between`, y es un arreglo, no una
+ * simplificación. Quien empuja el total a la derecha es el
+ * `margin-left: auto` de `.status-val`, así que el `space-between` era
+ * redundante — y además falso: con una fila de dos hijos, reparte el
+ * hueco ENTRE ellos, o sea manda el estado al otro extremo.
+ *
+ * No se veía porque siempre había tres cosas en la fila. Apareció con la
+ * reproducción, que no enseña totales: el LED se quedó a la izquierda y
+ * `PLAYING` se fue solo a la derecha del todo. */
 .status-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--cv-grid);
   height: calc(15 * var(--cv-u));
   font-family: var(--cv-font-tech);

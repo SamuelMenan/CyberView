@@ -62,3 +62,36 @@
   font-variant-numeric: tabular-nums;
   color: var(--cv-ink);
 }
+
+/* La pausa: dos barras, dibujadas con bordes como el triángulo y por el
+ * mismo motivo — el glifo ⏸ sale de un tamaño distinto en cada fuente de
+ * la pila y aquí tiene que caber en un pomo de 28du.
+ *
+ * Una caja de 3du de ancho con borde a los dos lados da dos barras con su
+ * hueco, y el hueco es el propio ancho de la caja: no hay ningún número
+ * elegido a ojo. */
+.transport-glyph.is-pause {
+  width: calc(3 * var(--cv-u));
+  height: calc(9 * var(--cv-u));
+  /* El triángulo compensaba el centro óptico; dos barras son simétricas y
+   * no lo necesitan. */
+  margin-left: 0;
+  border: 0;
+  border-left: calc(3 * var(--cv-u)) solid var(--cv-ink);
+  border-right: calc(3 * var(--cv-u)) solid var(--cv-ink);
+}
+
+/* El pomo manda sobre algo, así que se comporta como un botón vivo. */
+.transport-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* La barra, cuando además busca. */
+.cv-progress[role="slider"] {
+  cursor: default;
+}
+
+.cv-progress[role="slider"]:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(2 * var(--cv-u));
+}

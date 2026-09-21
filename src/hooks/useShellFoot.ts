@@ -9,7 +9,8 @@ import { useMemo } from "react";
 
 import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
-import { formatSize, STRINGS } from "../strings";
+import { usePlayback } from "../store/playback";
+import { formatDuration, formatSize, STRINGS } from "../strings";
 
 export interface ShellFoot {
   status: string;
@@ -20,6 +21,10 @@ export interface ShellFoot {
   /** 0–1, o `null` si no hay nada en curso. */
   progress: number | null;
   readout?: string;
+  /** Con un vídeo abierto, el pomo y la barra dejan de ser una lectura. */
+  playing?: boolean;
+  onPlay?: () => void;
+  onSeek?: (fraction: number) => void;
 }
 
 export function useShellFoot(): ShellFoot {
@@ -27,15 +32,39 @@ export function useShellFoot(): ShellFoot {
   const items = useLibrary((s) => s.items);
   const totals = useLibrary((s) => s.totals);
 
-  /* La copia manda sobre el escaneo. El pie es donde el aparato dice qué
-   * está haciendo AHORA, y mientras copiaba se quedaba anunciando
-   * SCAN COMPLETE, que es lo que había hecho antes. */
+  /* El orden de precedencia del pie: reproducción, luego copia, luego
+   * escaneo. Es "qué está haciendo el aparato AHORA", de lo más inmediato
+   * a lo más de fondo. Un vídeo sonando mientras el pie anuncia
+   * SCAN COMPLETE sería el mismo error que antes hacía la importación. */
+  const active = usePlayback((s) => s.active);
+  const playing = usePlayback((s) => s.playing);
+  const position = usePlayback((s) => s.position);
+  const length = usePlayback((s) => s.duration);
+  const toggle = usePlayback((s) => s.toggle);
+  const seekTo = usePlayback((s) => s.seekTo);
+
   const run = useImportRun((s) => s.status);
   const done = useImportRun((s) => s.done);
   const runTotal = useImportRun((s) => s.total);
   const runBytes = useImportRun((s) => s.bytes);
 
   return useMemo(() => {
+    if (active) {
+      return {
+        /* Sin recuentos ni totales: son de la tarjeta, y aquí el pie
+         * habla de este vídeo. Dejarlos sería mezclar dos temas en la
+         * misma franja. */
+        status: playing ? STRINGS.foot.playing : STRINGS.foot.paused,
+        counts: `${formatDuration(position)} / ${formatDuration(length)}`,
+        running: playing,
+        progress: length === 0 ? 0 : position / length,
+        readout: formatDuration(length - position),
+        playing,
+        onPlay: toggle,
+        onSeek: seekTo,
+      };
+    }
+
     if (run === "running") {
       return {
         status: STRINGS.import.copying,
@@ -79,5 +108,19 @@ export function useShellFoot(): ShellFoot {
       progress: running ? 1 : null,
       readout: formatSize(totals.bytes),
     };
-  }, [done, items, run, runBytes, runTotal, state, totals]);
+  }, [
+    active,
+    done,
+    items,
+    length,
+    playing,
+    position,
+    run,
+    runBytes,
+    runTotal,
+    seekTo,
+    state,
+    toggle,
+    totals,
+  ]);
 }
