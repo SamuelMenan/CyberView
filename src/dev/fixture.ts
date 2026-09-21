@@ -23,7 +23,7 @@
  */
 
 import { lastPolygonBounds } from "../services/shape";
-import { windowPhysicalSize } from "../services/window";
+import { clientOffset, windowOuterSize, windowPhysicalSize } from "../services/window";
 import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
@@ -182,14 +182,27 @@ function measure(): boolean {
   report(`lienzo x dpr: ${r2(shellRect.width * dpr)} x ${r2(shellRect.height * dpr)}`);
   paintPanel();
 
-  void windowPhysicalSize()
-    .then((size) => {
-      const dx = size.width - shellRect.width * dpr;
-      const dy = size.height - shellRect.height * dpr;
-      report(`ventana fisica: ${size.width} x ${size.height}`);
+  void Promise.all([windowPhysicalSize(), windowOuterSize(), clientOffset()])
+    .then(([inner, outer, offset]) => {
+      const dx = inner.width - shellRect.width * dpr;
+      const dy = inner.height - shellRect.height * dpr;
+      report(`ventana interior: ${inner.width} x ${inner.height}`);
       report(
-        `desfase: dx ${r2(dx)} dy ${r2(dy)} ` +
+        `desfase escala: dx ${r2(dx)} dy ${r2(dy)} ` +
           (Math.abs(dx) > 1 || Math.abs(dy) > 1 ? "<- DESCUADRE DE ESCALA" : "(coinciden)"),
+      );
+
+      /* El marco. `SetWindowRgn` recorta en coordenadas de VENTANA y el
+       * WebView pinta en coordenadas de CLIENTE: si esto no es cero, la
+       * region cae corrida respecto a lo pintado aunque todos los demas
+       * numeros cuadren entre si. Es el unico candidato que quedaba
+       * despues de descartar escala y geometria. */
+      report(`ventana exterior: ${outer.width} x ${outer.height}`);
+      report(
+        `marco: x ${offset.x} y ${offset.y} ` +
+          (offset.x !== 0 || offset.y !== 0
+            ? "<- LA REGION IBA CORRIDA (ya compensado)"
+            : "(sin marco)"),
       );
       paintPanel();
     })

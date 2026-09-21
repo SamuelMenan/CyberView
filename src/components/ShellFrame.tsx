@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./ShellFrame.css";
 
 import { clearWindowShape, flattenPath, setWindowShape } from "../services/shape";
+import { clientOffset } from "../services/window";
 import type { WindowMode } from "../hooks/useWindowMode";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -622,11 +623,35 @@ export default function ShellFrame({
     const points = flattenPath(path, window.devicePixelRatio || 1, 0);
     if (points.length === 0) return;
 
-    void setWindowShape(points).catch(() => {
-      /* Silencioso a propósito. Fuera de Tauri —en el navegador, donde se
-       * revisa el sistema visual— el comando no existe y fallar aquí
-       * llenaría la consola sin que signifique nada. */
-    });
+    /* Y se desplazan al sistema de coordenadas de la VENTANA.
+     *
+     * `SetWindowRgn` recorta respecto a la esquina de la ventana; el
+     * WebView pinta respecto a la esquina del área cliente. Con marco —y
+     * Windows puede dejar uno aunque `decorations` sea `false`— los dos
+     * sistemas no son el mismo, y la región queda corrida respecto a lo
+     * pintado por mucho que los números de una y otra coincidan entre sí.
+     *
+     * Sin marco el desplazamiento es cero y esto no cambia nada. */
+    let live = true;
+    void clientOffset()
+      .then((offset) => {
+        if (!live) return;
+        const shifted =
+          offset.x === 0 && offset.y === 0
+            ? points
+            : points.map((p) => ({ x: p.x + offset.x, y: p.y + offset.y }));
+
+        return setWindowShape(shifted);
+      })
+      .catch(() => {
+        /* Silencioso a propósito. Fuera de Tauri —en el navegador, donde se
+         * revisa el sistema visual— el comando no existe y fallar aquí
+         * llenaría la consola sin que signifique nada. */
+      });
+
+    return () => {
+      live = false;
+    };
   }, [parts, shaped]);
 
   return (

@@ -106,6 +106,40 @@ export async function windowPhysicalSize(): Promise<{ width: number; height: num
   return { width: size.width, height: size.height };
 }
 
+/**
+ * Dónde empieza el área cliente DENTRO de la ventana, en píxeles físicos.
+ *
+ * `SetWindowRgn` recorta en coordenadas de **ventana**; el WebView pinta en
+ * coordenadas de **cliente**. Si Windows deja un marco —y lo puede dejar
+ * aunque `decorations` sea `false`— los dos sistemas no coinciden, y la
+ * región queda desplazada respecto a lo pintado. Restando las dos
+ * posiciones sale el desplazamiento exacto, y sumándoselo a cada vértice
+ * el recorte vuelve a caer donde se dibuja.
+ *
+ * Sin marco da `{0, 0}` y no cambia nada. Si algo falla, también: quedarse
+ * como estaba es mejor que recortar peor.
+ */
+export async function clientOffset(): Promise<{ x: number; y: number }> {
+  try {
+    const win = getCurrentWindow();
+    const [outer, inner] = await Promise.all([win.outerPosition(), win.innerPosition()]);
+    return { x: inner.x - outer.x, y: inner.y - outer.y };
+  } catch {
+    return { x: 0, y: 0 };
+  }
+}
+
+/**
+ * El tamaño EXTERIOR de la ventana, en píxeles físicos.
+ *
+ * Junto a `windowPhysicalSize` (que es el interior) dice cuánto marco hay.
+ * Solo lo usa el diagnóstico del canto.
+ */
+export async function windowOuterSize(): Promise<{ width: number; height: number }> {
+  const size = await getCurrentWindow().outerSize();
+  return { width: size.width, height: size.height };
+}
+
 /** Y de vuelta a la skin. */
 export async function restoreWindow(): Promise<void> {
   await getCurrentWindow().unmaximize();
