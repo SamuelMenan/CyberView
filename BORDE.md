@@ -178,3 +178,51 @@ El informe se arma **sincrono** y solo reintenta por frame si el SVG aun
 no esta. `requestAnimationFrame` no se dispara en una ventana que no
 pinta, y el panel se quedaba en blanco justo cuando mas falta hace — la
 misma trampa de `VISUAL.md` §8 por otro camino.
+
+---
+
+## RESUELTO — era el marco de la ventana
+
+`SetWindowRgn` recorta respecto a la esquina de la **VENTANA**. El WebView
+pinta respecto a la esquina del **AREA CLIENTE**. Windows deja marco entre
+las dos **aunque `decorations` sea `false`**, y entonces la region cae
+corrida respecto a lo pintado.
+
+Arreglo: el frontend suma `innerPosition - outerPosition` a cada vertice
+antes de mandarlos (`services/window.ts::clientOffset`, aplicado en
+`ShellFrame`). Sin marco vale cero y no cambia nada.
+
+### Por que costo tanto
+
+El sintoma decia "geometria" y no lo era. **Todos los numeros cuadraban
+entre si** —trazado `x 0..1468`, poligono `x 0..1468`, ventana 1468,
+escala sin desfase— porque cuadraban en el sistema de coordenadas
+equivocado. Cuatro intentos se fueron en arreglar cosas que estaban mal
+de verdad pero no eran esto:
+
+| intento | era un defecto real | era el fallo |
+|---|---|---|
+| extender el filo por las esquinas | si | no |
+| medio pixel de `round()` en la region | si | no |
+| las tejas fuera del saliente | si | no |
+| el orbe fuera del canto | si | no |
+| dos numeros para el canto de las placas | si | no |
+
+### Lo que de verdad lo resolvio
+
+Dejar de mirar capturas y **hacer que la ventana se midiera sola**. El
+panel de `Ctrl+Shift+E` con cinco lineas —fondo, trazo, trazado,
+poligono, marco— descarto escala y geometria en una sola captura y dejo
+un unico candidato en pie.
+
+Tres trampas de medicion, todas anotadas en `VISUAL.md` §8, hicieron
+perder mas tiempo que el bug:
+
+1. Una pestana oculta no pinta, y sin frames el SVG no se re-mide: se
+   comparaban cajas de una geometria contra una silueta de otra.
+2. `?edge=1` era **imposible de usar**: una ventana de Tauri no tiene
+   barra de direcciones, y `console.log` ahi no se ve. Se pidio tres
+   veces una prueba que no se podia dar.
+3. Una captura sin decir de que compilacion es no prueba nada. El
+   muestreo de `#F4F7FC` parecia demostrar que el arreglo fallaba y lo
+   que decia es que esa ventana no lo tenia.

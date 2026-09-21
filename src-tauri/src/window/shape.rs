@@ -23,6 +23,26 @@
 //! la geometría. Aplanarlo a una polilínea y mandarla es preferible a
 //! reimplementar las curvas en Rust: dos copias de la misma silueta se
 //! separarían en cuanto alguien tocara una.
+//!
+//! # En qué coordenadas van, que es lo que cuesta una noche
+//!
+//! `SetWindowRgn` recorta respecto a la esquina de la **VENTANA**. El
+//! WebView pinta respecto a la esquina del **ÁREA CLIENTE**. Windows
+//! puede dejar marco entre las dos **aunque `decorations` sea `false`**.
+//!
+//! Cuando lo deja, la región cae corrida respecto a lo pintado, y el
+//! síntoma es cruel: una línea clara siguiendo todo el contorno mientras
+//! *todos* los números cuadran entre sí —el trazado y el polígono
+//! coinciden, la escala coincide, el tamaño coincide— porque cuadran en
+//! el sistema equivocado.
+//!
+//! Por eso el frontend suma `innerPosition - outerPosition` a cada
+//! vértice antes de llamar aquí (`services/window.ts::clientOffset`). Sin
+//! marco es cero y no cambia nada.
+//!
+//! Se persiguió durante horas como si fuera geometría: el filo del canto,
+//! medio píxel de redondeo, las tejas, el orbe, las dos placas. Todos
+//! eran defectos reales y ninguno era éste.
 
 #[cfg(windows)]
 use windows::Win32::Foundation::{HWND, POINT};
