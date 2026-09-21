@@ -29,39 +29,54 @@ import { STRINGS } from "../strings";
  * referencia.
  * ═══════════════════════════════════════════════════════════════════════ */
 
-/* Los mismos tres botones en los dos modos: lo que cambia es dónde
- * viven, no cuáles son. */
-const windowButtons = (
-  <span className="win">
-    <button
-      className="win-btn is-min"
-      type="button"
-      title={STRINGS.window.minimize}
-      aria-label={STRINGS.window.minimize}
-      onClick={() => void minimizeWindow()}
-    >
-      <i className="win-glyph">&minus;</i>
-    </button>
-    <button
-      className="win-btn is-max"
-      type="button"
-      title={STRINGS.window.maximize}
-      aria-label={STRINGS.window.maximize}
-      onClick={() => void toggleMaximizeWindow()}
-    >
-      <i className="win-glyph">&#9633;</i>
-    </button>
-    <button
-      className="win-btn is-close"
-      type="button"
-      title={STRINGS.window.close}
-      aria-label={STRINGS.window.close}
-      onClick={() => void closeWindow()}
-    >
-      <i className="win-glyph">&times;</i>
-    </button>
-  </span>
-);
+/* Dos botones a tamaño mínimo y tres a tamaño completo, y no es una
+ * inconsistencia: es lo que dicen las dos referencias.
+ *
+ * `referenciafinal copy.jpg` enseña exactamente dos —minimizar y
+ * cerrar— y `SPEC.md` §6 lo dice con todas las letras: "the window
+ * buttons at the top right: minimise and close, **and no more**". La
+ * banda alta del mínimo es un canto en platillo con sitio para poco, y
+ * ese poco está contado.
+ *
+ * Maximizar no desaparece: a tamaño mínimo vive en el menú del orbe, que
+ * es donde vive todo lo demás en ese modo. A tamaño completo sí está el
+ * botón, porque la referencia WMP9 lleva los tres y porque ahí la franja
+ * de título tiene sitio de sobra. */
+function WindowButtons({ maximize = false }: { maximize?: boolean }) {
+  return (
+    <span className="win">
+      <button
+        className="win-btn is-min"
+        type="button"
+        title={STRINGS.window.minimize}
+        aria-label={STRINGS.window.minimize}
+        onClick={() => void minimizeWindow()}
+      >
+        <i className="win-glyph">&minus;</i>
+      </button>
+      {maximize && (
+        <button
+          className="win-btn is-max"
+          type="button"
+          title={STRINGS.window.maximize}
+          aria-label={STRINGS.window.maximize}
+          onClick={() => void toggleMaximizeWindow()}
+        >
+          <i className="win-glyph">&#9633;</i>
+        </button>
+      )}
+      <button
+        className="win-btn is-close"
+        type="button"
+        title={STRINGS.window.close}
+        aria-label={STRINGS.window.close}
+        onClick={() => void closeWindow()}
+      >
+        <i className="win-glyph">&times;</i>
+      </button>
+    </span>
+  );
+}
 
 export default function ShellChrome({
   menu,
@@ -78,7 +93,11 @@ export default function ShellChrome({
    * botones de ventana sí están, flotando sobre el canto como en la
    * referencia. */
   if (mode === "min") {
-    return <div className="shell-winbtns">{windowButtons}</div>;
+    return (
+      <div className="shell-winbtns">
+        <WindowButtons />
+      </div>
+    );
   }
 
   return (
@@ -91,7 +110,7 @@ export default function ShellChrome({
         <span className="shell-icon" aria-hidden="true" />
         <span className="shell-name">{STRINGS.app.name}</span>
 
-        {windowButtons}
+        <WindowButtons maximize />
       </div>
 
       {/* Banda propia. Compartirla con cualquier otra cosa es lo que

@@ -39,6 +39,9 @@ export const STRINGS = {
     tools: "Tools",
     rescan: "Rescan Folder",
     settings: "Settings",
+    /* Solo en el menú del orbe, y solo a tamaño mínimo: ahí no hay botón
+     * de maximizar, así que este es el único camino al modo completo. */
+    fullSize: "Full Size",
 
     help: "Help",
     about: "About CyberView",

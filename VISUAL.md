@@ -296,6 +296,10 @@ Lo que funcionó, en orden de utilidad:
    a un token que no existe — el fallo silencioso que esa comprobación
    manual buscaba a ojo.
 5. **Fondo amarillo** para ver el contorno.
+5b. **Sembrar el estado que no se puede provocar.** `?demo=1&copying=1`
+   deja una importación a la mitad. Es el único estado del programa que
+   para verlo de verdad hay que causarlo —copiando archivos de verdad— y
+   para entonces ya es tarde para arreglar la barra.
 6. **Robustez del trazado**: redimensionar hasta 110×90 y exigir que el
    `d` siga sin `NaN` ni coordenadas negativas.
 
@@ -311,8 +315,11 @@ Lo que funcionó, en orden de utilidad:
   orbe, la barra de menús y el desplegable de vista comparten
   `react-dropdown-menu` / `react-menubar` y `ShellMenu.css`.
 - **Miniaturas reales** en la celda y en el pozo del panel.
-- **Progreso de importación**. `useImportRun` lo emite y no lo enseña
-  nadie; es lo único de `SPEC.md` §17 que falta por dibujar.
+- ~~**Progreso de importación**.~~ Hecho. La barra segmentada subió al
+  kit como `.cv-progress` —la tenía `TransportBar` en privado y la copia
+  la necesitaba igual— y el avance vive en `store/importRun.ts`, no en un
+  hook de la vista: la franja de estado del chasis lo lee, así que dejó
+  de decir SCAN COMPLETE mientras copiaba.
 - **Medidor de tarjeta y CAMERA STORAGE** (`SPEC.md` §18). No es estilo:
   pide `sysinfo` en Rust y un comando nuevo, o sea una dependencia.
 - **Atajos de teclado** en los menús. Hasta que existan, no hay columna

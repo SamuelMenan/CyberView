@@ -26,6 +26,8 @@ export interface ShellMenuActions {
   onRescan: () => void;
   onImport: () => void;
   onSettings: () => void;
+  /** Solo lo usa el menú del orbe: ver `ShellChrome`. */
+  onFullSize: () => void;
   onExit: () => void;
   onFilter: (filter: "all" | "image" | "video") => void;
 }

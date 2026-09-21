@@ -86,6 +86,13 @@ export default function OrbMenu({
 
           <Dropdown.Separator className="menu-sep" />
 
+          {/* A tamaño mínimo no hay botón de maximizar —la referencia
+              lleva dos y `SPEC.md` §6 dice "and no more"— así que esta
+              entrada es el único camino al modo completo. Quitarla
+              dejaría la skin sin salida. */}
+          <Dropdown.Item className="menu-item" onSelect={actions.onFullSize}>
+            {STRINGS.menu.fullSize}
+          </Dropdown.Item>
           <Dropdown.Item className="menu-item" onSelect={actions.onSettings}>
             {STRINGS.menu.settings}
           </Dropdown.Item>

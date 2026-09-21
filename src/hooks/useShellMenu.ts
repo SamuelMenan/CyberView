@@ -14,7 +14,7 @@ import { useMemo } from "react";
 
 import type { ShellMenuActions } from "../components/ShellMenu";
 import { useScan } from "./useScan";
-import { closeWindow } from "../services/window";
+import { closeWindow, maximizeWindow } from "../services/window";
 import { useUi } from "../store/ui";
 
 export function useShellMenu(): ShellMenuActions {
@@ -35,6 +35,10 @@ export function useShellMenu(): ShellMenuActions {
       onRescan: () => void pickAndScan(),
       onImport: () => setView("import"),
       onSettings: () => setView("settings"),
+      /* `maximizeWindow` y no `toggleMaximize`: esta entrada solo se
+       * enseña a tamaño mínimo, así que solo puede ir en una dirección.
+       * Para volver está el botón de la franja de título. */
+      onFullSize: () => void maximizeWindow(),
       onExit: () => void closeWindow(),
       onFilter: setFilter,
     }),
