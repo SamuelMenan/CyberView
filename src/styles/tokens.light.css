@@ -80,7 +80,6 @@
    * es bastante más claro; este es un valor concreto de ese canto. */
   --cv-shell-rim: #A3B2CA;
 
-  --cv-shell-hilite: #C6DAFB;
   --cv-shell-edge: #122452; /* 4.0:1 sobre la placa superior: cumple no-texto */
 
   /* Botones de ventana. NO son --cv-amber ni --cv-red: esos dos son
@@ -148,7 +147,6 @@
     #D4E0F0 75%,
     #A9BACF 100%
   );
-  --cv-chrome-deep: #1D2239;
 
   /* Las dos paradas sueltas del mismo degradado. Hacen falta porque la
    * barra ya no se pinta con un background de CSS: la dibuja ShellFrame
@@ -227,10 +225,11 @@
   --cv-well: #12161F;
   --cv-well-line: #2A3348;
 
-  /* ─── Acento ────────────────────────────────────────────────────── */
-  --cv-blue-deep: #223E7A;
-  --cv-blue: #4C7FE0;
-  --cv-blue-lit: #95B6FF;
+  /* ─── Acento ──────────────────────────────────────────────────────
+   * Era una rampa de cuatro —deep, medio, lit, select— de las que se
+   * declaran por si acaso. No la usó nadie salvo en el último escalón:
+   * el azul de selección es lo único que el programa señala con un
+   * color de acento, y para eso basta uno. */
   --cv-select: #2F5BB8;
 
   /* ─── Lecturas — SOLO sobre pozo o escenario ─────────────────────
@@ -293,19 +292,13 @@
   /* Foco: el rectángulo punteado de Windows 2000 (§5.4). */
   --cv-focus: #121620;
 
-  /* ─── Flotantes y superposiciones ───────────────────────────────
-   * Tres colores que solo existen por encima de otra cosa, y por eso
-   * llevan alfa. Ninguno vale como superficie por sí solo.
-   *
-   * El tooltip es el único amarillo de la interfaz. SPEC §3 dice
-   * "yellow only when appropriate" y el globo de ayuda es exactamente el
-   * caso canónico — no es decoración, es la convención de la época. */
-  --cv-tooltip: #FFFFE1;
-  --cv-tooltip-ink: #2B2A16; /* 14.28:1 sobre el globo */
-
-  /* Velo del modal. Azulado y no gris neutro: el gris apaga el aciano
-   * de la carcasa y la ventana parece apagada en vez de eclipsada. */
-  --cv-overlay: rgb(10 16 34 / 55%);
+  /* Aquí vivían --cv-tooltip, --cv-tooltip-ink y --cv-overlay. Los tres
+   * describían piezas que no existen: el programa usa el globo de ayuda
+   * del navegador (`title`), y no hay ningún modal — los conflictos de
+   * importación se resuelven EN la fila, que es la decisión de
+   * `PLAN.md` §10. Un token es la promesa de que algo está pensado, y
+   * estos prometían pantallas que nadie iba a construir. Vuelven con su
+   * componente el día que lo haya. */
 
   /* Banda bajo el ▶ de una celda de vídeo. Va sobre la miniatura, que
    * puede ser cualquier foto, así que tiene que ser opaca de sobra. */
@@ -323,17 +316,17 @@
    * existe y vive DENTRO de la carcasa — no cuelga de un marco de
    * sistema, porque sigue sin haberlo. El orbe se queda. */
   --cv-h-menu: calc(20 * var(--cv-u));
-  --cv-h-toolbar: calc(28 * var(--cv-u));
-  --cv-h-actionbar: calc(40 * var(--cv-u));
-  --cv-h-statusbar: calc(22 * var(--cv-u));
 
-  --cv-w-panel-left: calc(176 * var(--cv-u));
+  /* Aquí estaban --cv-h-toolbar, --cv-h-actionbar, --cv-h-statusbar y
+   * --cv-w-panel-left: las medidas del layout de PRODUCCIÓN de
+   * `PLAN.md` §5.5, con panel izquierdo de contadores y barra de acción
+   * propia. Ese layout no se construyó y ya no se va a construir así:
+   * el riel ocupó el sitio del panel izquierdo, la franja de estado la
+   * del statusbar, y los controles viven en la banda del orbe en vez de
+   * en una tira suya. --cv-h-toolbar además ni cuadraba — la barra mide
+   * 20du, que es lo que cabe en esa banda, no 28. */
   --cv-w-panel-right: calc(216 * var(--cv-u));
 
-  /* Los dos de arriba son el layout de PRODUCCIÓN de §5.5: panel izquierdo
-   * con contadores y almacenamiento, derecho con la ficha completa. La
-   * pantalla de referenciafinal.jpg es más estrecha porque su riel solo
-   * lleva cinco pestañas. No es una contradicción: son dos vistas. */
   /* 73 y no los 69 medidos en la referencia: "ALL MEDIA" en Tahoma a
    * --cv-fs-ui negrita mide 107px y en 69du solo caben 105. La referencia
    * es una maqueta y no está compuesta en Tahoma, así que su ancho de riel
@@ -388,7 +381,9 @@
   --cv-orb: calc(18 * var(--cv-u));
   --cv-win-btn: calc(20 * var(--cv-u));
 
-  --cv-gutter: calc(6 * var(--cv-u));
+  /* --cv-gutter valía lo mismo que --cv-pad-panel y no lo usaba nadie:
+   * dos nombres para 6du es una invitación a que media aplicación use
+   * uno y media el otro. */
   --cv-pad-panel: calc(6 * var(--cv-u));
   --cv-pad-panel-lg: calc(8 * var(--cv-u));
 

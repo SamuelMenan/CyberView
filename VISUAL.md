@@ -24,12 +24,27 @@ Es la distinción operativa que hay que tener clara antes de tocar nada.
 | `components/ShellFrame.tsx` | sí | la carcasa |
 | `components/GalleryCell.tsx` + `.css` | sí | la celda de galería |
 | `components/MetaPanel.tsx` + `.css` | sí | la ficha EXIF |
-| `StyleSample.tsx` + `StyleSample.css` | **NO** | se borra en la sesión 5 |
+| `StyleSample.tsx` + `StyleSample.css` | ~~NO~~ | **borrado**, 2.603 líneas |
 
 `main.tsx` carga las cinco hojas globales en la raíz, así que **tokens,
 relieve, foco y barra de desplazamiento ya aplican a la aplicación real**.
-Todo lo demás que se ve en la página de muestra es *receta*: existe y está
-probado, pero hay que moverlo al construir las pantallas.
+
+La muestra ya no existe: lo que hacía falta está mudado a su componente y
+lo que no, borrado. Las recetas que se quedaron por el camino no se
+perdieron por descuido, y conviene saber cuáles y por qué:
+
+| Receta | Por qué no |
+|---|---|
+| `.actionbar`, `.action-count` | la barra de acción de `PLAN.md` §5.5, con "3 ITEMS SELECTED" e IMPORT. Es una función que no existe —no hay selección múltiple— no un estilo sin portar |
+| `.progress*` | la importación todavía no enseña progreso; el token llega con la barra |
+| `.menu-key`, `.menu-group` | la columna de atajos de un menú sin atajos |
+| `.tooltip*` | el programa usa el globo del navegador (`title`) |
+| `.meter*`, `.storage*` | piden `sysinfo` en Rust y un comando nuevo: es una dependencia, no un estilo |
+| `.modal*` | no hay modal. Los conflictos se resuelven EN la fila (`PLAN.md` §10) |
+
+El resto era andamiaje de la propia página —`.sample`, `.sec*`, `.group*`,
+`.prose`, `.hint`, `.swatches*`, `.metrics*`, `.silhouette`— y murió con
+ella. `visual-v1` sigue siendo la copia recuperable.
 
 > Los dos componentes de `components/` tuvieron su CSS dentro de
 > `StyleSample.css` durante un tiempo. Era una bomba de relojería: el día
@@ -46,10 +61,10 @@ Es la decisión de la que cuelga el resto.
 
 | Sistema | Qué es | Profundidad | Dónde |
 |---|---|---|---|
-| **Carcasa** | el marco físico: silueta, riel, transporte, tejas, orbe, botones de ventana | aerografiada — degradados largos, sombreado blando, redondeado | `ShellFrame` + carcasa de `StyleSample.css` |
+| **Carcasa** | el marco físico: silueta, riel, transporte, tejas, orbe, botones de ventana | aerografiada — degradados largos, sombreado blando, redondeado | `ShellFrame`, `ShellChrome`, `LibraryRail`, `TransportBar` |
 | **Interior** | lo que vive dentro de un panel: botones, campos, pozos, celdas, barras | bisel duro de **1px**, cuadrado, denso | `chrome.css` + componentes |
 | **OSD** | los valores: lecturas, contadores, indicadores | sin profundidad — es luz sobre negro | tokens `--cv-osd*`, `--cv-active`, `--cv-phosphor` |
-| **Flotantes** | menús, modales, tooltips | sombreado blando permitido: flotan | `StyleSample.css` |
+| **Flotantes** | menús y desplegables | sombreado blando permitido: flotan | `ShellMenu.css` |
 
 El único sitio donde los cuatro se tocan es la barra de transporte: chrome
 de carcasa, con una barra de progreso de interior dentro y una lectura de
@@ -122,34 +137,52 @@ retoque.
 
 ---
 
-## 4. Las dieciséis secciones de la muestra
+## 4. Dónde acabó cada sección de la muestra
 
-| # | Sección | De qué responde | Dónde acabó el código |
-|---|---|---|---|
-| 0 | Carcasa y escenario | la silueta completa a tamaño de referencia | `ShellFrame` + `StyleSample.css` |
-| 1 | Tokens de color | tabla viva: si un token falta o no se redefine en oscuro, se ve aquí | muestra |
-| 2 | Relieve | `.cv-out` / `.cv-in` / pulsado en tres tamaños, sobre chasis y sobre negro | `chrome.css` |
-| 3 | Botón | normal, hover, pulsado, foco punteado | muestra |
-| 4 | Pozo hundido | la lectura técnica: mono, tabular, a la derecha | muestra |
-| 5 | Barra de progreso | bloques segmentados, nunca relleno liso | muestra |
-| 6 | Tipografía | 11px UI contra 10px técnica | muestra |
-| 7 | Métricas | todos los tokens de medida resueltos a px | muestra |
-| 8 | Celda de galería | foto / vídeo / seleccionada / cargando, en tres tamaños | **`GalleryCell`** |
-| 9 | Ficha CAMERA INFORMATION | EXIF completa, parcial y vacía, lado a lado | **`MetaPanel`** |
-| 10 | Toolbar y barra de acción | tira oscura, selector de modo, búsqueda, IMPORT | muestra |
-| 11 | Campos | texto, lista, casilla, radio; normal / foco / deshabilitado | muestra |
-| 12 | Menú del orbe | **no hay barra de menú**: un solo desplegable con grupos | muestra |
-| 13 | Diálogo modal | conflicto de duplicados, con velo y botón por defecto | muestra |
-| 14 | Chrome menor | barra de desplazamiento, tooltip, estado vacío, error | `chrome.css` + muestra |
-| 15 | Extras de cámara | medidor de tarjeta, LEDs, tarjeta CAMERA STORAGE | muestra |
+La muestra tenía dieciséis secciones. Esta tabla es lo que queda de ella:
+dónde vive hoy cada receta, y cuál no llegó.
+
+| # | Sección | Dónde acabó |
+|---|---|---|
+| 0 | Carcasa y escenario | `ShellFrame` + `ShellFrame.css` + `ShellBody.css` |
+| 1 | Tokens de color | **`styles/tokens.test.ts`** — la tabla viva era una página que había que mirar; el test falla solo |
+| 2 | Relieve | `chrome.css` |
+| 3 | Botón | `chrome.css` (`.cv-btn`) |
+| 4 | Pozo hundido | `chrome.css` (`.cv-well`) |
+| 5 | Barra de progreso | `TransportBar.css`; la de importación, sin construir |
+| 6 | Tipografía | `styles/fonts.css` + tokens |
+| 7 | Métricas | nada que portar: era la muestra midiéndose a sí misma |
+| 8 | Celda de galería | `GalleryCell` |
+| 9 | Ficha CAMERA INFORMATION | `MetaPanel` |
+| 10 | Toolbar y barra de acción | `ShellToolbar`; la barra de acción, **no** — es una función que no existe |
+| 11 | Campos | `chrome.css` (`.cv-field`, `.cv-chk`, `.cv-rad-box`) |
+| 12 | Menú del orbe | `OrbMenu` + `ShellMenu.css`, compartido con la barra de menús |
+| 13 | Diálogo modal | **no llegó**: los conflictos se resuelven en la fila |
+| 14 | Chrome menor | `chrome.css` (`.cv-empty*`, `.cv-err`, barra de desplazamiento) |
+| 15 | Extras de cámara | el LED, en `StatusStrip`. Medidor y CAMERA STORAGE piden `sysinfo` |
 
 ---
 
 ## 5. Tokens
 
-**107 declarados** en claro, **41 redefinidos** en oscuro, **1 solo en
+**105 declarados** en claro, **42 redefinidos** en oscuro, **1 solo en
 oscuro** (`--cv-stage-edge`, el hilo que le devuelve el canto al escenario
-cuando el chasis se oscurece).
+cuando el chasis se oscurece), más los dos de `fonts.css`.
+
+Eran 107 y llegaron a tener **31 sin consumir**. La limpieza no fue de
+estilo: un token es la promesa de que algo está pensado, y treinta y una
+promesas vacías convierten la paleta en ruido que nadie se atreve a
+tocar. Se borraron catorce y el resto encontró su pieza.
+
+**Y hay un test que lo vigila** (`styles/tokens.test.ts`). No por
+pedantería: al borrarlos, un comentario de cabecera que ya venía cerrado
+se quedó con cuatro líneas de cuerpo colgando, el `*` suelto invalidó lo
+que seguía y se llevó `--cv-select`. CSS no protesta —una `var()` sin
+declarar no pinta y ya— así que el fallo solo se vio mirando una captura,
+que es la forma de encontrarlo que no escala. El test comprueba tres
+cosas: que toda `var(--cv-…)` apunte a algo declarado, que nadie declare
+el mismo token dos veces en un archivo, y que **el tema oscuro no declare
+ni una medida**, que es la invariante de §6 dicha en código.
 
 ### El reparto de señal — OSD
 
@@ -178,13 +211,29 @@ Un LED es literalmente una luz y florece; un número en una pantalla, no.
 
 Conviene saberlo antes de que se conviertan en ruido:
 
+Hoy quedan **cuatro** que un grep da por muertos, y los cuatro tienen
+motivo:
+
 | Token | Estado |
 |---|---|
-| `--cv-w-panel-left`, `--cv-w-panel-right`, `--cv-h-statusbar` | **reservados**: layout de producción de `PLAN §5.5`, que es otra pantalla |
-| `--cv-thumb-sm/md/lg` | **en uso**, pero por composición dinámica en `GalleryCell` — un grep literal no los encuentra |
-| `--cv-chrome-grad`, `--cv-chrome-lift` | **en uso otra vez**: son la barra de transporte del modo COMPLETO, donde es un rectángulo y se pinta en CSS. El SVG solo dibuja la del mínimo |
-| `--cv-shell`, `--cv-blue-lit`, `--cv-blur-float` | **huérfanos**: vienen de `PLAN §5.3` y nunca se usaron |
-| `--cv-amber`, `--cv-red` | sin uso hoy; los pide el producto para aviso y error |
+| `--cv-thumb-sm/md/lg` | **en uso**, por composición dinámica en `GalleryCell.tsx:69` (`var(--cv-thumb-${size})`). Un grep literal no los encuentra, y el test los exceptúa por nombre |
+| `--cv-amber` | sin consumir. Se queda porque **CLAUDE.md lo nombra** en el reparto de señal: borrarlo dejaría la regla apuntando a nada |
+
+Y lo que se fue, para no volver a declararlo sin querer:
+
+| Token | Por qué se borró |
+|---|---|
+| `--cv-blue-deep`, `--cv-blue`, `--cv-blue-lit` | rampa de acento de cuatro escalones de la que solo se usaba `--cv-select` |
+| `--cv-tooltip`, `--cv-tooltip-ink`, `--cv-overlay` | describían un globo de ayuda y un modal que no existen |
+| `--cv-h-toolbar`, `--cv-h-actionbar`, `--cv-h-statusbar`, `--cv-w-panel-left` | métricas del layout de producción de `PLAN §5.5`, que no se construyó así: el riel ocupó el panel izquierdo y los controles viven en la banda del orbe |
+| `--cv-gutter` | valía lo mismo que `--cv-pad-panel` |
+| `--cv-shell-hilite`, `--cv-chrome-deep` | huérfanos de `PLAN §5.3` |
+
+Tres que estaban huérfanos **encontraron su pieza** en vez de morir:
+`--cv-chrome-grad` y `--cv-chrome-lift` son la barra de transporte del
+modo completo, y `--cv-face-grad` es la superficie del botón, que estaba
+plana. Los dos de emisión, `--cv-glow-lock` y `--cv-glow-amber`, los
+estrena el LED de la franja de estado.
 
 ---
 
@@ -241,8 +290,11 @@ Lo que funcionó, en orden de utilidad:
    afirmé en comentarios estaban mal hasta que los medí.
 3. **Invariante de tema**: fotografiar la caja de N selectores en claro y
    en oscuro y exigir cero diferencias.
-4. **Desactivar `StyleSample.css` en caliente** y comprobar que los
-   componentes que sobreviven no cambian. Es la simulación de la sesión 5.
+4. ~~Desactivar `StyleSample.css` en caliente.~~ Ya no hace falta: la
+   muestra está borrada y no quedó nada colgando de ella. Lo que la
+   sustituye es `styles/tokens.test.ts`, que falla si una `var()` apunta
+   a un token que no existe — el fallo silencioso que esa comprobación
+   manual buscaba a ojo.
 5. **Fondo amarillo** para ver el contorno.
 6. **Robustez del trazado**: redimensionar hasta 110×90 y exigir que el
    `d` siga sin `NaN` ni coordenadas negativas.
@@ -252,14 +304,19 @@ Lo que funcionó, en orden de utilidad:
 ## 9. Lo que falta
 
 - ~~**Los glifos de los cinco iconos** de la columna del saliente.~~
-  Hechos. SVG en línea en `LibraryRail.tsx`, sobre rejilla de 16 y en
-  relleno —a 14du un trazo de 1,5 se emborrona—, con tinta propia
-  (`--cv-tile-ink`) porque en oscuro hay que invertirla. Falta el quinto,
-  SETTINGS, que llega con su pantalla.
+  Los cinco hechos, SETTINGS incluido. SVG en línea en `LibraryRail.tsx`,
+  sobre rejilla de 16 y en relleno —a 14du un trazo de 1,5 se emborrona—
+  con tinta propia (`--cv-tile-ink`) porque en oscuro hay que invertirla.
+- ~~**Teclado** en el menú del orbe.~~ Lo pone Radix, que ya está: el
+  orbe, la barra de menús y el desplegable de vista comparten
+  `react-dropdown-menu` / `react-menubar` y `ShellMenu.css`.
 - **Miniaturas reales** en la celda y en el pozo del panel.
-- **Teclado** en el menú del orbe y en el modal. Son pieles estáticas a
-  propósito; Radix (`react-dropdown-menu`, `react-dialog`) entra en la
-  sesión 5 y aporta comportamiento, no píxeles.
+- **Progreso de importación**. `useImportRun` lo emite y no lo enseña
+  nadie; es lo único de `SPEC.md` §17 que falta por dibujar.
+- **Medidor de tarjeta y CAMERA STORAGE** (`SPEC.md` §18). No es estilo:
+  pide `sysinfo` en Rust y un comando nuevo, o sea una dependencia.
+- **Atajos de teclado** en los menús. Hasta que existan, no hay columna
+  de atajos que dibujar.
 - ~~**Ejecutar `npm run tauri dev`.**~~ Hecho en la sesión 5. Compila
   limpio (6,9 s, cero errores) y la ventana sin decoración y transparente
   abre bien sobre el escritorio real. El riesgo que Chrome no podía

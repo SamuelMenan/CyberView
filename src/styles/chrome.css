@@ -176,7 +176,12 @@
   font-family: inherit;
   font-size: var(--cv-fs-ui);
   letter-spacing: calc(1 * var(--cv-u));
-  background: var(--cv-face);
+  /* Degradado, no plano. --cv-face-grad recorre un 6,5 %, dentro del 12 %
+   * que PLAN §5.4 permite al interior, y es la diferencia entre un botón
+   * con superficie y un rectángulo de color. Llevaba declarado desde la
+   * sesión 4 sin que lo usara nadie, que es justo la pieza para la que
+   * estaba. */
+  background: var(--cv-face-grad);
   color: var(--cv-ink);
   cursor: default;
 }

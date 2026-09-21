@@ -69,6 +69,14 @@
   filter: brightness(0.9);
 }
 
+/* Abierto: el disco se marca con el anillo ámbar, que es el color de lo
+ * activo. Sin halo — es un botón, no una lámpara. Radix pone
+ * `data-state` en el disparador, así que no hace falta llevar la cuenta
+ * por nuestro lado. */
+.app-orb.is-button[data-state="open"] {
+  border-color: var(--cv-active);
+}
+
 .app-orb.is-button:focus-visible {
   outline: var(--cv-hairline) dotted var(--cv-focus);
   outline-offset: calc(2 * var(--cv-u));

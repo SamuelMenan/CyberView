@@ -41,7 +41,6 @@
    * levantada, que es justo lo que tiene que hacer. */
   --cv-chrome-lift: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
     rgb(0 0 0 / 55%);
-  --cv-shell-hilite: #6E8CC8;
   --cv-shell-edge: #070C1C;
 
   /* Botones de ventana: el ámbar y el rojo se apagan un punto para no
@@ -84,7 +83,6 @@
     #3E4C70 75%,
     #29334E 100%
   );
-  --cv-chrome-deep: #10141F;
   --cv-chrome-a: #4C5C82;
   --cv-chrome-b: #28324C;
 
@@ -160,9 +158,6 @@
    * El velo se profundiza porque aquí tiene que oscurecer un navy, no un
    * azul claro; --cv-band no se redefine: va sobre la miniatura, que es
    * la misma foto en los dos temas. */
-  --cv-tooltip: #4A4326;
-  --cv-tooltip-ink: #F2EBD0; /* 8.28:1 sobre el globo oscuro */
-  --cv-overlay: rgb(2 5 14 / 68%);
 
   /* Escenario (--cv-stage, --cv-well, --cv-well-line), acentos
    * (--cv-blue*, --cv-select), OSD (--cv-osd, --cv-osd-dim,
