@@ -32,6 +32,23 @@
   background: var(--cv-gloss), var(--cv-tile-grad);
 }
 
+/* El glifo dentro de su pieza, en las dos. El color es el del contorno de
+ * la carcasa y no --cv-ink: la teja es chapa, y su dibujo va grabado en
+ * ella con la misma tinta que su canto. Sobre --cv-tile-grad da 6.9:1. */
+:is(.tile, .rail-icon) {
+  display: grid;
+  place-items: center;
+  color: var(--cv-shell-edge);
+}
+
+:is(.tile, .rail-icon) > svg {
+  display: block;
+  /* 70 % de la pieza: el resto es el margen que necesita un icono dentro
+   * de un botón para no parecer que se sale. */
+  width: 70%;
+  height: 70%;
+}
+
 /* No hay teja "activa". En la referencia las cinco se distinguen por su
  * icono, no por un estado, y marcar una mientras no hay glifos las
  * convierte en una fila de casillas de verificación. */

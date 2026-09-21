@@ -117,6 +117,34 @@
   background: var(--cv-face);
 }
 
+/* ── La barra, dentro del escenario ──────────────────────────────────
+ * Las reglas de arriba están calibradas para el chasis pálido: pista
+ * hundida y pulgar en --cv-face. Sobre el negro del escenario ese pulgar
+ * es un bloque blanco, y era lo único luminoso de toda la pantalla — en
+ * la cuadrícula llena se veía antes que las miniaturas.
+ *
+ * Aquí la barra pertenece al escenario, así que se viste con sus valores:
+ * pista negra, pulgar en el navy del panel. El bisel de 1px se quita
+ * porque sus dos cantos son colores de chasis y sobre negro se invierten,
+ * o sea que el relieve saldría del revés. El filete de --cv-osd-dim no es
+ * una costura decorativa: es el borde del propio control, y es lo que le
+ * da los 3:1 que un control necesita contra su fondo. */
+.body-stage ::-webkit-scrollbar-track {
+  background: var(--cv-stage);
+  box-shadow: none;
+}
+
+.body-stage ::-webkit-scrollbar-thumb {
+  background: var(--cv-panel);
+  border: var(--cv-hairline) solid var(--cv-osd-dim);
+  box-shadow: none;
+}
+
+.body-stage ::-webkit-scrollbar-thumb:active {
+  background: var(--cv-select);
+  box-shadow: none;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
  * El kit de interior: botón, pozo y campo.
  *
