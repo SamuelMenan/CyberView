@@ -140,3 +140,41 @@ interpretacion.
 ### Regla
 
 Una captura del canto **sin la consola visible no vale como prueba**.
+
+---
+
+## Como se enciende el diagnostico
+
+**Ctrl+Shift+E** dentro de la ventana. Se vuelve a pulsar y se apaga.
+
+`?edge=1` sigue funcionando, pero **una ventana de Tauri no tiene barra de
+direcciones**: pedirlo por query era pedir algo que no se puede hacer sin
+tocar el codigo. Y el informe iba solo a `console.log`, que en esa ventana
+tampoco se ve sin abrir las herramientas. Se pidio tres veces una prueba
+imposible de dar.
+
+Ahora el informe se dibuja **encima de la ventana**, asi que una captura
+normal basta. Lo que sale:
+
+```
+body: rgb(7, 12, 28) (al dia)        <- o "VENTANA VIEJA"
+trazo interior: presente (al dia)    <- o "AUSENTE"
+ventana css: 1920 x 951  dpr 1
+--cv-scale: 1.6
+.shell: 1920 x 951
+trazado:  x 0..1920  y 0..701.25     <- donde dibuja el SVG
+poligono: 5109 pts  x 0..1920  ...   <- lo que recibio Win32
+lienzo x dpr: 1920 x 951
+ventana fisica: 1920 x 951
+desfase: dx 0 dy 0 (coinciden)       <- o "DESCUADRE DE ESCALA"
+```
+
+Las dos primeras lineas dicen si esa ventana tiene el arreglo. El fondo se
+lee **una sola vez, antes** de pintar magenta, y se guarda: en los
+refrescos `body` ya es magenta y la linea que tenia que delatar una
+ventana vieja acabaria diciendo `rgb(255, 0, 255)`.
+
+El informe se arma **sincrono** y solo reintenta por frame si el SVG aun
+no esta. `requestAnimationFrame` no se dispara en una ventana que no
+pinta, y el panel se quedaba en blanco justo cuando mas falta hace — la
+misma trampa de `VISUAL.md` §8 por otro camino.

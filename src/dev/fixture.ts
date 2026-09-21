@@ -40,156 +40,237 @@ export function isEdgeDebug(): boolean {
   return new URLSearchParams(window.location.search).get("edge") === "1";
 }
 
-/**
- * Modo de diagnóstico de cantos (?edge=1).
+/* ═══════════════════════════════════════════════════════════════════════
+ * Diagnóstico del canto.
  *
- * Pinta el fondo de magenta (#ff00ff) para que cualquier píxel expuesto
- * que la región conserve y el SVG no pinte sea inmediatamente identificable.
- * Además, saca por consola las métricas de la ventana, el escalado, el tamaño
- * real de .shell y los extremos del trazado de la silueta.
- */
-export function applyEdgeDebug(): void {
-  if (!isEdgeDebug()) return;
+ * # Por qué se ve EN PANTALLA y no solo en la consola
+ *
+ * Una ventana de Tauri no tiene barra de direcciones, así que pedir «ábrelo
+ * con `?edge=1`» era pedir algo que no se puede hacer sin tocar el código.
+ * Y el informe iba a `console.log`, que en esa ventana tampoco se ve sin
+ * abrir las herramientas de desarrollo. Resultado: pedí tres veces una
+ * prueba que era imposible de dar, y seguimos discutiendo sobre capturas.
+ *
+ * Ahora se enciende con **Ctrl+Shift+E** y se dibuja encima de todo. Una
+ * captura de la ventana basta como prueba.
+ *
+ * # Por qué magenta
+ *
+ * `#ff00ff` no existe en ninguna paleta del proyecto, así que un píxel
+ * magenta es —sin lugar a interpretación— un píxel que la región de la
+ * ventana conserva y el SVG no pinta.
+ * ═══════════════════════════════════════════════════════════════════════ */
 
-  if (typeof document !== "undefined") {
-    /* ANTES de pintar de magenta: el color que tenia `body` de verdad.
-     *
-     * Es la prueba de que la ventana esta corriendo el codigo actual y no
-     * uno anterior, y hace falta porque ya nos paso: una captura del
-     * canto medida a mano dio `#F4F7FC`, que es el `--cv-face` que `body`
-     * tenia ANTES del arreglo. Esa captura no probaba que el arreglo
-     * fallara, probaba que esa ventana no lo tenia. Una captura sin este
-     * dato no vale como prueba de nada. */
-    reportBuildSanity();
+const EDGE_MAGENTA = "#ff00ff";
 
-    document.body.style.backgroundColor = "#ff00ff";
-    if (document.documentElement) {
-      document.documentElement.style.backgroundColor = "#ff00ff";
+let edgeOn = false;
+let edgePanel: HTMLElement | null = null;
+let edgeLines: string[] = [];
+let edgeObserver: ResizeObserver | null = null;
+
+/* El fondo REAL, capturado una sola vez antes de pintar magenta.
+ *
+ * Se guarda porque el informe se refresca —al redimensionar— y en esos
+ * refrescos `body` ya es magenta: la línea que tenía que delatar una
+ * ventana vieja acababa diciendo `rgb(255, 0, 255)`, que no delata nada. */
+let bodyBefore = "";
+
+/** Cada línea va a la consola Y al panel: la captura es la prueba. */
+function report(line: string): void {
+  edgeLines.push(line);
+  console.log(`[edge] ${line}`);
+}
+
+function paintPanel(): void {
+  if (edgePanel !== null) edgePanel.textContent = edgeLines.join("\n");
+}
+
+function makePanel(): HTMLElement {
+  const el = document.createElement("pre");
+  /* Estilos en línea a propósito: esto no es parte del sistema visual, no
+   * debe heredar nada suyo ni ensuciar sus hojas. */
+  el.style.cssText = [
+    "position:fixed",
+    "top:8px",
+    "right:8px",
+    "z-index:2147483647",
+    "margin:0",
+    "padding:8px 10px",
+    "max-width:60vw",
+    "background:#000",
+    "color:#0f0",
+    "font:12px/1.45 Consolas,monospace",
+    "white-space:pre",
+    "pointer-events:none",
+    "border:1px solid #0f0",
+  ].join(";");
+  return el;
+}
+
+/* Las dos líneas que dicen si ESTA ventana tiene el arreglo del canto.
+ *
+ * El fondo se lee ANTES de pintarlo de magenta, o diría magenta. Hace
+ * falta porque ya pasó: una captura del canto midió `#F4F7FC` —el
+ * `--cv-face` de antes del arreglo— y se leyó como que el arreglo
+ * fallaba, cuando lo que decía es que esa ventana no lo tenía. */
+function sanityLines(): string[] {
+  const body = bodyBefore;
+  const stale = body === "rgb(239, 244, 251)";
+  const stroke = document.querySelector('.shell-frame path[stroke-width="2"]');
+
+  return [
+    `body: ${body} ${stale ? "<- VENTANA VIEJA" : "(al dia)"}`,
+    `trazo interior: ${stroke !== null ? "presente (al dia)" : "AUSENTE <- VENTANA VIEJA"}`,
+  ];
+}
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Devuelve `false` mientras el SVG no esté listo, para reintentar. */
+function measure(): boolean {
+  const shell = document.querySelector(".shell") as HTMLElement | null;
+  const svg = document.querySelector(".shell-frame") as SVGSVGElement | null;
+  if (!shell || !svg) return false;
+
+  const shellRect = shell.getBoundingClientRect();
+  const svgRect = svg.getBoundingClientRect();
+
+  /* `VISUAL.md` §8: no creerse una medida si el SVG no se ha re-medido. En
+   * una pestaña sin frames se queda con el tamaño anterior, y entonces se
+   * comparan cajas de una geometría contra una silueta de otra. */
+  if (shellRect.width === 0 || Math.abs(shellRect.width - svgRect.width) > 1) {
+    return false;
+  }
+
+  const path =
+    (svg.querySelector("[data-shell-outline]") as SVGPathElement | null) ??
+    (svg.querySelector("path") as SVGPathElement | null);
+
+  let box = { x: 0, y: 0, width: 0, height: 0 };
+  if (path && typeof path.getBBox === "function") {
+    try {
+      box = path.getBBox();
+    } catch {
+      /* Todavía sin renderizar; se reintenta en el siguiente frame. */
     }
   }
 
-  if (typeof window === "undefined") return;
+  const dpr = window.devicePixelRatio || 1;
+  const cvScale =
+    getComputedStyle(document.documentElement).getPropertyValue("--cv-scale").trim() || "1";
 
-  let loggedOnce = false;
+  edgeLines = [];
+  sanityLines().forEach(report);
+  report(`ventana css: ${window.innerWidth} x ${window.innerHeight}  dpr ${dpr}`);
+  report(`--cv-scale: ${cvScale}`);
+  report(`.shell: ${r2(shellRect.width)} x ${r2(shellRect.height)}`);
+  report(
+    `trazado: x ${r2(box.x)}..${r2(box.x + box.width)}  y ${r2(box.y)}..${r2(box.y + box.height)}`,
+  );
 
-  const measureAndLog = () => {
-    const shell = document.querySelector(".shell") as HTMLElement | null;
-    const svg = document.querySelector(".shell-frame") as SVGSVGElement | null;
-    if (!shell || !svg) return false;
-
-    const shellRect = shell.getBoundingClientRect();
-    const svgRect = svg.getBoundingClientRect();
-
-    // VISUAL.md §8: svg.width === shell.width antes de creerse una medida
-    if (shellRect.width === 0 || Math.abs(shellRect.width - svgRect.width) > 1) {
-      return false;
-    }
-
-    const path =
-      (svg.querySelector("[data-shell-outline]") as SVGPathElement | null) ??
-      (svg.querySelector("path[stroke]") as SVGPathElement | null) ??
-      (svg.querySelector("path") as SVGPathElement | null);
-
-    let minX = 0;
-    let maxX = 0;
-    let minY = 0;
-    let maxY = 0;
-
-    if (path && typeof path.getBBox === "function") {
-      try {
-        const bbox = path.getBBox();
-        minX = bbox.x;
-        minY = bbox.y;
-        maxX = bbox.x + bbox.width;
-        maxY = bbox.y + bbox.height;
-      } catch {
-        // En caso de que el SVG no esté renderizado todavía
-      }
-    }
-
-    const cvScale =
-      getComputedStyle(document.documentElement).getPropertyValue("--cv-scale").trim() ||
-      getComputedStyle(document.body).getPropertyValue("--cv-scale").trim() ||
-      "1";
-
-    console.log("[edge] innerWidth:", window.innerWidth, "innerHeight:", window.innerHeight);
-    console.log("[edge] devicePixelRatio:", window.devicePixelRatio);
-    console.log("[edge] --cv-scale:", cvScale);
-    /* Todo aplanado a texto a proposito: esto se lee en una CAPTURA de la
-     * consola, y un objeto colapsado ahi pone "Object" y no dice nada. */
-    const r2 = (v: number) => Math.round(v * 100) / 100;
-    console.log(`[edge] .shell: ${r2(shellRect.width)} x ${r2(shellRect.height)}`);
-    console.log(
-      `[edge] trazado: x ${r2(minX)}..${r2(maxX)}  y ${r2(minY)}..${r2(maxY)}`,
+  /* Lo que de verdad recibió Win32, frente a lo que se dibujó. Sin este
+   * par no se puede distinguir un fallo de geometría de uno de escalado. */
+  const bounds = lastPolygonBounds();
+  if (bounds === null) {
+    report("poligono: (todavia no enviado)");
+  } else {
+    report(
+      `poligono: ${bounds.count} pts  x ${r2(bounds.minX)}..${r2(bounds.maxX)}` +
+        `  y ${r2(bounds.minY)}..${r2(bounds.maxY)}`,
     );
+  }
+  report(`lienzo x dpr: ${r2(shellRect.width * dpr)} x ${r2(shellRect.height * dpr)}`);
+  paintPanel();
 
-    /* Lo que de verdad recibio Win32, contra lo que se dibujo.
-     *
-     * Hasta ahora se comparaba el trazado contra lo que se VE, y eso no
-     * distingue un fallo de geometria de uno de escalado. Estos tres
-     * numeros juntos si: si el poligono empieza en 0 y el ancho fisico de
-     * la ventana no es el del lienzo por el dpr, el recorte y el dibujo
-     * estan en escalas distintas. */
-    /* Aqui y no en `reportBuildSanity`: aquello corre en `main.tsx` antes
-     * de montar React, cuando `.shell-frame` todavia no existe y la
-     * comprobacion diria "ausente" siempre. */
-    console.log(
-      "[edge] trazo interior:",
-      svg.querySelector('path[stroke-width="2"]') !== null
-        ? "presente (al dia)"
-        : "AUSENTE <- VENTANA VIEJA",
-    );
-
-    const bounds = lastPolygonBounds();
-    if (bounds !== null) {
-      const dpr = window.devicePixelRatio || 1;
-      console.log(
-        `[edge] poligono: ${bounds.count} pts  x ${r2(bounds.minX)}..${r2(bounds.maxX)}` +
-          `  y ${r2(bounds.minY)}..${r2(bounds.maxY)}`,
+  void windowPhysicalSize()
+    .then((size) => {
+      const dx = size.width - shellRect.width * dpr;
+      const dy = size.height - shellRect.height * dpr;
+      report(`ventana fisica: ${size.width} x ${size.height}`);
+      report(
+        `desfase: dx ${r2(dx)} dy ${r2(dy)} ` +
+          (Math.abs(dx) > 1 || Math.abs(dy) > 1 ? "<- DESCUADRE DE ESCALA" : "(coinciden)"),
       );
-      console.log(
-        `[edge] lienzo x dpr: ${r2(shellRect.width * dpr)} x ${r2(shellRect.height * dpr)}`,
-      );
-
-      void windowPhysicalSize()
-        .then((size) => {
-          const dx = size.width - shellRect.width * dpr;
-          const dy = size.height - shellRect.height * dpr;
-          console.log(`[edge] ventana fisica: ${size.width} x ${size.height}`);
-          console.log(
-            `[edge] desfase ventana-lienzo: dx ${r2(dx)}  dy ${r2(dy)}  ` +
-              (Math.abs(dx) > 1 || Math.abs(dy) > 1
-                ? "<- DESCUADRE: recorte y dibujo en escalas distintas"
-                : "(coinciden)"),
-          );
-        })
-        /* Fuera de Tauri no existe, y ahi no hay region que diagnosticar. */
-        .catch(() => {});
-    }
-
-    return true;
-  };
-
-  const schedule = () => {
-    requestAnimationFrame(() => {
-      if (!measureAndLog()) {
-        schedule();
-      } else if (!loggedOnce) {
-        loggedOnce = true;
-        const shell = document.querySelector(".shell");
-        if (shell && typeof ResizeObserver !== "undefined") {
-          const ro = new ResizeObserver(() => {
-            requestAnimationFrame(measureAndLog);
-          });
-          ro.observe(shell);
-        }
-      }
+      paintPanel();
+    })
+    /* Fuera de Tauri no existe, y ahí no hay región que diagnosticar. */
+    .catch(() => {
+      report("ventana fisica: (sin Tauri)");
+      paintPanel();
     });
-  };
 
+  return true;
+}
+
+function refresh(): void {
+  if (!edgeOn) return;
+
+  /* Se intenta SÍNCRONO primero y solo se reintenta por frame si el SVG
+   * todavía no está.
+   *
+   * No es una optimización: `requestAnimationFrame` no se dispara en una
+   * ventana que no está pintando, y entonces el panel se quedaba en
+   * blanco justo cuando más falta hace. Es la misma trampa que ya está
+   * anotada en `VISUAL.md` §8, llegando por otro sitio. */
+  if (measure()) return;
   if (typeof requestAnimationFrame === "undefined") return;
 
-  schedule();
+  const tick = () => {
+    if (!edgeOn) return;
+    if (!measure()) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function setEdge(on: boolean): void {
+  if (on === edgeOn) return;
+  edgeOn = on;
+
+  if (!on) {
+    document.body.style.backgroundColor = "";
+    document.documentElement.style.backgroundColor = "";
+    edgePanel?.remove();
+    edgePanel = null;
+    edgeObserver?.disconnect();
+    edgeObserver = null;
+    return;
+  }
+
+  bodyBefore = getComputedStyle(document.body).backgroundColor;
+  edgeLines = [];
+  edgePanel = makePanel();
+  document.body.appendChild(edgePanel);
+
+  /* El informe se arma ANTES de pintar magenta: su primera línea es el
+   * color real del fondo, que es la prueba de qué código corre aquí. */
+  refresh();
+
+  document.body.style.backgroundColor = EDGE_MAGENTA;
+  document.documentElement.style.backgroundColor = EDGE_MAGENTA;
+
+  const shell = document.querySelector(".shell");
+  if (shell && typeof ResizeObserver !== "undefined") {
+    edgeObserver = new ResizeObserver(() => refresh());
+    edgeObserver.observe(shell);
+  }
+}
+
+/**
+ * Registra el atajo y, con `?edge=1`, enciende el diagnóstico al arrancar.
+ *
+ * Se llama siempre desde `main.tsx`: sin pulsar nada no toca un píxel.
+ */
+export function installEdgeDebug(): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  window.addEventListener("keydown", (event) => {
+    if (!event.ctrlKey || !event.shiftKey) return;
+    if (event.key.toLowerCase() !== "e") return;
+    event.preventDefault();
+    setEdge(!edgeOn);
+  });
+
+  if (isEdgeDebug()) setEdge(true);
 }
 
 /* Una tarjeta Sony creíble: rutas de cámara reales, nombres correlativos,
@@ -320,20 +401,3 @@ export function demoThumb(seed: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-/* Las tres cosas que tienen que ser ciertas para que el arreglo del canto
- * este vivo en ESTA ventana. Se sacan antes de tocar nada.
- *
- * No es telemetria ni adorno: cuatro intentos de arreglo se juzgaron
- * sobre capturas que no se sabia de que compilacion eran. */
-function reportBuildSanity(): void {
-  const body = getComputedStyle(document.body).backgroundColor;
-  const stale = body === "rgb(239, 244, 251)";
-
-  console.log(
-    "[edge] fondo de body:",
-    body,
-    stale
-      ? "<- VENTANA VIEJA: es --cv-face, el fondo de antes del arreglo"
-      : "(sustrato oscuro, al dia)",
-  );
-}
