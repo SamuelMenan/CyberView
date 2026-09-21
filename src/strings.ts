@@ -38,6 +38,7 @@ export const STRINGS = {
 
     tools: "Tools",
     rescan: "Rescan Folder",
+    settings: "Settings",
 
     help: "Help",
     about: "About CyberView",
@@ -93,12 +94,30 @@ export const STRINGS = {
 
   /* Las pestañas del riel. Solo las que hacen algo: una pestaña inerte
    * es la misma mentira que un botón inerte, y ya se aplicó ese criterio
-   * al orbe. SETTINGS entra cuando exista. */
+   * al orbe. Son cinco, como en las dos referencias. */
   rail: {
     all: "ALL MEDIA",
     photos: "PHOTOS",
     videos: "VIDEOS",
     import: "IMPORT",
+    settings: "SETTINGS",
+  },
+
+  /* Ajustes. `SPEC.md` §29 pide cinco; aquí van los tres que el programa
+   * sabe usar hoy. El idioma llega con la traducción —un selector que no
+   * cambia nada es peor que no tenerlo— y la organización de carpetas,
+   * cuando `plan_import` acepte plantilla desde la interfaz. */
+  settings: {
+    title: "SETTINGS",
+    theme: "THEME",
+    themeSystem: "SYSTEM",
+    themeLight: "LIGHT",
+    themeDark: "DARK",
+    thumbs: "THUMBNAIL SIZE",
+    destination: "IMPORT DESTINATION",
+    destinationHint: "Where COPY writes. The card is never touched.",
+    choose: "CHOOSE FOLDER",
+    unset: "NOT SET — CYBERVIEW WILL SUGGEST ONE",
   },
 
   /* La ficha del archivo. Dos títulos: con datos de cámara es

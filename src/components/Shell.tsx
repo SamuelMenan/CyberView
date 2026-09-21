@@ -15,6 +15,7 @@ import { useShellMenu } from "../hooks/useShellMenu";
 import { useShellRail } from "../hooks/useShellRail";
 import { useWindowMode } from "../hooks/useWindowMode";
 import { useLibrary } from "../store/library";
+import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -32,6 +33,7 @@ import { STRINGS } from "../strings";
 export default function Shell({ children }: { children: ReactNode }) {
   const hasMedia = useLibrary((s) => s.items.length > 0);
   const root = useLibrary((s) => s.root);
+  const view = useUi((s) => s.view);
   const { tabs, active, select } = useShellRail();
   const menu = useShellMenu();
   const mode = useWindowMode();
@@ -74,7 +76,12 @@ export default function Shell({ children }: { children: ReactNode }) {
 
       <ShellBody
         rail={rail}
-        stageHeader={root !== null ? <StageHeader path={root} /> : undefined}
+        stageHeader={
+          /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS no
+             encabeza nada: se leía como si los ajustes fueran de esa
+             tarjeta. */
+          root !== null && view !== "settings" ? <StageHeader path={root} /> : undefined
+        }
         stage={children}
         side={hasMedia ? <CardInfo /> : undefined}
         sideLabel={STRINGS.meta.card}

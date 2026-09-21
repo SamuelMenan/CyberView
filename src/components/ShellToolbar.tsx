@@ -5,6 +5,7 @@ import "./ShellMenu.css";
 
 import type { RailTab } from "./LibraryRail";
 import { THUMB_STEPS, type ThumbStep } from "../services/thumbs";
+import { useSettings } from "../store/settings";
 import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
 
@@ -49,8 +50,8 @@ export default function ShellToolbar<T extends string>({
   active: T;
   onSelect: (id: T) => void;
 }) {
-  const step = useUi((s) => s.thumbStep);
-  const setStep = useUi((s) => s.setThumbStep);
+  const step = useSettings((s) => s.thumbStep);
+  const setStep = useSettings((s) => s.setThumbStep);
   const search = useUi((s) => s.search);
   const setSearch = useUi((s) => s.setSearch);
 

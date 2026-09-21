@@ -1,0 +1,107 @@
+/* CyberView — los ajustes.
+ *
+ * Vive DENTRO del escenario, así que es interior de arriba abajo: nada
+ * redondeado, nada con sombra blanda. El relieve lo ponen `.cv-well`,
+ * `.cv-chk` y `.cv-btn` de chrome.css.
+ *
+ * Denso y utilitario, no aireado: es una lista de tres cosas, no una
+ * página de preferencias de 2020 con tarjetas separadas por 32px.
+ */
+
+.settings {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--cv-grid-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid-3);
+}
+
+/* El título, sobre el escenario, así que va en OSD y no en tinta de
+ * chasis: --cv-ink es casi negro y aquí el fondo es negro. */
+.settings-title {
+  margin: 0;
+  font-size: var(--cv-fs-ui);
+  font-weight: 700;
+  letter-spacing: calc(2 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid);
+  /* Ancho de lectura. Un grupo de tres radios estirado a 2000px deja el
+   * último a medio metro del rótulo. */
+  max-width: calc(420 * var(--cv-u));
+}
+
+.settings-key {
+  margin: 0;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  font-weight: 400;
+  letter-spacing: calc(1 * var(--cv-u));
+  /* Rótulo, no valor: --cv-osd-dim es exactamente para esto. */
+  color: var(--cv-osd-dim);
+}
+
+/* Los radios en fila.
+ *
+ * OJO con la tinta: `.cv-well` NO es el fondo pálido del interior, es el
+ * pozo de lectura (#12161F, casi negro) en los dos temas. `.cv-chk` trae
+ * `--cv-ink` porque lo normal es que una casilla viva sobre chasis, y
+ * ahí --cv-ink es casi negro: medido, el rótulo salía en rgb(18,22,32)
+ * sobre un fondo rgb(18,22,31). Invisible en claro, y en oscuro colaba
+ * por casualidad porque la tinta se invierte sola.
+ *
+ * Sobre pozo la tinta es OSD, que es exactamente lo que dice CLAUDE.md:
+ * esos colores viven en escenario o pozo, y este es un pozo. */
+.settings-row,
+.settings-dest {
+  display: flex;
+  align-items: center;
+  padding: var(--cv-pad-panel-lg);
+}
+
+:is(.settings-row, .settings-dest) .cv-chk {
+  color: var(--cv-osd);
+}
+
+.settings-row {
+  gap: var(--cv-grid-4);
+}
+
+.settings-dest {
+  gap: var(--cv-grid-2);
+}
+
+.settings-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  /* La ruta se recorta por la IZQUIERDA: el final —la carpeta— es lo que
+   * identifica el destino, y el principio es siempre `C:\Users\…`. */
+  direction: rtl;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  /* Pozo, luego OSD. Mismo motivo que los rótulos de arriba. */
+  color: var(--cv-osd);
+}
+
+/* Sin elegir: es un rótulo, no una ruta, así que ni mono, ni al revés, ni
+ * con el peso de un valor. */
+.settings-path.is-unset {
+  direction: ltr;
+  font-family: var(--cv-font-ui);
+  color: var(--cv-osd-dim);
+}
+
+.settings-hint {
+  margin: 0;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd-dim);
+}

@@ -25,6 +25,7 @@ export interface ShellMenuActions {
   onOpenFolder: () => void;
   onRescan: () => void;
   onImport: () => void;
+  onSettings: () => void;
   onExit: () => void;
   onFilter: (filter: "all" | "image" | "video") => void;
 }
@@ -103,6 +104,12 @@ export default function ShellMenu({
               onSelect={actions.onRescan}
               disabled={!hasMedia}
             />
+            <Menubar.Separator className="menu-sep" />
+            {/* Sin deshabilitar: los ajustes se abren siempre, y hace
+                falta que sea así — el riel solo aparece con algo
+                escaneado, así que recién abierto este es el único camino
+                a SETTINGS. */}
+            <Item label={STRINGS.menu.settings} onSelect={actions.onSettings} />
           </Menubar.Content>
         </Menubar.Portal>
       </Menubar.Menu>

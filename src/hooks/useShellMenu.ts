@@ -34,6 +34,7 @@ export function useShellMenu(): ShellMenuActions {
        * necesita su propio camino y todavía no existe. */
       onRescan: () => void pickAndScan(),
       onImport: () => setView("import"),
+      onSettings: () => setView("settings"),
       onExit: () => void closeWindow(),
       onFilter: setFilter,
     }),

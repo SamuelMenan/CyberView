@@ -86,6 +86,9 @@ export default function OrbMenu({
 
           <Dropdown.Separator className="menu-sep" />
 
+          <Dropdown.Item className="menu-item" onSelect={actions.onSettings}>
+            {STRINGS.menu.settings}
+          </Dropdown.Item>
           <Dropdown.Item className="menu-item" onSelect={actions.onExit}>
             {STRINGS.menu.exit}
           </Dropdown.Item>

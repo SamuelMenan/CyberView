@@ -275,3 +275,91 @@
   color: var(--cv-shadow);
   text-shadow: 1px 1px 0 var(--cv-hilite);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Casilla y radio.
+ *
+ * Mudados de StyleSample.css, que se borra. Son la última pieza del kit
+ * de interior que faltaba, y hacen falta para SETTINGS.
+ *
+ * El control nativo se ESCONDE pero no se quita: sigue recibiendo foco,
+ * teclado, y lectores de pantalla. Lo que se dibuja es el `span` de al
+ * lado. Por eso `opacity: 0` y no `display: none`.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+.cv-chk {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  position: relative;
+  white-space: nowrap;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+.cv-chk input {
+  position: absolute;
+  width: calc(13 * var(--cv-u));
+  height: calc(13 * var(--cv-u));
+  margin: 0;
+  opacity: 0;
+}
+
+.cv-chk-box,
+.cv-rad-box {
+  flex: 0 0 auto;
+  position: relative;
+  width: calc(13 * var(--cv-u));
+  height: calc(13 * var(--cv-u));
+  background: var(--cv-field);
+}
+
+/* CUARTA EXCEPCIÓN al `border-radius: 0`, de las cinco que hay.
+ *
+ * La regla existe para que no se redondeen RECTÁNGULOS, que es lo que
+ * convierte esto en una UI de 2020. Aquí la forma ES el significado del
+ * control: un radio cuadrado no es un radio, es una casilla. Mismo
+ * argumento que el botón circular de transporte, que ya estaba
+ * exceptuado. La quinta es el punto de LED. */
+.cv-rad-box {
+  border-radius: 50%;
+}
+
+.cv-chk input:disabled ~ .cv-chk-box,
+.cv-chk input:disabled ~ .cv-rad-box {
+  background: var(--cv-face);
+}
+
+.cv-chk input:focus-visible ~ .cv-chk-box,
+.cv-chk input:focus-visible ~ .cv-rad-box {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(2 * var(--cv-u));
+}
+
+/* La marca: dos cantos de una caja girada 45°, que es como se dibuja un
+ * tick sin depender de una fuente. */
+.cv-chk input:checked ~ .cv-chk-box::after {
+  content: "";
+  position: absolute;
+  left: calc(4 * var(--cv-u));
+  top: calc(1 * var(--cv-u));
+  width: calc(4 * var(--cv-u));
+  height: calc(8 * var(--cv-u));
+  border: solid var(--cv-ink);
+  border-width: 0 calc(2 * var(--cv-u)) calc(2 * var(--cv-u)) 0;
+  transform: rotate(45deg);
+}
+
+.cv-chk input:checked ~ .cv-rad-box::after {
+  content: "";
+  position: absolute;
+  inset: calc(4 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-ink);
+}
+
+/* Deshabilitado: texto grabado, no gris con opacidad. Ver más arriba. */
+.cv-chk:has(input:disabled) {
+  color: var(--cv-ink-dim);
+}

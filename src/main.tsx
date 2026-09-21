@@ -12,12 +12,17 @@ import "./styles/chrome.css";
 
 import App from "./App";
 import { seedDemo } from "./dev/fixture";
-import { applyChassisScale } from "./startup";
+import { applyChassisScale, applyStoredTheme } from "./startup";
 
 /* La escala ANTES de montar: cambia `--cv-u`, o sea todas las medidas
  * del programa. Aplicarla después repintaría el aparato entero a otro
  * tamaño delante del usuario. */
 applyChassisScale();
+
+/* Y el tema por el mismo motivo, en la otra dimensión: aplicarlo después
+ * de montar da el parpadeo de claro-a-oscuro, que aquí no es un fondo
+ * sino el aparato entero. */
+applyStoredTheme();
 
 /* Y sembrar también antes: hacerlo después haría parpadear la pantalla
  * vacía y ensuciaría cualquier captura. Sin `?demo=1` no hace nada. */

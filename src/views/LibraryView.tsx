@@ -7,6 +7,7 @@ import GalleryCell from "../components/GalleryCell";
 import { pixelsFor, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
+import { useSettings } from "../store/settings";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import { du } from "../utils/metrics";
@@ -67,7 +68,7 @@ export default function LibraryView() {
   const all = useLibrary((s) => s.items);
   const filter = useUi((s) => s.filter);
   const query = useUi((s) => s.search);
-  const step = useUi((s) => s.thumbStep);
+  const step = useSettings((s) => s.thumbStep);
 
   /* El filtro del riel. Se aplica aquí y no en el store porque la lista
    * escaneada no cambia: lo que cambia es qué parte se enseña.

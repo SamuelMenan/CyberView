@@ -68,6 +68,18 @@ const GLYPHS: Record<string, ReactNode> = {
       <path d="M6.6 5.6 11 8l-4.4 2.4z" />
     </>
   ),
+  /* Engranaje: ocho dientes en corona y el buje hueco. Con menos dientes
+   * se lee como una estrella o como un sol. */
+  settings: (
+    /* Un solo `path` con las dos subfiguras y `evenodd`: así el buje es un
+     * AGUJERO y se ve la teja por él. Con un `circle` aparte habría que
+     * pintarlo del color del fondo, y el fondo de la teja es un degradado
+     * — el tapón se vería a la primera. */
+    <path
+      fillRule="evenodd"
+      d="M8 1.2 9.4 3l2.2-.6.6 2.2 1.8 1.4-1.3 1.9 1.3 1.9-1.8 1.4-.6 2.2-2.2-.6L8 14.8 6.6 13l-2.2.6-.6-2.2-1.8-1.4L3.3 8 2 6.1l1.8-1.4.6-2.2 2.2.6z M8 5.9a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 1 0 0-4.2z"
+    />
+  ),
   /* Flecha hacia una bandeja: entra, no sale. El sentido es lo único que
    * distingue importar de exportar, así que la punta manda. */
   import: (
