@@ -1,6 +1,7 @@
 import "./ShellToolbar.css";
 
-import { useUi, type ThumbStep } from "../store/ui";
+import { THUMB_STEPS, type ThumbStep } from "../services/thumbs";
+import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -16,11 +17,14 @@ import { STRINGS } from "../strings";
  * para cumplir el SPEC; ponerlo aquí cumple los dos.
  * ═══════════════════════════════════════════════════════════════════════ */
 
-const STEPS: { value: ThumbStep; label: string }[] = [
-  { value: 128, label: STRINGS.toolbar.small },
-  { value: 192, label: STRINGS.toolbar.medium },
-  { value: 256, label: STRINGS.toolbar.large },
-];
+/* Los pasos salen de `services/thumbs.ts`, que es quien los convierte en
+ * píxeles. Aquí solo se les pone rótulo: una segunda lista de tamaños se
+ * desincronizaría con la primera el día que alguien añada un cuarto. */
+const LABELS: Record<ThumbStep, string> = {
+  128: STRINGS.toolbar.small,
+  192: STRINGS.toolbar.medium,
+  256: STRINGS.toolbar.large,
+};
 
 export default function ShellToolbar() {
   const step = useUi((s) => s.thumbStep);
@@ -34,15 +38,15 @@ export default function ShellToolbar() {
           para que el bisel entre dos botones sea uno solo y no dos
           pegados. */}
       <div className="seg" role="group" aria-label={STRINGS.toolbar.size}>
-        {STEPS.map((option) => (
+        {THUMB_STEPS.map((value) => (
           <button
-            key={option.value}
+            key={value}
             type="button"
-            className={option.value === step ? "seg-btn is-on" : "seg-btn"}
-            aria-pressed={option.value === step}
-            onClick={() => setStep(option.value)}
+            className={value === step ? "seg-btn is-on" : "seg-btn"}
+            aria-pressed={value === step}
+            onClick={() => setStep(value)}
           >
-            {option.label}
+            {LABELS[value]}
           </button>
         ))}
       </div>

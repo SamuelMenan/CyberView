@@ -120,17 +120,20 @@
  * Sigue siendo CARCASA —redondeado y con brillo blando, como la teja— y
  * no interior: es la misma pieza en otro sitio, no otra pieza. */
 
-.rail.has-inline-icons {
-  /* Sin la columna de tejas delante, el riel arranca donde arrancaría el
-   * saliente: ese ancho ya no lo usa nadie. */
-  left: var(--cv-x-rail);
-
-  /* Y se ensancha lo que ocupa el icono más su hueco. Sin esto la
-   * etiqueta se recorta —"ALL MED…"— porque el ancho del riel está
-   * medido para texto solo. El número no es a ojo: es exactamente
-   * `.rail-icon` más el `gap` de `.rail-tab`. */
-  width: calc(var(--cv-w-rail) + 20 * var(--cv-u));
-}
+/* `.rail.has-inline-icons` ya no cambia ni el `left` ni el `width`, y por
+ * eso no tiene regla. Los dos salían de la misma idea equivocada: que el
+ * riel podía arreglar por su cuenta lo que le pasaba al modo completo.
+ *
+ * El `left` se saltaba el saliente, que a tamaño completo no existe;
+ * ahora --cv-wing-out vale 0 en ese modo y la regla común da ese valor.
+ * El `width` sumaba 20du para el icono en línea, pero de ese ensanche
+ * solo se enteraba el riel: el escenario seguía arrancando donde arranca
+ * sin iconos y le comía los últimos 15du, con "ALL MEDIA" recortado.
+ * Ahora el ancho es --cv-w-rail, que en modo completo vale 93du, y
+ * --cv-x-stage se deriva de él.
+ *
+ * La clase sigue en el marcado: de lo que pasa DENTRO de la pestaña se
+ * ocupa `.rail-tab` más abajo. */
 
 .rail-tab {
   display: flex;

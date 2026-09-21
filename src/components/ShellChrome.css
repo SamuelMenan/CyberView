@@ -23,8 +23,29 @@
   align-items: center;
   gap: var(--cv-grid-2);
   padding: 0 calc(6 * var(--cv-u)) 0 calc(8 * var(--cv-u));
-  /* El canto superior de la carcasa es curvo, así que la franja no lleva
-   * fondo propio: se apoya en el degradado que dibuja ShellFrame. */
+
+  /* El fondo: degradado profundo, filo claro a 2px del canto y filete
+   * oscuro al terminar.
+   *
+   * La franja NO tenía fondo. La regla decía que se apoyaba en el
+   * degradado de ShellFrame, y era cierta mientras la carcasa fuera la
+   * silueta; a tamaño completo ShellFrame dibuja un rectángulo y
+   * devuelve `upper`, `rim` y `pill` vacíos, así que no había nada
+   * debajo y la franja de título sencillamente no existía: el nombre y
+   * los botones flotaban sobre azul plano. Era el primero de los tres
+   * huecos que impedían que el modo completo se pareciera a la
+   * referencia.
+   *
+   * Se pinta aquí y no en el <path> porque a tamaño completo es un
+   * rectángulo, y un rectángulo no necesita SVG. Esta banda solo existe
+   * en modo completo, así que la regla no lleva selector de modo: el
+   * componente ya no se monta en mínimo. */
+  background:
+    linear-gradient(var(--cv-title-glint), var(--cv-title-glint)) left
+      calc(2 * var(--cv-u)) / 100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-shell-edge), var(--cv-shell-edge)) left bottom /
+      100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-title-a), var(--cv-title-b));
 }
 
 /* El icono del programa, como el disco de WMP en su esquina. No es el
@@ -40,13 +61,17 @@
 
 .shell-name {
   flex: 1 1 auto;
+  font-weight: 700;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--cv-fs-ui);
   letter-spacing: calc(1 * var(--cv-u));
-  color: var(--cv-ink);
+  /* Sobre la franja profunda, no sobre el chasis: --cv-ink es casi negro
+   * y daría 1.4:1 ahí. Blanco contra --cv-title-b da 9.9:1. */
+  color: var(--cv-title-ink);
+  text-shadow: 0 var(--cv-hairline) 0 var(--cv-shell-edge);
   /* El nombre no se selecciona: es chapa del aparato, no texto. */
   user-select: none;
 }
@@ -119,6 +144,15 @@
   padding-left: calc(4 * var(--cv-u));
   /* Por encima del escenario, para que un desplegable no quede debajo. */
   z-index: 5;
+
+  /* Pálida y con su filete inferior, como en la referencia. Sin fondo,
+   * `File View Tools Help` flotaba sobre el mismo azul que el resto y
+   * las tres bandas se leían como una sola mancha. El filete casi blanco
+   * es lo que la separa del cuerpo sin dibujar un borde. */
+  background:
+    linear-gradient(var(--cv-menuband-line), var(--cv-menuband-line)) left
+      bottom / 100% var(--cv-hairline) no-repeat,
+    var(--cv-menuband-grad);
 }
 
 /* ── Modo mínimo ────────────────────────────────────────────────────

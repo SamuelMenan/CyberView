@@ -44,7 +44,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   ) : undefined;
 
   return (
-    <ShellFrame className="app-shell" shaped={mode === "min"}>
+    <ShellFrame className="app-shell" mode={mode}>
       {/* Se arrastra desde TODO el chasis, por debajo de los controles:
           una tira fina la recorta la silueta. Ver `app-drag` en App.css. */}
       <div className="app-drag" data-tauri-drag-region />

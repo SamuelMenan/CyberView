@@ -128,7 +128,21 @@
   /* Chrome de la barra de transporte. Metal azulado, curvo.
    * Muestra de referencia: #CFDDF6 .. #86A1BE. */
   --cv-chrome: #CFDDF6;
-  --cv-chrome-grad: linear-gradient(#E8F0FD, #8FA6C6);
+  /* La barra a tamaño COMPLETO, donde es un rectángulo y se pinta en CSS.
+   * Estuvo huérfano desde que el modo mínimo pasó a dibujarla en SVG
+   * (VISUAL §5 lo daba por muerto) y vuelve aquí, que es para lo que
+   * estaba. Ya no son dos paradas planas: en
+   * Windows-Media-Player-9.png el chrome es un BRILLO —canto oscuro,
+   * pico claro al 45%, caída— y esa curvatura es lo que lo hace leerse
+   * como metal y no como una franja de color. Las paradas son las de
+   * --cv-chrome-a/b, o sea nuestro azul, con la forma de la referencia. */
+  --cv-chrome-grad: linear-gradient(
+    #8598B0 0%,
+    #DCE7F2 10%,
+    #EFF5FD 45%,
+    #D4E0F0 75%,
+    #A9BACF 100%
+  );
   --cv-chrome-deep: #1D2239;
 
   /* Las dos paradas sueltas del mismo degradado. Hacen falta porque la
@@ -146,6 +160,34 @@
    * así que el token se ha borrado con la pieza. */
   --cv-rail: #F4FAFF;
   --cv-rail-grad: linear-gradient(#FFFFFF, #E6EEF9);
+
+  /* ─── Las bandas del modo completo ───────────────────────────────
+   * A tamaño completo la carcasa es un rectángulo y sus bandas son
+   * rectas, así que se pintan en CSS; ShellFrame se queda con las curvas
+   * del modo mínimo, que es lo único que no se puede expresar de otra
+   * forma.
+   *
+   * El orden y las proporciones salen de Windows-Media-Player-9.png. El
+   * COLOR no: muestreada, su franja de título es el azul Luna de Windows
+   * XP (#0055E2 en el tramo plano) y su barra de menús el beige #EDE8D8.
+   * Copiarlos habría metido el chrome de XP dentro de un aparato que es
+   * aciano — y CLAUDE.md dice que la paleta la fija WMP8 en LOS DOS
+   * modos. De la referencia se toma el gesto: banda profunda arriba,
+   * banda muy pálida justo debajo, cuerpo medio, chrome claro al pie. */
+  --cv-title-a: #3A62B4;
+  --cv-title-b: #24427F;
+  /* El filo claro a dos píxeles del canto. En la referencia es lo que
+   * hace que la franja se lea abombada en vez de plana; sin él, un
+   * degradado de dos paradas parece papel pintado. */
+  --cv-title-glint: #8AA6E6;
+  /* 9.9:1 contra --cv-title-b. */
+  --cv-title-ink: #FFFFFF;
+
+  --cv-menuband-grad: linear-gradient(#F2F6FD, #DCE5F3);
+  /* El filete con el que la banda de menús termina contra el cuerpo. En
+   * la referencia es una línea de 1px casi blanca (#FEFEFF) y es lo que
+   * separa la banda del azul sin dibujar un borde. */
+  --cv-menuband-line: #FDFEFF;
 
   /* ═══ INTERIOR — sistema duro ═════════════════════════════════════
    * Paneles, listas, campos y celdas. Bisel de 1px, cuadrado, denso.
@@ -262,7 +304,11 @@
   --cv-band: rgb(0 0 0 / 66%);
 
   /* ─── Métricas (§5.1) ───────────────────────────────────────────── */
-  --cv-h-titlebar: calc(22 * var(--cv-u));
+  /* 26 y no 22: los botones de ventana miden 20du y en una banda de 22
+   * quedaban pegados al canto, sin aire por arriba ni por abajo. En
+   * Windows-Media-Player-9.png la franja ocupa el 6,6 % del alto, que
+   * sobre la caja de diseño son 29du. Solo la usa el modo completo. */
+  --cv-h-titlebar: calc(26 * var(--cv-u));
   /* Restaurado. Estuvo borrado con la nota "no hay barra de menú, el
    * único punto de entrada es el orbe"; esa decisión se revirtió al fijar
    * WMP9 como referencia de la disposición a tamaño completo. La barra
@@ -390,10 +436,21 @@
    * figura y el layout las usa para colocar el contenido: es el mismo
    * número leído desde los dos lados, así no pueden desalinearse. */
   --cv-x-rail: calc(7 * var(--cv-u));
-  /* 85 y no 82: el riel se ha ensanchado 4du y el canal que lo separa del
-   * escenario se mantiene. Lecturas y transporte cuelgan del mismo token,
-   * así que los tres bordes izquierdos siguen alineados entre sí. */
-  --cv-x-stage: calc(85 * var(--cv-u));
+
+  /* --cv-x-stage vivía aquí, con los 85du escritos a mano, y ahora se
+   * DERIVA en `.shell` (components/ShellBody.css): canal + riel + canal.
+   * Sale el mismo número, pero ya no se queda atrás cuando el riel cambia
+   * de ancho — que es justo lo que pasaba en modo completo, donde el riel
+   * se ensancha 20du para los iconos en línea y el escenario seguía
+   * arrancando en 85, comiéndole los últimos 15 y recortando "ALL MEDIA".
+   *
+   * Y se declara en `.shell` y no aquí por una regla del lenguaje que
+   * cuesta un rato encontrar: las var() de dentro de una custom property
+   * se sustituyen en el elemento donde se DECLARA, no donde se usa.
+   * Declarado en :root, el riel de ahí dentro es siempre el de :root, y
+   * el modo completo puede redefinir --cv-w-rail todo lo que quiera: no
+   * se entera nadie. Declarado en `.shell`, que es el mismo elemento que
+   * lleva el override, sí. */
 
   /* Sombreado blando: exclusivo de la carcasa, el chrome y los
    * elementos flotantes (menús, modales). Prohibido en el interior. */

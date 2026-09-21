@@ -8,7 +8,14 @@
 
 import { create } from "zustand";
 
-import { THUMB_STEPS, type ThumbStep } from "../services/thumbs";
+/* Importación SOLO de tipo, y es deliberado: `services/thumbs.ts` tira de
+ * `dev/fixture.ts` para servir miniaturas en demo, y el fixture siembra
+ * este mismo store. Traerse el valor `THUMB_STEPS` cerraba el ciclo
+ * ui → thumbs → fixture → ui y zustand petaba al inicializar con
+ * "Cannot access 'THUMB_STEPS' before initialization" — pantalla en
+ * blanco, y tsc tan contento, porque un ciclo de módulos no es un error
+ * de tipos. Un `import type` se borra al compilar y no deja arista. */
+import type { ThumbStep } from "../services/thumbs";
 
 /** `PLAN.md` §3 las llama `views/`, no `pages/`, por esa misma razón. */
 export type View = "home" | "library" | "import";
@@ -44,8 +51,12 @@ export const useUi = create<UiState>((set) => ({
   filter: "all",
   /* El paso pequeño, que es el que se parece a la referencia: ahí una
    * miniatura ocupa unas 110du y caben seis o siete por fila. Con el
-   * grande caben dos. El razonamiento largo está en `LibraryView.tsx`. */
-  thumbStep: THUMB_STEPS[0],
+   * grande caben dos. El razonamiento largo está en `LibraryView.tsx`.
+   *
+   * Literal y no `THUMB_STEPS[0]` por el ciclo de arriba. No queda suelto:
+   * `ThumbStep` es `128 | 192 | 256`, así que cualquier otro número no
+   * compila. */
+  thumbStep: 128,
   search: "",
   setView: (view) => set({ view }),
   /* Elegir un filtro lleva a la biblioteca: pulsar PHOTOS desde la

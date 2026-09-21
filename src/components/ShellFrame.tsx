@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./ShellFrame.css";
 
 import { clearWindowShape, flattenPath, setWindowShape } from "../services/shape";
+import type { WindowMode } from "../hooks/useWindowMode";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * ShellFrame — la carcasa de CyberView.
@@ -496,12 +497,12 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
 export default function ShellFrame({
   children,
   className,
-  shaped = true,
+  mode = "min",
 }: {
   children?: ReactNode;
   className?: string;
-  /** Si la ventana se recorta a la silueta. A tamaño completo, no. */
-  shaped?: boolean;
+  /** Cuál de los dos modos se dibuja. Por defecto el de la silueta. */
+  mode?: WindowMode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const outlineRef = useRef<SVGPathElement>(null);
@@ -511,6 +512,14 @@ export default function ShellFrame({
    * (una vista previa, un about) compartirían los id de <defs> y la
    * segunda ganaría en silencio. Los dos puntos que mete React se quitan
    * porque estos id acaban dentro de un url(#…) de SVG. */
+  /* El modo se deriva UNA vez y de un solo sitio. Antes entraba como un
+   * `shaped` aparte y el CSS lo adivinaba por su lado con
+   * `:has(.shell-menubar)` —es decir, preguntando si existe un
+   * componente— así que la forma dibujada, el recorte de la ventana y las
+   * medidas del layout podían discrepar sin que nada fallara. Ahora sale
+   * `data-mode` en `.shell` y las tres cosas leen ese. */
+  const shaped = mode === "min";
+
   const uid = useId().replace(/:/g, "");
   const gradTop = `cv-top-${uid}`;
   const gradBase = `cv-base-${uid}`;
@@ -573,7 +582,11 @@ export default function ShellFrame({
   }, [parts, shaped]);
 
   return (
-    <div ref={ref} className={className ? `shell ${className}` : "shell"}>
+    <div
+      ref={ref}
+      className={className ? `shell ${className}` : "shell"}
+      data-mode={mode}
+    >
       {frame && parts ? (
         <svg
           className="shell-frame"
@@ -634,7 +647,14 @@ export default function ShellFrame({
             <path
               ref={outlineRef}
               d={parts.outline}
-              fill={`url(#${gradBase})`}
+              /* A tamaño completo se rellena con la placa SUPERIOR, no con
+                 la base. La base es el azul claro que en el modo mínimo
+                 asoma por debajo de la otra en la esquina inferior
+                 izquierda; es más clara justo para eso. Sin placa superior
+                 que la tape —a tamaño completo `upper` viene vacío— pintaba
+                 el aparato entero de ese lila, dos tonos por encima del
+                 chasis de la referencia. */
+              fill={`url(#${shaped ? gradBase : gradTop})`}
               stroke="var(--cv-shell-edge)"
               strokeWidth="1"
             />

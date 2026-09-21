@@ -53,7 +53,7 @@
 }
 
 /* Modo completo: el orbe baja por debajo del título y el menú. */
-.app-shell:has(.shell-menubar) .app-orb {
+.shell[data-mode="full"] .app-orb {
   top: calc(var(--cv-h-bands) + 4 * var(--cv-u));
 }
 

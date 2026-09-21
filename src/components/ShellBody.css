@@ -31,14 +31,111 @@
    * `referenciafinal copy.jpg`: botones de ventana a 8–24du, rótulo a
    * 36–44du, panel desde 52du. */
   --body-side-top: calc(var(--body-top) + 20 * var(--cv-u));
+
+  /* Dónde empieza el escenario, medido desde el borde del cuerpo: el
+   * canal izquierdo, el riel, y el mismo canal otra vez. Derivado y no
+   * escrito a mano para que escenario, franja de estado y transporte
+   * sigan al riel cuando cambie de ancho. Va en `.shell` porque las
+   * var() de una custom property se resuelven en el elemento que la
+   * declara: en :root no vería el --cv-w-rail del modo completo. */
+  --cv-x-stage: calc(var(--cv-x-rail) + var(--cv-w-rail) + 5 * var(--cv-u));
 }
 
 /* Modo completo: hay que bajar por debajo de las dos bandas. Se marca en
  * la carcasa y no en cada caja para que riel, escenario y panel no puedan
  * discrepar — que es justo lo que pasaba: el riel arrancaba 42du más
- * abajo que el escenario. */
-.shell:has(.shell-menubar) {
+ * abajo que el escenario.
+ *
+ * El selector era `:has(.shell-menubar)`, o sea "hay barra de menús,
+ * luego estaremos a tamaño completo". Funcionaba por casualidad: ataba
+ * las medidas del cuerpo a que exista un componente de otra banda. Ahora
+ * `ShellFrame` publica el modo en `data-mode` y esto lo lee. */
+.shell[data-mode="full"] {
   --body-top: calc(var(--cv-h-bands) + var(--cv-h-orb-row));
+
+  /* Dos medidas de la silueta que sobrevivían donde ya no hay silueta.
+   *
+   * --cv-wing-out es cuánto sobresale el saliente por la izquierda, y en
+   * un rectángulo no sobresale nada. Seguía desplazando franja de
+   * título, barra de menús, escenario, estado y transporte 26du a la
+   * derecha, mientras que el riel ya se lo saltaba por su cuenta con un
+   * `left` propio: quedaba una columna de azul muerto a la izquierda de
+   * todo menos del riel, y el riel desalineado con el resto. Puesto a
+   * cero, el `left` especial del riel deja de hacer falta.
+   *
+   * --cv-lip es la distancia del fondo de la caja al canto de la barra
+   * en su tramo fino; existe porque la silueta baja por debajo de la
+   * barra. Aquí no baja nada, así que eran 30du de azul al pie. Se deja
+   * un canal de 8 para que la barra no muera contra el borde. */
+  --cv-wing-out: 0px;
+  --cv-lip: calc(8 * var(--cv-u));
+
+  /* El riel se ensancha para alojar los iconos en línea. Se declara aquí,
+   * como ancho del riel, y no dentro de `.rail`: --cv-x-stage se deriva de
+   * este token, así que cambiándolo se mueven con él el escenario, la
+   * franja de estado y el transporte. Declarado en `.rail` solo se
+   * enteraba el riel. */
+  --cv-w-rail: calc(93 * var(--cv-u));
+
+  /* La barra de transporte, casi el doble de alta.
+   *
+   * 22du es la altura del tramo FINO de la barra del modo mínimo: allí la
+   * barra es alta a la izquierda —donde envuelve el pomo— y se estrecha
+   * hacia la derecha, y 22 es lo que mide ya estrecha. A tamaño completo
+   * no hay estrechamiento, así que la banda entera se quedaba con la
+   * medida del tramo delgado: en Windows-Media-Player-9.png el pie ocupa
+   * el 10,7 % del alto, que sobre la caja de diseño son 47du, y nosotros
+   * poníamos menos de la mitad. --body-foot se deriva de este token, así
+   * que el escenario sube solo. */
+  --cv-h-transport: calc(44 * var(--cv-u));
+}
+
+/* El pomo redondo deja de descolgarse.
+ *
+ * En modo mínimo sobresale 9du por debajo de su caja a propósito: cabalga
+ * la junta entre la barra y el marco, y una pieza que cabalga una junta
+ * se lee levantada. A tamaño completo esa junta no existe —la barra es un
+ * rectángulo que muere contra el borde— así que el pomo no cabalgaba
+ * nada: se salía de la ventana y quedaba cortado por abajo. Dentro de una
+ * banda de 44du sobra sitio para centrarlo. */
+.shell[data-mode="full"] .transport-btn {
+  margin-bottom: 0;
+}
+
+/* Y la franja de estado deja de morder la barra. Los 2du de solape son,
+ * otra vez, del modo mínimo: allí la barra sube por encima de su caja y
+ * el solape evita que asome un hilo de chasis entre las dos. Aquí solo
+ * conseguía tapar con negro el canto oscuro del chrome. */
+.shell[data-mode="full"] .body-status {
+  bottom: calc(var(--cv-lip) + var(--cv-h-transport));
+}
+
+/* La barra de transporte, que a tamaño completo no la dibuja nadie.
+ *
+ * `.body-transport` se declaró sin fondo porque en modo mínimo la pinta
+ * ShellFrame como parte del <path>: su canto inferior TIENE que ser el
+ * del marco subido 11du o las dos curvas se despegan. A tamaño completo
+ * ShellFrame devuelve `pill` vacío, así que el pomo de play y la barra
+ * de progreso flotaban sobre azul plano. De las tres bandas que
+ * faltaban, esta era la que más se notaba: en la referencia el pie es
+ * una banda de chrome de borde a borde y es de lo primero que se mira.
+ *
+ * Aquí es un rectángulo, así que se pinta en CSS. El brillo va en
+ * --cv-chrome-grad; la sombra es --cv-chrome-lift, sombreado blando, que
+ * en carcasa está permitido (§5.4). */
+.shell[data-mode="full"] .body-transport {
+  /* De borde a borde, no alineada con el escenario. Es lo que la hace
+   * banda: en la referencia el pie cruza por debajo del riel y del panel,
+   * y arrancarla en el escenario deja la esquina inferior izquierda como
+   * un cuadrado de chasis suelto. La franja de estado sí se queda
+   * alineada con el escenario, porque es lectura y pertenece al negro. */
+  left: 0;
+  right: 0;
+  padding: 0 var(--cv-grid-3);
+  gap: var(--cv-grid-3);
+  background: var(--cv-chrome-grad);
+  border-top: var(--cv-hairline) solid var(--cv-shell-edge);
+  box-shadow: var(--cv-chrome-lift);
 }
 
 /* `--cv-x-stage` está medido desde el borde del CUERPO, no desde el de la

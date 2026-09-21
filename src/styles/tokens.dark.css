@@ -65,13 +65,40 @@
   --cv-orb-grad: linear-gradient(#22315A, #3D4E7E);
 
   --cv-chrome: #3A4764;
-  --cv-chrome-grad: linear-gradient(#49587C, #28324C);
+  /* El mismo brillo que en claro, cinco paradas, fundido en navy: el
+   * metal sigue teniendo canto oscuro, pico y caída, solo que el
+   * recorrido se comprime. Si aquí quedaran dos paradas planas, la barra
+   * del modo completo se leería como una franja de color y no como
+   * chrome, que es exactamente la diferencia que el tema oscuro pierde
+   * con más facilidad. */
+  --cv-chrome-grad: linear-gradient(
+    #1E2639 0%,
+    #4C5C82 10%,
+    #5D6E96 45%,
+    #3E4C70 75%,
+    #29334E 100%
+  );
   --cv-chrome-deep: #10141F;
   --cv-chrome-a: #4C5C82;
   --cv-chrome-b: #28324C;
 
   --cv-rail: #2C3654;
   --cv-rail-grad: linear-gradient(#374266, #232C46);
+
+  /* ─── Las bandas del modo completo ───────────────────────────────
+   * La franja de título se hunde por debajo del cuerpo en vez de
+   * quedarse por encima: sobre navy, un azul más oscuro que el chasis
+   * sigue leyéndose como banda, mientras que el aciano del tema claro
+   * saldría luminoso y robaría la atención al escenario. La banda de
+   * menús deja de ser pálida por la misma razón — pálido aquí es un
+   * agujero de luz — y se alinea con --cv-face. */
+  --cv-title-a: #223060;
+  --cv-title-b: #16204A;
+  --cv-title-glint: #4A5E9C;
+  --cv-title-ink: #E8EDFA;
+
+  --cv-menuband-grad: linear-gradient(#3A4770, #2C3856);
+  --cv-menuband-line: #4E5E90;
 
   /* ═══ INTERIOR — sistema duro ═════════════════════════════════════
    * face se sube a #323D5E respecto al navy crudo de la referencia

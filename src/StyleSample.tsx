@@ -127,7 +127,6 @@ const METRICS = [
   "--cv-wing-bottom",
   "--cv-lip",
   "--cv-x-rail",
-  "--cv-x-stage",
   "--cv-w-rail",
   "--cv-w-side",
   "--cv-h-shell-top",
