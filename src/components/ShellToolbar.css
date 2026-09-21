@@ -1,0 +1,81 @@
+/* CyberView — los controles de la banda del orbe.
+ *
+ * Mudado desde StyleSample.css §10, en su variante sobre chasis. Es
+ * INTERIOR: bisel duro de 1px vía chrome.css, cuadrado.
+ */
+
+.toolbar {
+  position: absolute;
+  z-index: 3;
+  /* A la derecha del orbe, en su misma banda. */
+  left: calc(var(--cv-wing-out) + var(--cv-orb) + 14 * var(--cv-u));
+  right: calc(8 * var(--cv-u));
+  top: calc(var(--body-top) - var(--cv-h-orb-row) + 2 * var(--cv-u));
+  height: calc(20 * var(--cv-u));
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+.seg {
+  display: flex;
+}
+
+.seg-btn {
+  min-width: calc(44 * var(--cv-u));
+  height: calc(20 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-light),
+    inset -1px -1px 0 var(--cv-shadow);
+  font-family: inherit;
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+/* Solapan 1px: el canto entre dos botones es UNO, no dos pegados. */
+.seg-btn + .seg-btn {
+  margin-left: calc(-1 * var(--cv-hairline));
+}
+
+.seg-btn:hover {
+  background: var(--cv-light);
+}
+
+/* El activo se hunde y se subraya en ámbar. El subrayado no es adorno:
+ * hundido solo, a 1px de bisel, la diferencia se pierde en una fila de
+ * tres. El ámbar es "esto es lo que está pasando" del reparto de señal. */
+.seg-btn.is-on {
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light),
+    inset 0 calc(-2 * var(--cv-u)) 0 var(--cv-active);
+  background: var(--cv-light);
+  font-weight: 700;
+}
+
+.seg-btn:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(-3 * var(--cv-u));
+}
+
+/* Separador de 1px con su realce: un filete solo se pierde sobre el
+ * degradado del chasis. */
+.tb-sep {
+  flex: 0 0 auto;
+  width: var(--cv-hairline);
+  height: calc(16 * var(--cv-u));
+  background: var(--cv-shadow);
+  box-shadow: 1px 0 0 var(--cv-hilite);
+}
+
+.toolbar-search {
+  flex: 0 1 calc(220 * var(--cv-u));
+  min-width: calc(90 * var(--cv-u));
+}

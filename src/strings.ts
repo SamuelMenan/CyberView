@@ -73,6 +73,20 @@ export const STRINGS = {
     back: "BACK",
   },
 
+  /* La barra de la banda del orbe. Ninguna de las dos referencias tiene
+   * barra de herramientas, pero `SPEC.md` §22 pide búsqueda y `PLAN.md`
+   * §5.6 tres pasos de miniatura. Los rótulos de tamaño son de una letra
+   * porque el hueco disponible es el de la banda del orbe de WMP9, no el
+   * de una tira propia. */
+  toolbar: {
+    size: "THUMBNAIL SIZE",
+    small: "S",
+    medium: "M",
+    large: "L",
+    search: "Search media…",
+    noMatches: "NO MATCHES",
+  },
+
   /* Las pestañas del riel. Solo las que hacen algo: una pestaña inerte
    * es la misma mentira que un botón inerte, y ya se aplicó ese criterio
    * al orbe. SETTINGS entra cuando exista. */

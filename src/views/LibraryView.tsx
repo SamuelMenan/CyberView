@@ -10,6 +10,7 @@ import { useSelection } from "../store/selection";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import { du } from "../utils/metrics";
+import { searchItems } from "../utils/search";
 import type { MediaItem } from "../types/media";
 
 /* La cuadrícula, virtualizada.
@@ -29,20 +30,19 @@ import type { MediaItem } from "../types/media";
  * el nombre sea largo.
  */
 
-/* Paso del toolbar, en unidades de diseño.
+/* El paso lo elige el usuario en la barra del orbe; el store guarda 128
+ * por defecto.
  *
  * 128 y no 256: medido sobre `referenciafinal copy.jpg`, una miniatura
  * ocupa unas 110 unidades. `PLAN.md` §5 habla de "128/192/256 px" y los
  * tokens lo tradujeron a unidades — que a escala 1,75 son 224/336/448 px.
  * Con el paso grande caben dos celdas por fila y la referencia enseña
- * seis o siete. El selector de tamaño (parte 6) hará esto elegible; el
- * valor por defecto es el que se parece a la referencia. */
-const STEP = 128;
+ * seis o siete, así que el defecto es el que se parece a la referencia y
+ * los otros dos están ahí para quien quiera mirar de cerca. */
 
 /* Medidas en unidades de diseño, espejo de `.cell` y `.cells`. No se
  * codifican en píxeles: `du()` las convierte leyendo la escala real, así
  * que la perilla de "texto grande" de Settings sigue funcionando. */
-const CELL_DU = STEP;
 const GAP_DU = 12; // --cv-grid-3
 const PAD_DU = 12; // padding lateral de la fila
 const LABEL_DU = 12; // --cv-lh-tech
@@ -50,7 +50,14 @@ const LABEL_DU = 12; // --cv-lh-tech
 /* Alto de una celda: miniatura cuadrada + hueco + una fila de etiqueta +
  * su padding. Es una estimación; el virtualizador la corrige midiendo la
  * fila real con `measureElement`. */
-const CELL_H_DU = CELL_DU + 3 + LABEL_DU + 3 * 2;
+function cellHeightDu(step: number): number {
+  return step + 3 + LABEL_DU + 3 * 2;
+}
+
+/* Qué token de tamaño le toca a cada paso. `GalleryCell` compone
+ * `--cv-thumb-${size}`, así que el paso y el token tienen que ir a la par
+ * o la celda mediría una cosa y la rejilla contaría otra. */
+const SIZE_FOR_STEP = { 128: "sm", 192: "md", 256: "lg" } as const;
 
 function cellMeta(item: MediaItem): string {
   return formatSize(item.size);
@@ -59,13 +66,18 @@ function cellMeta(item: MediaItem): string {
 export default function LibraryView() {
   const all = useLibrary((s) => s.items);
   const filter = useUi((s) => s.filter);
+  const query = useUi((s) => s.search);
+  const step = useUi((s) => s.thumbStep);
 
   /* El filtro del riel. Se aplica aquí y no en el store porque la lista
-   * escaneada no cambia: lo que cambia es qué parte se enseña. */
-  const items = useMemo(
-    () => (filter === "all" ? all : all.filter((item) => item.kind === filter)),
-    [all, filter],
-  );
+   * escaneada no cambia: lo que cambia es qué parte se enseña.
+   *
+   * La búsqueda va después del filtro y no al revés: teclear con VIDEOS
+   * activo busca entre los vídeos, que es lo que dice la pantalla. */
+  const items = useMemo(() => {
+    const kind = filter === "all" ? all : all.filter((item) => item.kind === filter);
+    return searchItems(kind, query);
+  }, [all, filter, query]);
   const selectedId = useSelection((s) => s.selectedId);
   const select = useSelection((s) => s.select);
 
@@ -88,13 +100,13 @@ export default function LibraryView() {
 
   const columns = useMemo(() => {
     if (width === 0) return 1;
-    const cell = du(CELL_DU);
+    const cell = du(step);
     const gap = du(GAP_DU);
     const usable = width - du(PAD_DU) * 2;
     /* Caben n celdas y n-1 huecos. Al menos una: una ventana muy
      * estrecha daría cero columnas y una división por cero debajo. */
     return Math.max(1, Math.floor((usable + gap) / (cell + gap)));
-  }, [width]);
+  }, [step, width]);
 
   /* Lo que sobra se reparte entre los huecos, no se acumula a la
    * derecha. Con celdas de ancho fijo y hueco fijo, el resto de la
@@ -103,16 +115,16 @@ export default function LibraryView() {
   const gap = useMemo(() => {
     if (width === 0 || columns <= 1) return du(GAP_DU);
     const usable = width - du(PAD_DU) * 2;
-    const leftover = usable - columns * du(CELL_DU);
+    const leftover = usable - columns * du(step);
     return Math.max(du(GAP_DU), leftover / (columns - 1));
-  }, [columns, width]);
+  }, [columns, step, width]);
 
   const rowCount = Math.ceil(items.length / columns);
 
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => du(CELL_H_DU) + du(GAP_DU),
+    estimateSize: () => du(cellHeightDu(step)) + du(GAP_DU),
     /* Cinco filas de margen: bastante para que un scroll normal no llegue
      * al hueco, y poco como para no pedir miniaturas que nadie mirará. */
     overscan: 5,
@@ -120,12 +132,17 @@ export default function LibraryView() {
 
   /* Una vez por render y no por celda: `pixelsFor` lee estilos
    * computados, y hacerlo 4.000 veces fuerza otros tantos reflows. */
-  const pixels = pixelsFor(STEP);
+  const pixels = pixelsFor(step);
 
   if (items.length === 0) {
     return (
       <div className="library is-empty">
-        <p className="library-empty">{STRINGS.scan.empty}</p>
+        {/* Buscar y no encontrar no es lo mismo que no haber escaneado:
+            el segundo mensaje mandaría a escanear una tarjeta que ya
+            está escaneada. */}
+        <p className="library-empty">
+          {query.trim() === "" ? STRINGS.scan.empty : STRINGS.toolbar.noMatches}
+        </p>
       </div>
     );
   }
@@ -155,7 +172,7 @@ export default function LibraryView() {
                     name={item.fileName}
                     meta={cellMeta(item)}
                     kind={item.kind === "video" ? "video" : "photo"}
-                    size="sm"
+                    size={SIZE_FOR_STEP[step]}
                     state={item.id === selectedId ? "selected" : "idle"}
                     onSelect={() => select(item.id)}
                     /* Solo las imágenes piden miniatura. Un vídeo daría

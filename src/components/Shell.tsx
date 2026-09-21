@@ -6,6 +6,7 @@ import OrbMenu from "./OrbMenu";
 import ShellBody from "./ShellBody";
 import ShellChrome from "./ShellChrome";
 import ShellFrame from "./ShellFrame";
+import ShellToolbar from "./ShellToolbar";
 import StageHeader from "./StageHeader";
 import StatusStrip from "./StatusStrip";
 import TransportBar from "./TransportBar";
@@ -58,6 +59,16 @@ export default function Shell({ children }: { children: ReactNode }) {
       ) : (
         <span className="app-orb" aria-hidden="true" />
       )}
+
+      {/* Los controles viven en la banda del orbe, no en una tira
+          propia: ninguna referencia tiene barra de herramientas, pero el
+          SPEC pide búsqueda y tamaños.
+
+          Solo a tamaño completo. A tamaño mínimo la banda alta lleva el
+          orbe y los botones de ventana y NADA MÁS —CLAUDE.md es explícito—
+          y además el platillo del canto superior baja justo ahí: lo que se
+          pusiera se lo comería la silueta. */}
+      {mode === "full" && hasMedia && <ShellToolbar />}
 
       <ShellBody
         rail={rail}
