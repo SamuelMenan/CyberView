@@ -260,12 +260,12 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
   const u = geo["--cv-u"];
   if (u <= 0) return empty;
 
-  /* El trazo de 1px monta a caballo sobre la línea, así que la figura se
-   * dibuja 1px más pequeña y el <g> la desplaza 0.5px: el contorno cae
-   * entero dentro de la caja en vez de recortarse contra el borde de la
-   * ventana. */
-  const W = w - 1;
-  const H = h - 1;
+  /* El trazo interior de 1px se consigue dibujando a strokeWidth="2"
+   * recortado contra su propio relleno (clipId). Como ya no monta a
+   * caballo hacia fuera, la figura ocupa exactamente [0, w] y [0, h]
+   * sin necesidad de W = w - 1 ni translate(0.5 0.5). */
+  const W = w;
+  const H = h;
 
   const x0 = geo["--cv-wing-out"];
   const rTl = geo["--cv-radius-shell-tl"];
@@ -615,19 +615,11 @@ export default function ShellFrame({
     const path = outlineRef.current;
     if (path === null || parts === null) return;
 
-    /* El 0.5 es el `translate(0.5 0.5)` del `<g>` que dibuja la silueta.
-     *
-     * `getPointAtLength` devuelve el trazado en SU sistema de
-     * coordenadas, sin la transformación del padre, así que la región se
-     * recortaba medio píxel por encima y a la izquierda de donde está
-     * pintado el contorno. Como el trazo de 1px monta a caballo sobre la
-     * línea, esa mitad de fuera se perdía **en todo el perímetro**: el
-     * contorno oscuro salía a medio píxel mientras el filo claro salía
-     * entero, y a simple vista son dos bordes distintos.
-     *
-     * Medio píxel de desajuste se ve. No se veía antes porque no había
-     * un filo claro justo al lado con el que compararlo. */
-    const points = flattenPath(path, window.devicePixelRatio || 1, 0.5);
+    /* Con el trazo interior (strokeWidth="2" recortado por clipId),
+     * lo pintado termina exactamente en el trazado de la silueta.
+     * Por tanto el offset es 0: la región calculada coincide de verdad
+     * con los píxeles pintados en los cuatro lados a la vez. */
+    const points = flattenPath(path, window.devicePixelRatio || 1, 0);
     if (points.length === 0) return;
 
     void setWindowShape(points).catch(() => {
@@ -679,7 +671,10 @@ export default function ShellFrame({
                 después el relleno de la placa, y lo que se saldría por
                 arriba y por los lados lo recorta la silueta. */}
             <clipPath id={clipId}>
-              <path d={parts.outline} transform="translate(0.5 0.5)" />
+              <path
+                d={parts.outline}
+                transform={shaped ? undefined : "translate(0.5 0.5)"}
+              />
             </clipPath>
             <filter
               id={shadowId}
@@ -693,13 +688,14 @@ export default function ShellFrame({
             </filter>
           </defs>
 
-          <g transform="translate(0.5 0.5)">
-            {/* 1 — placa base: es también la silueta y quien lleva el
-                   contorno de 1px que rodea el conjunto.
+          <g transform={shaped ? undefined : "translate(0.5 0.5)"}>
+            {/* 1 — placa base: es también la silueta.
                    
                    Es además el trazado del que sale la región de la
                    ventana: se mide ESTE elemento, no una copia, para que
-                   lo recortado y lo dibujado no puedan discrepar. */}
+                   lo recortado y lo dibujado no puedan discrepar.
+                   En modo mínimo el contorno se dibuja en el paso 5 como
+                   trazo interior (strokeWidth=2 recortado con clipId). */}
             <path
               ref={outlineRef}
               data-shell-outline="true"
@@ -712,12 +708,12 @@ export default function ShellFrame({
                  el aparato entero de ese lila, dos tonos por encima del
                  chasis de la referencia. */
               fill={`url(#${shaped ? gradBase : gradTop})`}
-              stroke="var(--cv-shell-edge)"
-              strokeWidth="1"
+              stroke={shaped ? undefined : "var(--cv-shell-edge)"}
+              strokeWidth={shaped ? undefined : "1"}
             />
           </g>
           <g clipPath={`url(#${clipId})`}>
-            <g transform="translate(0.5 0.5)">
+            <g transform={shaped ? undefined : "translate(0.5 0.5)"}>
               {/* 2 — la sombra, y encima la placa superior que tapa su
                      mitad interior. A tamaño completo no hay platillo que
                      rematar, así que `upper` viene vacío y estas dos se
@@ -758,7 +754,7 @@ export default function ShellFrame({
             {/* 4 — brillo del canto superior, 1px por dentro. Vacío a
                    tamaño completo: un rectángulo no tiene canto curvo que
                    iluminar. */}
-            <g transform="translate(0.5 1.5)">
+            <g transform={shaped ? "translate(0 1)" : "translate(0.5 1.5)"}>
               <path
                 d={parts.rim}
                 fill="none"
@@ -769,15 +765,28 @@ export default function ShellFrame({
             </g>
           </g>
           {/* 5 — el contorno se repasa por encima de todo:
-                  si no, la placa lo tapa en los cantos que comparten. */}
-          <g transform="translate(0.5 0.5)">
+                  En modo mínimo se recorta contra su propio clipPath con
+                  strokeWidth="2" para quedar exactamente 1px por dentro del
+                  trazado, coincidiendo con la región sin desvío de medio píxel.
+                  En modo completo conserva el trazo de 1px a caballo. */}
+          {shaped ? (
             <path
               d={parts.outline}
               fill="none"
               stroke="var(--cv-shell-edge)"
-              strokeWidth="1"
+              strokeWidth="2"
+              clipPath={`url(#${clipId})`}
             />
-          </g>
+          ) : (
+            <g transform="translate(0.5 0.5)">
+              <path
+                d={parts.outline}
+                fill="none"
+                stroke="var(--cv-shell-edge)"
+                strokeWidth="1"
+              />
+            </g>
+          )}
         </svg>
       ) : null}
       {children}

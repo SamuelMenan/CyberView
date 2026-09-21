@@ -33,12 +33,10 @@ const STEP_PX = 2;
  * dispositivo, y en un monitor al 150 % una silueta sin escalar recortaría
  * dos tercios de la ventana.
  *
- * `offset` es la traslación del `<g>` que contiene al trazado.
- * `getPointAtLength` devuelve coordenadas en el sistema del PROPIO path e
- * ignora la transformación del padre, así que sin esto la región queda
- * desplazada respecto a lo pintado. Medio píxel basta para que el
- * contorno se recorte por la mitad en todo el perímetro y se vea más fino
- * que el filo que lleva al lado.
+ * `offset` es la traslación aplicada al trazado (0 por defecto).
+ * `getPointAtLength` devuelve coordenadas en el sistema del PROPIO path.
+ * Con el trazo interior de la silueta ya no se requiere desplazamiento
+ * (offset = 0), haciendo coincidir la región con lo dibujado.
  */
 export function flattenPath(
   path: SVGPathElement,

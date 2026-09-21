@@ -32,7 +32,7 @@ body {
   font-size: var(--cv-fs-ui);
   line-height: var(--cv-lh-ui);
   color: var(--cv-ink);
-  background: var(--cv-face);
+  background: var(--cv-shell-edge);
 
   /* Texto nítido: render nativo de Windows (ClearType).
    * La plantilla de Vite traía `antialiased` + `grayscale`, que es

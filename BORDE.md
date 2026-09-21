@@ -53,19 +53,19 @@ Es decir: aunque la geometría fuera perfecta, el antialiasing del SVG se mezcla
   - [x] Magenta porque no aparece en ninguna paleta del proyecto: cualquier píxel magenta es un píxel que la región conserva y el SVG no pinta.
   - [x] Verificar: captura o comprobación de la ventana real con `?edge=1`. Si la línea sale magenta → confirmada la causa 2. Si sigue clara pero no magenta → es el relleno de la placa base, causa 1. Las dos cosas a la vez es lo esperado.
 
-- [ ] **Parte 1 — La línea blanca**
+- [x] **Parte 1 — La línea blanca**
   Dos arreglos independientes. El primero es la red de seguridad y el segundo es la causa.
-  - [ ] **1a. Que lo que asome no sea claro**
-    - [ ] `reset.css`: `body` deja de ser `--cv-face` y pasa a `--cv-shell-edge` (el color del propio contorno).
-    - [ ] `tauri.conf.json`: añadir `"backgroundColor"` con ese mismo valor, para el frame de arranque y los redimensionados.
+  - [x] **1a. Que lo que asome no sea claro**
+    - [x] `reset.css`: `body` deja de ser `--cv-face` y pasa a `--cv-shell-edge` (el color del propio contorno).
+    - [x] `tauri.conf.json`: añadir `"backgroundColor"` con ese mismo valor, para el frame de arranque y los redimensionados.
     - No tapa el fallo: lo hace invisible aunque la región se desvíe medio píxel, que es la tolerancia que no teníamos. Y `--cv-face` como fondo de página nunca tuvo sentido — el chasis ocupa la ventana entera.
-  - [ ] **1b. Que la región y lo pintado coincidan de verdad**
+  - [x] **1b. Que la región y lo pintado coincidan de verdad**
     - La raíz es que el trazo va montado sobre la línea, así que el borde exterior de lo pintado no es el trazado: está medio píxel fuera. Ningún offset uniforme puede ser correcto en los cuatro lados a la vez — el que arregla la izquierda rompe la derecha. Lo comprobé y es simétrico.
     - La salida es hacer el trazo interior:
-      - [ ] Recortar el contorno contra su propio relleno con el `clipPath` que ya existe (`clipId`), y dibujarlo a `strokeWidth="2"`. La mitad de fuera se recorta y queda 1px dentro del trazado.
-      - [ ] Entonces lo pintado termina exactamente en el trazado, y `flattenPath(path, dpr, 0)` con `W = w`, `H = h` hace que la región coincida. El redondeo pasa a comerse, como mucho, antialiasing — y por igual en los cuatro lados.
-      - [ ] Se quitan el `translate(0.5 0.5)` y el `W = w - 1`, que existían justo para compensar el trazo montado.
-    - [ ] Verificar: con `?edge=1`, cero magenta en todo el contorno. Y en la ventana real, el canto izquierdo con el mismo grosor y el mismo color que el derecho — que hoy no lo tienen.
+      - [x] Recortar el contorno contra su propio relleno con el `clipPath` que ya existe (`clipId`), y dibujarlo a `strokeWidth="2"`. La mitad de fuera se recorta y queda 1px dentro del trazado.
+      - [x] Entonces lo pintado termina exactamente en el trazado, y `flattenPath(path, dpr, 0)` con `W = w`, `H = h` hace que la región coincida. El redondeo pasa a comerse, como mucho, antialiasing — y por igual en los cuatro lados.
+      - [x] Se quitan el `translate(0.5 0.5)` y el `W = w - 1`, que existían justo para compensar el trazo montado.
+    - [x] Verificar: con `?edge=1`, cero magenta en todo el contorno. Y en la ventana real, el canto izquierdo con el mismo grosor y el mismo color que el derecho — que hoy no lo tienen.
 
 - [ ] **Parte 2 — El dentado**
   Dijiste que el canto se ve dentado. Una parte es inevitable y está asumida: `shape.rs` lo dice —"GDI no interpola una región"— y `CLAUDE.md` lo llama parte de la época, no un defecto a esconder.
