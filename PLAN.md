@@ -99,11 +99,19 @@ el `<img>` se desmonta al hacer scroll. Cero comandos de miniaturas en IPC.
 
 Un segundo protocolo, `cvmedia://`, sirve los originales para visor y
 reproductor, **con Range requests** (imprescindible para buscar dentro de
-un MP4 de 800 MB).
+un MP4 de 800 MB). Construido en `media/original.rs`, y con un detalle que
+la decisión no anticipaba: `UriSchemeResponder` quiere un `Vec<u8>`, así
+que lo servido hay que materializarlo. Se sirve por trozos con tope —8 MB
+por respuesta con Range, 64 MB sin él— porque un 206 puede llevar menos de
+lo pedido mientras el `Content-Range` lo diga, y Chromium sigue pidiendo.
+Sin ese tope, "sirve el original" y "mete 800 MB en RAM" serían la misma
+frase.
 
 Ambos esquemas se declaran en la CSP de `tauri.conf.json` (`img-src` y
 `media-src`) desde el primer commit. Un error aquí se manifiesta como
-imágenes rotas en silencio, difícil de diagnosticar tarde.
+imágenes rotas en silencio, difícil de diagnosticar tarde — y así pasó:
+`cvmedia` estaba solo en `media-src`, y el visor de fotos es un `<img>`,
+así que la CSP lo habría bloqueado sin decir nada útil.
 
 ### 2.2 El escaneo es un stream de eventos
 

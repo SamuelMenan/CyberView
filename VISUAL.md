@@ -315,6 +315,11 @@ Lo que funcionó, en orden de utilidad:
   orbe, la barra de menús y el desplegable de vista comparten
   `react-dropdown-menu` / `react-menubar` y `ShellMenu.css`.
 - **Miniaturas reales** en la celda y en el pozo del panel.
+- **Controles propios para el vídeo** (`SPEC.md` §13). El visor ya
+  reproduce, pero con los controles del navegador, que contra este chasis
+  cantan. El pie del aparato ya tiene el pomo y la barra; falta
+  enchufarlos al `<video>`.
+- **Zoom** en el visor. `PLAN.md` §15 lo dejó abierto a propósito.
 - ~~**Progreso de importación**.~~ Hecho. La barra segmentada subió al
   kit como `.cv-progress` —la tenía `TransportBar` en privado y la copia
   la necesitaba igual— y el avance vive en `store/importRun.ts`, no en un
