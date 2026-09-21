@@ -68,7 +68,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           orbe y los botones de ventana y NADA MÁS —CLAUDE.md es explícito—
           y además el platillo del canto superior baja justo ahí: lo que se
           pusiera se lo comería la silueta. */}
-      {mode === "full" && hasMedia && <ShellToolbar />}
+      {mode === "full" && hasMedia && (
+        <ShellToolbar tabs={tabs} active={active} onSelect={select} />
+      )}
 
       <ShellBody
         rail={rail}

@@ -1,5 +1,9 @@
-import "./ShellToolbar.css";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
 
+import "./ShellToolbar.css";
+import "./ShellMenu.css";
+
+import type { RailTab } from "./LibraryRail";
 import { THUMB_STEPS, type ThumbStep } from "../services/thumbs";
 import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
@@ -15,6 +19,16 @@ import { STRINGS } from "../strings";
  *
  * Añadir una tira que la referencia no tiene habría sido alejarse de ella
  * para cumplir el SPEC; ponerlo aquí cumple los dos.
+ *
+ * A la derecha va el desplegable de vista, que es el `Now Playing ▾` de
+ * WMP9. No es adorno ni relleno: en la referencia esa banda tiene el orbe
+ * a un extremo y el desplegable al otro, y ese equilibrio es la mitad de
+ * lo que la hace reconocible. Sin él, la banda del orbe eran seiscientos
+ * píxeles de azul vacío y el modo completo se veía sin terminar. Va sobre
+ * el panel derecho, del que copia el ancho, igual que en la referencia.
+ *
+ * Duplica lo que hace el riel, y eso está bien: el riel puede no estar
+ * —no hay riel sin nada escaneado— y en la referencia conviven los dos.
  * ═══════════════════════════════════════════════════════════════════════ */
 
 /* Los pasos salen de `services/thumbs.ts`, que es quien los convierte en
@@ -26,11 +40,21 @@ const LABELS: Record<ThumbStep, string> = {
   256: STRINGS.toolbar.large,
 };
 
-export default function ShellToolbar() {
+export default function ShellToolbar<T extends string>({
+  tabs,
+  active,
+  onSelect,
+}: {
+  tabs: RailTab<T>[];
+  active: T;
+  onSelect: (id: T) => void;
+}) {
   const step = useUi((s) => s.thumbStep);
   const setStep = useUi((s) => s.setThumbStep);
   const search = useUi((s) => s.search);
   const setSearch = useUi((s) => s.setSearch);
+
+  const activeLabel = tabs.find((tab) => tab.id === active)?.label ?? "";
 
   return (
     <div className="toolbar">
@@ -61,6 +85,42 @@ export default function ShellToolbar() {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
+
+      {/* El desplegable sale de `react-dropdown-menu`, el mismo que el
+          orbe: Radix pone el teclado —flechas, Escape, foco de vuelta— y
+          ni un píxel. El aspecto de la lista es el de `ShellMenu.css`,
+          compartido, para que una entrada se vea igual se abra desde
+          donde se abra. */}
+      <Dropdown.Root>
+        <Dropdown.Trigger asChild>
+          <button
+            type="button"
+            className="view-select cv-out"
+            title={STRINGS.toolbar.view}
+            aria-label={STRINGS.toolbar.view}
+          >
+            <span className="view-label">{activeLabel}</span>
+            {/* Dibujado con bordes y no escrito: el glifo ▾ sale de una
+                fuente distinta en cada equipo. Mismo criterio que el
+                triángulo del pomo de transporte. */}
+            <span className="view-caret" aria-hidden="true" />
+          </button>
+        </Dropdown.Trigger>
+
+        <Dropdown.Portal>
+          <Dropdown.Content className="menu-pop" align="end" sideOffset={4}>
+            {tabs.map((tab) => (
+              <Dropdown.Item
+                key={tab.id}
+                className={tab.id === active ? "menu-item is-on" : "menu-item"}
+                onSelect={() => onSelect(tab.id)}
+              >
+                {tab.label}
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Content>
+        </Dropdown.Portal>
+      </Dropdown.Root>
     </div>
   );
 }

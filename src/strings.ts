@@ -85,6 +85,10 @@ export const STRINGS = {
     large: "L",
     search: "Search media…",
     noMatches: "NO MATCHES",
+    /* El desplegable de la derecha de la banda. El rótulo visible es
+     * siempre la vista activa, así que esto solo lo lee un lector de
+     * pantalla y el `title`. */
+    view: "CHANGE VIEW",
   },
 
   /* Las pestañas del riel. Solo las que hacen algo: una pestaña inerte
