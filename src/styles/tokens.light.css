@@ -338,7 +338,27 @@
    * Ventana de referencia: 708 × 433 unidades de diseño. */
   --cv-wing-out: calc(26 * var(--cv-u)); /* cuánto sobresale el saliente */
   --cv-wing-top: calc(32 * var(--cv-u)); /* centro de la S de union */
-  --cv-wing-bottom: calc(187 * var(--cv-u)); /* idem; el tramo recto cubre las tejas */
+
+  /* Cuánto hay que bajar desde --cv-wing-top para estar DENTRO del
+   * saliente de verdad.
+   *
+   * El saliente no empieza en `--cv-wing-top`: ahí empieza la S que lo
+   * une al cuerpo, y el canto no llega a su x final hasta 10du más abajo.
+   * Las tejas arrancaban a 3du de `--body-top`, o sea 35du, y el canto a
+   * esa altura todavía iba por la mitad de la curva — la primera teja se
+   * salía del saliente. En la ventana recortada eso no es un detalle
+   * estético: la región la corta, y lo que se ve es la teja partida y la
+   * curva cruzándola.
+   *
+   * Son los 10du de la S más 4 de margen. Se mide con `isPointInFill`
+   * sobre las cuatro esquinas de la columna, que es como se encontró. */
+  --cv-wing-lip: calc(14 * var(--cv-u));
+
+  /* Tiene que cubrir la columna entera más la S de abajo: cinco tejas de
+   * 22du con cuatro huecos de 5 son 130du desde --cv-wing-top + lip, o
+   * sea hasta 176; más los 13du de la S y margen. Si algún día hay una
+   * sexta pestaña, este número sube con ella. */
+  --cv-wing-bottom: calc(196 * var(--cv-u));
 
   /* Canto inferior de la PLACA SUPERIOR: por ahí asoma la placa base.
    * La barra de transporte se monta a caballo sobre él —sobresale 4du por

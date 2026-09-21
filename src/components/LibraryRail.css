@@ -16,7 +16,14 @@
   /* El borde derecho de la teja toca el borde del cuerpo. Es la medida
    * de la referencia y sale sola de los dos tokens, sin número suelto. */
   left: calc(var(--cv-wing-out) - var(--cv-tile));
-  top: calc(var(--body-top) + 3 * var(--cv-u));
+  /* Colgadas del SALIENTE, no de `--body-top`.
+   *
+   * Antes iban a `--body-top + 3du` y el saliente empieza más abajo, así
+   * que la primera teja quedaba fuera de él. Ahora la referencia es el
+   * propio saliente más su labio, de modo que si el saliente se mueve las
+   * tejas se mueven con él en vez de quedarse esperando a que alguien se
+   * acuerde. */
+  top: calc(var(--cv-wing-top) + var(--cv-wing-lip));
   display: flex;
   flex-direction: column;
   /* El paso lo pone el riel; el hueco es lo que sobra de la teja. Así la
@@ -84,6 +91,7 @@
   width: var(--cv-w-rail);
   top: var(--body-top);
   bottom: calc(var(--cv-lip) + var(--body-foot));
+
   padding-top: 0;
   background: var(--cv-rail-grad);
   /* Excepción 2 de 3 al border-radius: redondeado solo por la derecha,
@@ -190,4 +198,26 @@
 .rail-tab:disabled .rail-icon {
   filter: grayscale(1);
   opacity: 0.55;
+}
+
+/* El riel baja lo que bajaron las tejas, y ni un pixel más.
+ *
+ * Teja i y pestaña i tienen que leerse como una sola fila — es la
+ * invariante de este archivo. La teja va centrada en su pestaña, o sea
+ * media diferencia entre el paso y la teja, así que la cuenta sale sola:
+ * donde empieza la columna, menos donde empieza el riel, menos ese
+ * centrado. Escrito como fórmula y no como número, para que mover el
+ * saliente no desalinee la columna en silencio.
+ *
+ * Solo en modo MÍNIMO, y con selector explícito. A tamaño completo no hay
+ * saliente ni tejas, y `--body-top` baja por debajo de la columna, así
+ * que la misma cuenta da negativo. Un padding negativo es CSS inválido y
+ * el navegador lo tira, o sea que el resultado ya era el correcto — pero
+ * por accidente. Depender de que una regla sea inválida es una trampa
+ * para el que la lea dentro de seis meses. */
+.shell[data-mode="min"] .rail {
+  padding-top: calc(
+    var(--cv-wing-top) + var(--cv-wing-lip) - var(--body-top) -
+      (var(--cv-tab-pitch) - var(--cv-tile)) / 2
+  );
 }
