@@ -66,6 +66,7 @@ function cellMeta(item: MediaItem): string {
 
 export default function LibraryView() {
   const all = useLibrary((s) => s.items);
+  const root = useLibrary((s) => s.root);
   const filter = useUi((s) => s.filter);
   const query = useUi((s) => s.search);
   const step = useSettings((s) => s.thumbStep);
@@ -137,18 +138,29 @@ export default function LibraryView() {
   const pixels = pixelsFor(step);
 
   if (items.length === 0) {
+    /* Tres vacios distintos, y decir el equivocado manda a buscar un
+     * fallo donde no lo hay:
+     *
+     *   sin fuente     no se ha abierto nada todavia
+     *   sin medios     hay carpeta y no tiene nada que este programa lea
+     *   sin resultados la busqueda no casa con nada
+     *
+     * El primero aparecio al dejar el riel puesto desde el arranque:
+     * antes no habia forma de llegar aqui sin haber escaneado, asi que el
+     * caso no existia y el mensaje de "esta carpeta no tiene fotos"
+     * mandaba a revisar una carpeta que nadie habia elegido. */
+    const empty =
+      root === null
+        ? { title: STRINGS.library.noSource, hint: STRINGS.library.noSourceHint }
+        : query.trim() === ""
+          ? { title: STRINGS.scan.empty, hint: STRINGS.library.emptyHint }
+          : { title: STRINGS.toolbar.noMatches, hint: STRINGS.library.noMatchHint };
+
     return (
       <div className="library is-empty">
-        {/* Buscar y no encontrar no es lo mismo que no haber escaneado:
-            el segundo mensaje mandaría a escanear una tarjeta que ya
-            está escaneada, y el consejo tiene que cambiar con él. */}
         <div className="cv-empty">
-          <p className="cv-empty-title">
-            {query.trim() === "" ? STRINGS.scan.empty : STRINGS.toolbar.noMatches}
-          </p>
-          <p className="cv-empty-sub">
-            {query.trim() === "" ? STRINGS.library.emptyHint : STRINGS.library.noMatchHint}
-          </p>
+          <p className="cv-empty-title">{empty.title}</p>
+          <p className="cv-empty-sub">{empty.hint}</p>
         </div>
       </div>
     );

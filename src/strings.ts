@@ -78,6 +78,10 @@ export const STRINGS = {
     /* Las dos líneas de los estados vacíos. Dicen qué hacer, que es la
      * mitad que le falta a un título solo. */
     emptyHint: "This folder has no photos or videos CyberView can read.",
+    /* Nada escaneado todavia: es distinto de "esta carpeta esta vacia",
+     * y decir lo segundo manda a buscar un fallo donde no lo hay. */
+    noSource: "NO SOURCE",
+    noSourceHint: "Open a memory card or a folder to see what is on it.",
     noMatchHint: "No file matches that name or folder. Clear the search to see everything.",
   },
 
@@ -139,6 +143,9 @@ export const STRINGS = {
    * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
    * no se rompe nada por no haber EXIF, solo cambia el título. */
   meta: {
+    /* El panel esta siempre, asi que tiene que saber decir que todavia
+     * no hay nada elegido. */
+    noSelection: "NO FILE SELECTED",
     /* Serigrafiado en el chasis sobre el panel, como en la referencia. */
     card: "CARD INFO",
     camera: "CAMERA INFORMATION",

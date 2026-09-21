@@ -13,17 +13,33 @@ import { STRINGS } from "../strings";
 
 export type RailId = "all" | "image" | "video" | "import" | "settings";
 
-const TABS: RailTab<RailId>[] = [
-  { id: "all", label: STRINGS.rail.all },
-  { id: "image", label: STRINGS.rail.photos },
-  { id: "video", label: STRINGS.rail.videos },
-  { id: "import", label: STRINGS.rail.import },
-  { id: "settings", label: STRINGS.rail.settings },
-];
+/* El riel está SIEMPRE, con las cinco. No se monta al escanear.
+ *
+ * Antes aparecía con los datos, y con él la barra de herramientas y el
+ * panel derecho: la aplicación se montaba a trozos delante del usuario,
+ * y elegir una carpeta no cambiaba lo que se enseña sino la forma del
+ * aparato. Un aparato no cambia de forma; lo que cambia es lo que marcan
+ * sus indicadores.
+ *
+ * Lo que sí depende de los datos es qué pestaña puede hacer algo, y eso
+ * se dice apagándola, no quitándola. */
+function tabsFor(hasMedia: boolean): RailTab<RailId>[] {
+  return [
+    { id: "all", label: STRINGS.rail.all },
+    { id: "image", label: STRINGS.rail.photos },
+    { id: "video", label: STRINGS.rail.videos },
+    /* La única que de verdad no puede hacer nada sin archivos: importar
+     * cero archivos no es una pantalla, es un error. Las tres de arriba
+     * sí llevan a algún sitio — a la biblioteca vacía, que explica qué
+     * falta. */
+    { id: "import", label: STRINGS.rail.import, disabled: !hasMedia },
+    { id: "settings", label: STRINGS.rail.settings },
+  ];
+}
 
-export function useShellRail(): {
+export function useShellRail(hasMedia: boolean): {
   tabs: RailTab<RailId>[];
-  active: RailId;
+  active: RailId | null;
   select: (id: RailId) => void;
 } {
   const view = useUi((s) => s.view);
@@ -47,10 +63,18 @@ export function useShellRail(): {
 
   return useMemo(
     () => ({
-      tabs: TABS,
-      active: view === "import" || view === "settings" ? view : filter,
+      tabs: tabsFor(hasMedia),
+      /* Ninguna activa en la pantalla de origen: no es una pestaña, es lo
+       * que hay antes de elegir. Marcar ALL MEDIA ahí diría que estás
+       * viendo todo cuando no estás viendo nada. */
+      active:
+        view === "home"
+          ? null
+          : view === "import" || view === "settings"
+            ? view
+            : filter,
       select,
     }),
-    [filter, select, view],
+    [filter, hasMedia, select, view],
   );
 }

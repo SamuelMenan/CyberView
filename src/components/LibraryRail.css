@@ -167,3 +167,27 @@
   border: var(--cv-hairline) solid var(--cv-shell-edge);
   background: var(--cv-gloss), var(--cv-tile-grad);
 }
+
+/* Apagada: texto GRABADO, no gris con opacidad.
+ *
+ * Es la misma receta que `.cv-engraved` y `.cv-field:disabled` de
+ * chrome.css, y se repite aquí en vez de componer la clase porque la
+ * pestaña la construye el riel y no el kit. El grabado funciona porque el
+ * riel es casi blanco: sombra un píxel abajo-derecha en el highlight, y
+ * el texto se hunde en la superficie en vez de desteñirse.
+ *
+ * `VISUAL.md` §6: deshabilitado da 1.97:1 y es correcto — WCAG 1.4.3
+ * exceptúa los controles deshabilitados. Lo que no vale es usar esto para
+ * texto secundario vivo.
+ *
+ * Y el icono se apaga con él: una teja a todo color junto a un rótulo
+ * grabado se lee como que la fila está a medias, no apagada. */
+.rail-tab:disabled {
+  color: var(--cv-shadow);
+  text-shadow: 1px 1px 0 var(--cv-hilite);
+}
+
+.rail-tab:disabled .rail-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}

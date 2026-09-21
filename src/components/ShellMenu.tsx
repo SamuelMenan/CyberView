@@ -78,21 +78,13 @@ export default function ShellMenu({
         <Menubar.Trigger className="menu-title">{STRINGS.menu.view}</Menubar.Trigger>
         <Menubar.Portal>
           <Menubar.Content className="menu-pop" align="start" sideOffset={2}>
-            <Item
-              label={STRINGS.menu.viewAll}
-              onSelect={() => actions.onFilter("all")}
-              disabled={!hasMedia}
-            />
-            <Item
-              label={STRINGS.menu.viewPhotos}
-              onSelect={() => actions.onFilter("image")}
-              disabled={!hasMedia}
-            />
-            <Item
-              label={STRINGS.menu.viewVideos}
-              onSelect={() => actions.onFilter("video")}
-              disabled={!hasMedia}
-            />
+            {/* Ya no se apagan sin archivos: llevan a la biblioteca, que
+                sin fuente explica que falta. Apagarlas mientras el riel
+                ensena esas mismas tres pestanas encendidas eran dos
+                mandos para lo mismo que no se ponian de acuerdo. */}
+            <Item label={STRINGS.menu.viewAll} onSelect={() => actions.onFilter("all")} />
+            <Item label={STRINGS.menu.viewPhotos} onSelect={() => actions.onFilter("image")} />
+            <Item label={STRINGS.menu.viewVideos} onSelect={() => actions.onFilter("video")} />
           </Menubar.Content>
         </Menubar.Portal>
       </Menubar.Menu>

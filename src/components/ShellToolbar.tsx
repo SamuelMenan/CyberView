@@ -45,17 +45,22 @@ export default function ShellToolbar<T extends string>({
   tabs,
   active,
   onSelect,
+  hasMedia,
 }: {
   tabs: RailTab<T>[];
-  active: T;
+  active: T | null;
   onSelect: (id: T) => void;
+  /** Sin archivos no hay nada que buscar; el tamaño sí se elige igual. */
+  hasMedia: boolean;
 }) {
   const step = useSettings((s) => s.thumbStep);
   const setStep = useSettings((s) => s.setThumbStep);
   const search = useUi((s) => s.search);
   const setSearch = useUi((s) => s.setSearch);
 
-  const activeLabel = tabs.find((tab) => tab.id === active)?.label ?? "";
+  /* Sin pestaña activa —la pantalla de origen— el desplegable no miente
+   * diciendo ALL MEDIA: enseña el rótulo de "sin fuente". */
+  const activeLabel = tabs.find((tab) => tab.id === active)?.label ?? STRINGS.foot.idle;
 
   return (
     <div className="toolbar">
@@ -78,12 +83,17 @@ export default function ShellToolbar<T extends string>({
 
       <span className="tb-sep" aria-hidden="true" />
 
+      {/* Apagado y no escondido: el hueco sigue diciendo que aquí se
+          busca. El segmentado de al lado NO se apaga — el tamaño de
+          miniatura es una preferencia y se puede elegir antes de tener
+          nada, igual que el tema. */}
       <input
         type="search"
         className="cv-field cv-in toolbar-search"
         placeholder={STRINGS.toolbar.search}
         aria-label={STRINGS.toolbar.search}
         value={search}
+        disabled={!hasMedia}
         onChange={(event) => setSearch(event.target.value)}
       />
 
@@ -114,6 +124,7 @@ export default function ShellToolbar<T extends string>({
               <Dropdown.Item
                 key={tab.id}
                 className={tab.id === active ? "menu-item is-on" : "menu-item"}
+                disabled={tab.disabled}
                 onSelect={() => onSelect(tab.id)}
               >
                 {tab.label}

@@ -57,3 +57,12 @@
   font-family: var(--cv-font-tech);
   font-variant-numeric: tabular-nums;
 }
+
+/* La fila sin selección. Sin el azul de --cv-select: nada está elegido,
+ * y pintarla como la fila de selección sería decir que sí. Tinta apagada
+ * sobre el panel, que es lo que hace `--cv-osd-dim` — el panel es navy
+ * profundo, así que aquí manda el reparto del pozo, no el del chasis. */
+.side-row.is-empty {
+  background: none;
+  color: var(--cv-osd-dim);
+}

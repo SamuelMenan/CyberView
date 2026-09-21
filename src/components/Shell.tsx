@@ -35,16 +35,24 @@ export default function Shell({ children }: { children: ReactNode }) {
   const hasMedia = useLibrary((s) => s.items.length > 0);
   const root = useLibrary((s) => s.root);
   const view = useUi((s) => s.view);
-  const { tabs, active, select } = useShellRail();
+  const { tabs, active, select } = useShellRail(hasMedia);
   const menu = useShellMenu();
   const mode = useWindowMode();
   const foot = useShellFoot();
 
-  /* Sin datos no se enseñan: una fila de pestañas muertas, o una ruta
-   * vacía, son peores que nada. */
-  const rail = hasMedia ? (
-    <LibraryRail tabs={tabs} active={active} onSelect={select} inlineIcons={mode === "full"} />
-  ) : undefined;
+  /* El chasis está ENTERO desde el primer segundo.
+   *
+   * Aquí ponía que sin datos no se enseñan, "una fila de pestañas
+   * muertas es peor que nada", y el riel, la barra de herramientas y el
+   * panel derecho aparecían al escanear. El efecto era el contrario del
+   * buscado: elegir una carpeta no cambiaba lo que se enseña, cambiaba la
+   * FORMA del aparato — media aplicación se montaba de golpe delante del
+   * usuario. Un aparato no cambia de forma; lo que cambia es lo que
+   * marcan sus indicadores.
+   *
+   * Y las pestañas no están muertas: llevan a la biblioteca, que sin
+   * archivos explica qué falta. La única que se apaga es IMPORT, porque
+   * importar cero archivos no es una pantalla. */
 
   return (
     <ShellFrame className="app-shell" mode={mode}>
@@ -90,12 +98,24 @@ export default function Shell({ children }: { children: ReactNode }) {
           orbe y los botones de ventana y NADA MÁS —CLAUDE.md es explícito—
           y además el platillo del canto superior baja justo ahí: lo que se
           pusiera se lo comería la silueta. */}
-      {mode === "full" && hasMedia && (
-        <ShellToolbar tabs={tabs} active={active} onSelect={select} />
+      {mode === "full" && (
+        <ShellToolbar
+          tabs={tabs}
+          active={active}
+          onSelect={select}
+          hasMedia={hasMedia}
+        />
       )}
 
       <ShellBody
-        rail={rail}
+        rail={
+          <LibraryRail
+            tabs={tabs}
+            active={active}
+            onSelect={select}
+            inlineIcons={mode === "full"}
+          />
+        }
         stageHeader={
           /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS no
              encabeza nada: se leía como si los ajustes fueran de esa
@@ -103,7 +123,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           root !== null && view !== "settings" ? <StageHeader path={root} /> : undefined
         }
         stage={children}
-        side={hasMedia ? <CardInfo /> : undefined}
+        side={<CardInfo />}
         sideLabel={STRINGS.meta.card}
         status={
           <StatusStrip

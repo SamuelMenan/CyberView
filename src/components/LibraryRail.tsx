@@ -19,6 +19,8 @@ import "./LibraryRail.css";
 export interface RailTab<T extends string> {
   id: T;
   label: string;
+  /** Apagada cuando todavía no puede hacer nada. Se ve, no se pulsa. */
+  disabled?: boolean;
 }
 
 /* ── Los glifos ───────────────────────────────────────────────────────
@@ -109,7 +111,8 @@ export default function LibraryRail<T extends string>({
   inlineIcons = false,
 }: {
   tabs: RailTab<T>[];
-  active: T;
+  /** `null` cuando no hay ninguna: la pantalla de origen no es una pestaña. */
+  active: T | null;
   onSelect: (id: T) => void;
   /**
    * Iconos dentro de la fila en vez de en columna sobre el saliente.
@@ -143,6 +146,10 @@ export default function LibraryRail<T extends string>({
             type="button"
             className={tab.id === active ? "rail-tab is-active" : "rail-tab"}
             aria-current={tab.id === active ? "page" : undefined}
+            /* Apagada, no escondida. Que la entrada exista dice qué va a
+               poder hacerse; que esté apagada dice que todavía no. Es el
+               mismo criterio que ya siguen los menús. */
+            disabled={tab.disabled}
             onClick={() => onSelect(tab.id)}
           >
             {inlineIcons && (

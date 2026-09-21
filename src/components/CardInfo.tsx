@@ -5,7 +5,7 @@ import { useMetadata } from "../hooks/useMetadata";
 import { pixelsFor, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
-import { formatSize } from "../strings";
+import { formatSize, STRINGS } from "../strings";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * CardInfo — el panel derecho, como en la referencia.
@@ -35,29 +35,44 @@ export default function CardInfo() {
 
   return (
     <div className="card">
-      {selected !== null && (
-        <>
-          {/* Un pozo con una imagen dentro, no una `GalleryCell`: la
-              celda trae nombre recortado por el medio, banda de vídeo y
-              estados de selección, y ninguno significa nada en un panel
-              que ya dice cuál es el archivo. */}
-          <div className="side-art cv-in">
-            {selected.kind === "image" && (
-              <img src={thumbUrl(selected.path, pixelsFor(ART_STEP))} alt="" />
-            )}
-          </div>
+      {/* El pozo y la fila están SIEMPRE, con archivo o sin él.
 
-          {/* A sangre en `--cv-select`: en la referencia el azul toca los
-              dos bordes del panel, sin margen. Es lo que la hace leer como
-              "esto es lo seleccionado" y no como una fila más. */}
-          <div className="side-row">
-            <span className="side-name">{selected.fileName}</span>
-            <span className="side-t">{formatSize(selected.size)}</span>
-          </div>
-        </>
+          Antes el panel entero no existía hasta que había datos, y con él
+          aparecían el riel y la barra de herramientas: la aplicación se
+          montaba a trozos delante del usuario. Un panel vacío dice "aquí
+          va la ficha del archivo"; un panel que no está no dice nada, y
+          encima mueve todo lo demás el día que llega.
+
+          Un pozo con una imagen dentro, no una `GalleryCell`: la celda
+          trae nombre recortado por el medio, banda de vídeo y estados de
+          selección, y ninguno significa nada en un panel que ya dice cuál
+          es el archivo. */}
+      <div className="side-art cv-in">
+        {selected !== null && selected.kind === "image" && (
+          <img src={thumbUrl(selected.path, pixelsFor(ART_STEP))} alt="" />
+        )}
+      </div>
+
+      {selected !== null ? (
+        /* A sangre en `--cv-select`: en la referencia el azul toca los
+           dos bordes del panel, sin margen. Es lo que la hace leer como
+           "esto es lo seleccionado" y no como una fila más. */
+        <div className="side-row">
+          <span className="side-name">{selected.fileName}</span>
+          <span className="side-t">{formatSize(selected.size)}</span>
+        </div>
+      ) : (
+        /* Sin azul: no hay nada seleccionado, y pintar la fila de
+           selección sería afirmar lo contrario. */
+        <div className="side-row is-empty">
+          <span className="side-name">{STRINGS.meta.noSelection}</span>
+        </div>
       )}
 
-      <MetaPanel meta={meta} labels={labels} />
+      {/* La ficha, solo con archivo. Una ficha EXIF sin sujeto son
+          rótulos sueltos, y su propio mensaje de "sin datos" hablaría de
+          una foto que no existe. */}
+      {selected !== null && <MetaPanel meta={meta} labels={labels} />}
     </div>
   );
 }
