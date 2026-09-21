@@ -50,25 +50,8 @@
   border-left: calc(7 * var(--cv-u)) solid var(--cv-ink);
 }
 
-.transport-bar {
-  flex: 1 1 auto;
-  height: calc(8 * var(--cv-u));
-  padding: var(--cv-hairline);
-  background: var(--cv-well);
-}
-
-/* Bloques segmentados, como la barra de progreso de Windows 2000 y como
- * la de la referencia. El verde es confirmación: mide algo que avanza. */
-.transport-fill {
-  height: 100%;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--cv-phosphor) 0,
-    var(--cv-phosphor) calc(2 * var(--cv-u)),
-    transparent calc(2 * var(--cv-u)),
-    transparent calc(4 * var(--cv-u))
-  );
-}
+/* La barra en sí es `.cv-progress` del kit: la misma que usa la
+ * importación. Aquí ya no hay copia que se desincronice. */
 
 .transport-time {
   flex: 0 0 auto;

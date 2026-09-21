@@ -7,6 +7,7 @@
 
 import { useMemo } from "react";
 
+import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
 import { formatSize, STRINGS } from "../strings";
 
@@ -26,7 +27,30 @@ export function useShellFoot(): ShellFoot {
   const items = useLibrary((s) => s.items);
   const totals = useLibrary((s) => s.totals);
 
+  /* La copia manda sobre el escaneo. El pie es donde el aparato dice qué
+   * está haciendo AHORA, y mientras copiaba se quedaba anunciando
+   * SCAN COMPLETE, que es lo que había hecho antes. */
+  const run = useImportRun((s) => s.status);
+  const done = useImportRun((s) => s.done);
+  const runTotal = useImportRun((s) => s.total);
+  const runBytes = useImportRun((s) => s.bytes);
+
   return useMemo(() => {
+    if (run === "running") {
+      return {
+        status: STRINGS.import.copying,
+        counts: `${done} / ${runTotal}`,
+        totalLabel: STRINGS.foot.total,
+        totalValue: formatSize(runBytes),
+        running: true,
+        /* Aquí SÍ hay fracción, al revés que en el escaneo: la
+         * importación conoce su total desde el primer archivo porque el
+         * plan ya está calculado. */
+        progress: runTotal === 0 ? 0 : done / runTotal,
+        readout: formatSize(runBytes),
+      };
+    }
+
     if (state === "idle") {
       return { status: STRINGS.foot.idle, running: false, progress: null };
     }
@@ -55,5 +79,5 @@ export function useShellFoot(): ShellFoot {
       progress: running ? 1 : null,
       readout: formatSize(totals.bytes),
     };
-  }, [items, state, totals]);
+  }, [done, items, run, runBytes, runTotal, state, totals]);
 }

@@ -17,9 +17,11 @@
  * `?demo=1`. Nada más. Sin ese parámetro este archivo no toca un solo
  * store, así que no puede afectar a la aplicación de verdad.
  *
- * Se combina con `?mode=min` / `?mode=full`, que ya existía.
+ * Se combina con `?mode=min` / `?mode=full`, que ya existía, y con
+ * `?copying=1`, que deja una importación a medias.
  */
 
+import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
 import { useUi } from "../store/ui";
@@ -101,6 +103,35 @@ export function seedDemo(): void {
   /* Directo a la biblioteca. La pantalla de origen ya se puede revisar
    * sin demo; lo que necesita datos es la cuadrícula. */
   useUi.getState().setView("library");
+
+  seedCopying();
+}
+
+/* Una copia a medias, con `?demo=1&copying=1`.
+ *
+ * Es el único estado del programa que no se puede mirar sin provocarlo:
+ * para verlo de verdad hay que copiar archivos de verdad, y entonces ya
+ * es tarde para arreglar la barra. Se siembra el store directamente, sin
+ * pasar por `start`, que hablaría con Rust.
+ *
+ * Los números no son redondos a propósito: con 40/120 se ve si la barra
+ * reparte bien los bloques, y con un tamaño de tres cifras se ve si la
+ * lectura baila al crecer — que es justo lo que arregla el `tabular-nums`
+ * del pie. */
+function seedCopying(): void {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("copying") !== "1") return;
+
+  useImportRun.setState({
+    status: "running",
+    done: 40,
+    total: 120,
+    bytes: 128_450_000,
+    failures: [],
+    summary: null,
+    error: null,
+  });
+  useUi.getState().setView("import");
 }
 
 /**

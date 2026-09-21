@@ -58,8 +58,8 @@ export default function TransportBar({
         <i className="transport-glyph" />
       </button>
 
-      <div className="transport-bar cv-in">
-        <div className="transport-fill" style={{ width: `${pct}%` }} />
+      <div className="cv-progress cv-in">
+        <div className="cv-progress-fill" style={{ width: `${pct}%` }} />
       </div>
       {readout !== undefined && <span className="transport-time">{readout}</span>}
     </>

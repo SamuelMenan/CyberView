@@ -4,7 +4,7 @@ import "./ImportView.css";
 
 import { chooseFolder } from "../services/dialog";
 import { defaultDestination, planImport } from "../services/import";
-import { useImportRun } from "../hooks/useImportRun";
+import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
@@ -105,8 +105,10 @@ export default function ImportView() {
   const [error, setError] = useState<CvErrorPayload | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, Resolution>>({});
 
-  const handleError = useCallback((next: CvErrorPayload) => setError(next), []);
-  const run = useImportRun(handleError);
+  /* El avance vive en el store y no aquí: la copia sigue aunque se salga
+   * de esta pantalla, y la franja de estado del chasis tiene que poder
+   * leerlo. Ver `store/importRun.ts`. */
+  const run = useImportRun();
 
   useEffect(() => {
     let current = true;
@@ -133,6 +135,8 @@ export default function ImportView() {
     let current = true;
     setError(null);
     setResolutions({});
+    /* El resumen de la copia anterior no describe este plan. */
+    run.reset();
 
     planImport(
       items.map((item) => item.path),
@@ -151,7 +155,9 @@ export default function ImportView() {
     return () => {
       current = false;
     };
-  }, [destination, items]);
+    /* `run.reset` es estable: zustand no la recrea. Se lista porque la
+     * regla de dependencias lo pide, no porque cambie. */
+  }, [destination, items, run.reset]);
 
   const conflicts = useMemo(
     () => plan?.entries.filter((entry) => entry.status === "conflict") ?? [],
@@ -207,7 +213,15 @@ export default function ImportView() {
         </button>
       </div>
 
-      {error !== null && <p className="import-error">{error.message}</p>}
+      {/* Los dos errores se enseñan en el mismo sitio: para el usuario no
+          hay diferencia entre "no se pudo calcular el plan" y "no se pudo
+          copiar", y dos huecos distintos para lo mismo solo hacen que uno
+          de los dos no se mire nunca. */}
+      {(error ?? run.error) !== null && (
+        <p className="import-error" role="alert">
+          {(error ?? run.error)?.message}
+        </p>
+      )}
 
       {totals !== undefined && (
         <div className="import-totals cv-well cv-in">
@@ -272,8 +286,24 @@ export default function ImportView() {
             <button type="button" className="cv-btn cv-out" onClick={run.cancel}>
               {STRINGS.import.cancel}
             </button>
+            {/* La barra existía en el sistema visual desde la sesión 4 y
+                la copia no la enseñaba: `useImportRun` ya traía `done`,
+                `total` y `bytes`, y lo único que se veía era "3/40" en
+                texto. Copiar 400 archivos sin barra deja al usuario
+                mirando un número que sube.
+
+                La fracción es de ARCHIVOS y no de bytes: Rust cuenta los
+                dos, pero el total en bytes es el planeado y el copiado
+                real difiere en cuanto un conflicto se salta, así que la
+                barra retrocedería. El tamaño va al lado, como lectura. */}
+            <div className="cv-progress cv-in">
+              <div
+                className="cv-progress-fill"
+                style={{ width: `${run.total === 0 ? 0 : Math.round((run.done / run.total) * 100)}%` }}
+              />
+            </div>
             <span className="import-status is-running">
-              {STRINGS.import.copying} {run.done}/{run.total}
+              {STRINGS.import.copying} {run.done}/{run.total} · {formatSize(run.bytes)}
             </span>
           </>
         ) : (

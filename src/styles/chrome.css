@@ -415,3 +415,37 @@
   font-size: var(--cv-fs-ui);
   color: var(--cv-red);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Barra de progreso.
+ *
+ * Bloques segmentados, nunca relleno liso: es la barra de Windows 2000 y
+ * la de las dos referencias, y la diferencia se nota — un relleno
+ * continuo sobre un pozo de 8du parece una barra de carga de una web.
+ *
+ * Estaba dentro de `TransportBar.css` como `.transport-bar`, y la
+ * importación necesitaba la misma. Copiarla habría sido la tercera vez
+ * que este proyecto tropieza con lo mismo: las tres vistas ya copiaron a
+ * mano la receta del botón y las tres copias se olvidaron del `:hover`.
+ * Sube al kit y la usan las dos.
+ *
+ * El verde es confirmación, no decoración: mide algo que avanza.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+.cv-progress {
+  flex: 1 1 auto;
+  height: calc(8 * var(--cv-u));
+  padding: var(--cv-hairline);
+  background: var(--cv-well);
+}
+
+.cv-progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-phosphor) 0,
+    var(--cv-phosphor) calc(2 * var(--cv-u)),
+    transparent calc(2 * var(--cv-u)),
+    transparent calc(4 * var(--cv-u))
+  );
+}

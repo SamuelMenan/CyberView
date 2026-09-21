@@ -137,6 +137,20 @@
   gap: var(--cv-grid-3);
 }
 
+/* La barra se lleva el sitio que sobra; el botón y la lectura, el suyo.
+ * `.cv-progress` ya trae `flex: 1 1 auto`, así que aquí solo se fijan
+ * los que NO crecen — sin esto la lectura de bytes se encoge al cambiar
+ * de "1.2 MB" a "340.5 MB" y el texto baila mientras copia. */
+.import-foot > .cv-btn,
+.import-foot > .import-status {
+  flex: 0 0 auto;
+}
+
+.import-status.is-running {
+  /* Tabular: el contador sube y las cifras tienen que quedarse quietas. */
+  font-variant-numeric: tabular-nums;
+}
+
 .import-note,
 .import-status {
   font-family: var(--cv-font-tech);
