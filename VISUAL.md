@@ -132,6 +132,14 @@ retoque.
   marco azul y el fondo se confunden y los codos no se ven.
 - **`isPointInFill`** sobre el `<path>` para medir el canto real, no el
   aparente.
+- **El medio pixel de la region.** `flattenPath` lee el trazado con
+  `getPointAtLength`, que devuelve coordenadas del PROPIO path e ignora
+  la transformacion del `<g>` padre. La silueta se dibuja con
+  `translate(0.5 0.5)` —el trazo de 1px monta a caballo sobre la linea—
+  asi que sin compensarlo la region recortaba medio pixel por encima y a
+  la izquierda, y la mitad exterior del contorno se perdia en todo el
+  perimetro. Se veia como un borde mas fino que el filo claro de al lado,
+  o sea como dos bordes distintos.
 - Medir **las cajas del interior**, no solo el trazado del SVG. Un `position`
   pisado colapsa el escenario sin que el SVG cambie ni un píxel.
 

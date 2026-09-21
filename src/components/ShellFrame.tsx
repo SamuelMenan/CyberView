@@ -488,8 +488,30 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
   /* El brillo del canto superior. Es el MISMO trazado del borde, no una
    * aproximación: se dibuja desplazado 1px hacia abajo con un transform,
    * así sigue el platillo curva a curva. La primera versión usaba un
-   * segmento recto y se despegaba del canto a mitad de recorrido. */
-  const rim = `M${n(x0 + rTl)} ${n(scoop * 0.55)}${topEdge}`;
+   * segmento recto y se despegaba del canto a mitad de recorrido.
+   *
+   * Y ahora **entra en las dos esquinas** en vez de empezar y terminar
+   * en ellas.
+   *
+   * Antes iba de `x0 + rTl` a `W - rTr`, o sea justo de esquina a
+   * esquina: por el tramo recto se veían DOS líneas —el contorno oscuro y
+   * este filo claro— y al llegar a la curva el filo desaparecía de golpe,
+   * con su casquete redondo y todo. El canto parecía cortado, y el borde
+   * parecía cambiar de aspecto a mitad de recorrido. Se ve sobre todo en
+   * oscuro, donde el filo contrasta mucho más con la placa.
+   *
+   * Metiéndolo por los dos arcos se arregla solo, y por un motivo bonito:
+   * el desplazamiento es 1px hacia ABAJO, que sobre el canto horizontal
+   * es 1px hacia dentro, pero según la curva se endereza deja de serlo, y
+   * al llegar al lateral vale cero — el filo se funde con el contorno en
+   * vez de terminar. La transición no hay que dibujarla, sale de la
+   * geometría. */
+  const rim = [
+    `M${n(x0)} ${n(rTl + scoop)}`,
+    arc(rTl, rTl, 1, x0 + rTl, scoop * 0.55),
+    topEdge,
+    arc(rTr, rTr, 1, W, rTr),
+  ].join("");
 
   return { outline, upper, rim, pill };
 }
@@ -571,7 +593,19 @@ export default function ShellFrame({
     const path = outlineRef.current;
     if (path === null || parts === null) return;
 
-    const points = flattenPath(path, window.devicePixelRatio || 1);
+    /* El 0.5 es el `translate(0.5 0.5)` del `<g>` que dibuja la silueta.
+     *
+     * `getPointAtLength` devuelve el trazado en SU sistema de
+     * coordenadas, sin la transformación del padre, así que la región se
+     * recortaba medio píxel por encima y a la izquierda de donde está
+     * pintado el contorno. Como el trazo de 1px monta a caballo sobre la
+     * línea, esa mitad de fuera se perdía **en todo el perímetro**: el
+     * contorno oscuro salía a medio píxel mientras el filo claro salía
+     * entero, y a simple vista son dos bordes distintos.
+     *
+     * Medio píxel de desajuste se ve. No se veía antes porque no había
+     * un filo claro justo al lado con el que compararlo. */
+    const points = flattenPath(path, window.devicePixelRatio || 1, 0.5);
     if (points.length === 0) return;
 
     void setWindowShape(points).catch(() => {

@@ -32,8 +32,19 @@ const STEP_PX = 2;
  * `scale` lleva de píxeles CSS a físicos: Win32 razona en píxeles del
  * dispositivo, y en un monitor al 150 % una silueta sin escalar recortaría
  * dos tercios de la ventana.
+ *
+ * `offset` es la traslación del `<g>` que contiene al trazado.
+ * `getPointAtLength` devuelve coordenadas en el sistema del PROPIO path e
+ * ignora la transformación del padre, así que sin esto la región queda
+ * desplazada respecto a lo pintado. Medio píxel basta para que el
+ * contorno se recorte por la mitad en todo el perímetro y se vea más fino
+ * que el filo que lleva al lado.
  */
-export function flattenPath(path: SVGPathElement, scale: number): ShapePoint[] {
+export function flattenPath(
+  path: SVGPathElement,
+  scale: number,
+  offset = 0,
+): ShapePoint[] {
   const total = path.getTotalLength();
   if (!Number.isFinite(total) || total <= 0) return [];
 
@@ -42,7 +53,7 @@ export function flattenPath(path: SVGPathElement, scale: number): ShapePoint[] {
 
   for (let i = 0; i < count; i += 1) {
     const at = path.getPointAtLength((i / count) * total);
-    points.push({ x: at.x * scale, y: at.y * scale });
+    points.push({ x: (at.x + offset) * scale, y: (at.y + offset) * scale });
   }
 
   return points;
