@@ -16,11 +16,11 @@ export interface ShapePoint {
 
 /* Cada cuántos píxeles de recorrido se toma un punto.
  *
- * El canto de una región GDI sale dentado igualmente —no hay suavizado—,
- * así que bajar de 2px no compra nitidez, solo puntos. A 2px una silueta
- * de ~3000px de contorno son unos 1500 vértices, que `CreatePolygonRgn`
- * digiere sin notarlo. */
-const STEP_PX = 2;
+ * El polígono aproxima la curva con cuerdas de este paso. A 1px se
+ * duplican los vértices (~3.000 para una silueta de ~3.000px de contorno,
+ * muy por debajo del tope de 20.000 de shape.rs) y se parten los escalones
+ * por la mitad. */
+const STEP_PX = 1;
 
 /**
  * Convierte un `<path>` de SVG en la polilínea que Win32 necesita.
@@ -64,8 +64,18 @@ export function flattenPath(
  * feo pero funciona. Peor sería no arrancar por no poder recortar.
  */
 export async function setWindowShape(points: ShapePoint[]): Promise<void> {
+  const t0 = typeof performance !== "undefined" ? performance.now() : 0;
   try {
     await invoke("set_window_shape", { points });
+    if (
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("edge") === "1"
+    ) {
+      const dt = typeof performance !== "undefined" ? performance.now() - t0 : 0;
+      console.log(
+        `[edge] setWindowShape: ${points.length} vértices en ${dt.toFixed(2)}ms`,
+      );
+    }
   } catch (rejection) {
     throw toCvError(rejection);
   }

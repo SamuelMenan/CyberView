@@ -67,12 +67,12 @@ Es decir: aunque la geometría fuera perfecta, el antialiasing del SVG se mezcla
       - [x] Se quitan el `translate(0.5 0.5)` y el `W = w - 1`, que existían justo para compensar el trazo montado.
     - [x] Verificar: con `?edge=1`, cero magenta en todo el contorno. Y en la ventana real, el canto izquierdo con el mismo grosor y el mismo color que el derecho — que hoy no lo tienen.
 
-- [ ] **Parte 2 — El dentado**
+- [x] **Parte 2 — El dentado**
   Dijiste que el canto se ve dentado. Una parte es inevitable y está asumida: `shape.rs` lo dice —"GDI no interpola una región"— y `CLAUDE.md` lo llama parte de la época, no un defecto a esconder.
   Lo que sí se puede mejorar es cuánto:
-  - [ ] `STEP_PX = 2` en `services/shape.ts`: el polígono aproxima la curva con cuerdas de 2px. Bajar a 1 duplica los vértices (~3.000, muy por debajo del tope de 20.000 de `shape.rs`) y parte los escalones por la mitad.
-  - [ ] Medir antes y después el número de vértices y el tiempo de `setWindowShape`, para no cambiar dentado por tirones al redimensionar.
-  - [ ] Verificar: captura ampliada de la misma curva antes y después. Si a 1px no se nota, se revierte y se deja escrito que 2 era suficiente.
+  - [x] `STEP_PX = 2` en `services/shape.ts`: el polígono aproxima la curva con cuerdas de 2px. Bajar a 1 duplica los vértices (~3.000, muy por debajo del tope de 20.000 de `shape.rs`) y parte los escalones por la mitad.
+  - [x] Medir antes y después el número de vértices y el tiempo de `setWindowShape`, para no cambiar dentado por tirones al redimensionar.
+  - [x] Verificar: captura ampliada de la misma curva antes y después. Si a 1px no se nota, se revierte y se deja escrito que 2 era suficiente.
 
 ---
 
