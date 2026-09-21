@@ -1,0 +1,93 @@
+# El canto de la silueta: la línea blanca y lo que venga detrás
+
+> Copiado de la especificación técnica para resolver la línea clara en el canto de la silueta en modo mínimo.
+
+## Contexto
+
+En modo mínimo la ventana se recorta a la silueta con `SetWindowRgn`, y en el canto aparece una línea clara que recorre el contorno, muy visible por el lado izquierdo, a lo largo del saliente.
+
+Llevo cuatro intentos y ninguno la ha quitado: extendí el filo por las esquinas, compensé medio píxel en la región, bajé las tejas al saliente, bajé el orbe, y unifiqué los dos cantos de las placas. Cada uno de esos arreglaba un defecto real —están todos verificados— pero ninguno era éste, porque yo buscaba un problema de geometría y esto no lo es.
+
+Lo que lo hizo difícil, y hay que decirlo para no repetirlo:
+
+- Medí contra una silueta que no correspondía. La pestaña del navegador estaba oculta; sin frames no se disparan `ResizeObserver` ni `requestAnimationFrame`, así que el SVG conservaba el tamaño anterior mientras `getBoundingClientRect` ya daba el nuevo.
+- Busqué en Chrome un fallo que solo existe con región. En el navegador no hay recorte: el fallo es invisible ahí por construcción.
+- Fui pieza por pieza en vez de enumerar las causas posibles. Esto empieza por un inventario y un experimento que distingue entre ellas.
+
+---
+
+## La causa, y por qué encaja
+
+Dos cosas se suman, y las dos están medidas en el código:
+
+### 1. La región se come el contorno por la izquierda y por arriba
+
+`ShellFrame.tsx` dibuja la silueta con el trazo montado a caballo sobre la línea: `<g transform="translate(0.5 0.5)">` y `strokeWidth="1"`. Un punto $p$ del trazado acaba pintado ocupando $[p, p+1]$ en el lienzo.
+
+La región sale de `flattenPath(path, dpr, 0.5) → (p + 0.5) * dpr`, y `shape.rs:61` hace `p.x.round()`. Con `dpr = 1`:
+
+| canto | trazo pintado | región tras `round()` | resultado |
+|---|---|---|---|
+| izquierda ($p = 0$) | columna $[0, 1]$ | $0.5 \to 1$ | se recorta la columna 0: desaparece el contorno entero |
+| arriba ($p = 0$) | fila $[0, 1]$ | $0.5 \to 1$ | lo mismo |
+| derecha ($p = w-1$) | columna $[w-1, w]$ | $w-0.5 \to w$ | se conserva |
+
+`f64::round` redondea el 0.5 alejándose de cero, así que sesga la región medio píxel a la derecha y abajo. Por eso el defecto es asimétrico y aparece a la izquierda. Y el saliente es el único tramo largo donde el contorno vale exactamente $x = 0$, así que es donde se pierde el 100 % del trazo.
+
+Predicción comprobable: el defecto depende del DPI. A dpr 1.0 el canto expuesto es relleno puro; a 1.5 es mitad y mitad; a dpr 2.0 desaparece, porque $0.5 \times 2 = 1.0$ no redondea.
+
+### 2. Y lo que hay detrás es casi blanco
+
+`reset.css:35` — `body { background: var(--cv-face) }`, que es `#EFF4FB` en claro y `#323D5E` en oscuro. Cualquier píxel que la región conserve y el SVG no pinte, sale de ahí. Además `tauri.conf.json` no declara `backgroundColor`, así que el sustrato en cualquier frame sin componer es el blanco por defecto de WebView2.
+
+Es decir: aunque la geometría fuera perfecta, el antialiasing del SVG se mezcla contra un fondo casi blanco mientras la región corta en duro.
+
+---
+
+## Plan de trabajo
+
+- [x] **Parte 0 — Poder ver el fallo y medirlo**
+  - [x] `?edge=1` en `dev/fixture.ts` (donde ya viven `demo` y `copying`):
+    - Pinta `body` de magenta (`#ff00ff`)
+    - Saca por consola `innerWidth`/`innerHeight`, `devicePixelRatio`, `--cv-scale`, el tamaño real de `.shell` y los cuatro extremos del trazado.
+  - [x] Magenta porque no aparece en ninguna paleta del proyecto: cualquier píxel magenta es un píxel que la región conserva y el SVG no pinta.
+  - [x] Verificar: captura o comprobación de la ventana real con `?edge=1`. Si la línea sale magenta → confirmada la causa 2. Si sigue clara pero no magenta → es el relleno de la placa base, causa 1. Las dos cosas a la vez es lo esperado.
+
+- [ ] **Parte 1 — La línea blanca**
+  Dos arreglos independientes. El primero es la red de seguridad y el segundo es la causa.
+  - [ ] **1a. Que lo que asome no sea claro**
+    - [ ] `reset.css`: `body` deja de ser `--cv-face` y pasa a `--cv-shell-edge` (el color del propio contorno).
+    - [ ] `tauri.conf.json`: añadir `"backgroundColor"` con ese mismo valor, para el frame de arranque y los redimensionados.
+    - No tapa el fallo: lo hace invisible aunque la región se desvíe medio píxel, que es la tolerancia que no teníamos. Y `--cv-face` como fondo de página nunca tuvo sentido — el chasis ocupa la ventana entera.
+  - [ ] **1b. Que la región y lo pintado coincidan de verdad**
+    - La raíz es que el trazo va montado sobre la línea, así que el borde exterior de lo pintado no es el trazado: está medio píxel fuera. Ningún offset uniforme puede ser correcto en los cuatro lados a la vez — el que arregla la izquierda rompe la derecha. Lo comprobé y es simétrico.
+    - La salida es hacer el trazo interior:
+      - [ ] Recortar el contorno contra su propio relleno con el `clipPath` que ya existe (`clipId`), y dibujarlo a `strokeWidth="2"`. La mitad de fuera se recorta y queda 1px dentro del trazado.
+      - [ ] Entonces lo pintado termina exactamente en el trazado, y `flattenPath(path, dpr, 0)` con `W = w`, `H = h` hace que la región coincida. El redondeo pasa a comerse, como mucho, antialiasing — y por igual en los cuatro lados.
+      - [ ] Se quitan el `translate(0.5 0.5)` y el `W = w - 1`, que existían justo para compensar el trazo montado.
+    - [ ] Verificar: con `?edge=1`, cero magenta en todo el contorno. Y en la ventana real, el canto izquierdo con el mismo grosor y el mismo color que el derecho — que hoy no lo tienen.
+
+- [ ] **Parte 2 — El dentado**
+  Dijiste que el canto se ve dentado. Una parte es inevitable y está asumida: `shape.rs` lo dice —"GDI no interpola una región"— y `CLAUDE.md` lo llama parte de la época, no un defecto a esconder.
+  Lo que sí se puede mejorar es cuánto:
+  - [ ] `STEP_PX = 2` en `services/shape.ts`: el polígono aproxima la curva con cuerdas de 2px. Bajar a 1 duplica los vértices (~3.000, muy por debajo del tope de 20.000 de `shape.rs`) y parte los escalones por la mitad.
+  - [ ] Medir antes y después el número de vértices y el tiempo de `setWindowShape`, para no cambiar dentado por tirones al redimensionar.
+  - [ ] Verificar: captura ampliada de la misma curva antes y después. Si a 1px no se nota, se revierte y se deja escrito que 2 era suficiente.
+
+---
+
+## Reglas para ejecutar esto
+
+1. Un commit por parte, para que cada uno se pueda revertir solo.
+2. `npx tsc --noEmit`, `npm test`, `cargo test`, `cargo clippy -- -D warnings` antes de cada commit.
+3. `svg.width === shell.width` antes de creerse una medida, y forzar un frame con una captura si la pestaña está oculta. Las dos trampas están en `VISUAL.md` §8.
+4. Las piezas redondas se miden por su circunferencia, no por las esquinas de su caja.
+
+---
+
+## Lo que no se toca
+
+- El `PROFILE` de la silueta. Está medido punto a punto sobre `referenciacontraste.jpg`. Nada de este plan cambia una curva: el fallo es de píxeles y de fondo, no de forma.
+- `transparent: true`. Sigue descartado (`CLAUDE.md`): dejaría un rectángulo que se traga los clics. La región se queda.
+- Ninguna dependencia nueva.
+- El modo completo. Ahí no hay región y no hay nada que arreglar.

@@ -702,6 +702,7 @@ export default function ShellFrame({
                    lo recortado y lo dibujado no puedan discrepar. */}
             <path
               ref={outlineRef}
+              data-shell-outline="true"
               d={parts.outline}
               /* A tamaño completo se rellena con la placa SUPERIOR, no con
                  la base. La base es el azul claro que en el modo mínimo

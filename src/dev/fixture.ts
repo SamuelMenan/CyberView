@@ -17,8 +17,9 @@
  * `?demo=1`. Nada más. Sin ese parámetro este archivo no toca un solo
  * store, así que no puede afectar a la aplicación de verdad.
  *
- * Se combina con `?mode=min` / `?mode=full`, que ya existía, y con
- * `?copying=1`, que deja una importación a medias.
+ * Se combina con `?mode=min` / `?mode=full`, que ya existía, con
+ * `?copying=1`, que deja una importación a medias, y con `?edge=1`,
+ * que pinta body de magenta y saca por consola las métricas del canto.
  */
 
 import { useImportRun } from "../store/importRun";
@@ -30,6 +31,104 @@ import type { MediaItem } from "../types/media";
 export function isDemo(): boolean {
   if (typeof window === "undefined") return false;
   return new URLSearchParams(window.location.search).get("demo") === "1";
+}
+
+export function isEdgeDebug(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("edge") === "1";
+}
+
+/**
+ * Modo de diagnóstico de cantos (?edge=1).
+ *
+ * Pinta el fondo de magenta (#ff00ff) para que cualquier píxel expuesto
+ * que la región conserve y el SVG no pinte sea inmediatamente identificable.
+ * Además, saca por consola las métricas de la ventana, el escalado, el tamaño
+ * real de .shell y los extremos del trazado de la silueta.
+ */
+export function applyEdgeDebug(): void {
+  if (!isEdgeDebug()) return;
+
+  if (typeof document !== "undefined") {
+    document.body.style.backgroundColor = "#ff00ff";
+    if (document.documentElement) {
+      document.documentElement.style.backgroundColor = "#ff00ff";
+    }
+  }
+
+  if (typeof window === "undefined") return;
+
+  let loggedOnce = false;
+
+  const measureAndLog = () => {
+    const shell = document.querySelector(".shell") as HTMLElement | null;
+    const svg = document.querySelector(".shell-frame") as SVGSVGElement | null;
+    if (!shell || !svg) return false;
+
+    const shellRect = shell.getBoundingClientRect();
+    const svgRect = svg.getBoundingClientRect();
+
+    // VISUAL.md §8: svg.width === shell.width antes de creerse una medida
+    if (shellRect.width === 0 || Math.abs(shellRect.width - svgRect.width) > 1) {
+      return false;
+    }
+
+    const path =
+      (svg.querySelector("[data-shell-outline]") as SVGPathElement | null) ??
+      (svg.querySelector("path[stroke]") as SVGPathElement | null) ??
+      (svg.querySelector("path") as SVGPathElement | null);
+
+    let minX = 0;
+    let maxX = 0;
+    let minY = 0;
+    let maxY = 0;
+
+    if (path && typeof path.getBBox === "function") {
+      try {
+        const bbox = path.getBBox();
+        minX = bbox.x;
+        minY = bbox.y;
+        maxX = bbox.x + bbox.width;
+        maxY = bbox.y + bbox.height;
+      } catch {
+        // En caso de que el SVG no esté renderizado todavía
+      }
+    }
+
+    const cvScale =
+      getComputedStyle(document.documentElement).getPropertyValue("--cv-scale").trim() ||
+      getComputedStyle(document.body).getPropertyValue("--cv-scale").trim() ||
+      "1";
+
+    console.log("[edge] innerWidth:", window.innerWidth, "innerHeight:", window.innerHeight);
+    console.log("[edge] devicePixelRatio:", window.devicePixelRatio);
+    console.log("[edge] --cv-scale:", cvScale);
+    console.log("[edge] .shell real size:", { width: shellRect.width, height: shellRect.height });
+    console.log("[edge] extremos del trazado:", { minX, maxX, minY, maxY });
+
+    return true;
+  };
+
+  const schedule = () => {
+    requestAnimationFrame(() => {
+      if (!measureAndLog()) {
+        schedule();
+      } else if (!loggedOnce) {
+        loggedOnce = true;
+        const shell = document.querySelector(".shell");
+        if (shell && typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => {
+            requestAnimationFrame(measureAndLog);
+          });
+          ro.observe(shell);
+        }
+      }
+    });
+  };
+
+  if (typeof requestAnimationFrame === "undefined") return;
+
+  schedule();
 }
 
 /* Una tarjeta Sony creíble: rutas de cámara reales, nombres correlativos,

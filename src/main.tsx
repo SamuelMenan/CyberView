@@ -11,7 +11,7 @@ import "./styles/tokens.dark.css";
 import "./styles/chrome.css";
 
 import App from "./App";
-import { seedDemo } from "./dev/fixture";
+import { applyEdgeDebug, seedDemo } from "./dev/fixture";
 import { applyChassisScale, applyStoredTheme } from "./startup";
 
 /* La escala ANTES de montar: cambia `--cv-u`, o sea todas las medidas
@@ -27,6 +27,10 @@ applyStoredTheme();
 /* Y sembrar también antes: hacerlo después haría parpadear la pantalla
  * vacía y ensuciaría cualquier captura. Sin `?demo=1` no hace nada. */
 seedDemo();
+
+/* Diagnóstico visual del canto: pinta body de magenta y mide el trazado.
+ * Sin `?edge=1` no hace nada. */
+applyEdgeDebug();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
