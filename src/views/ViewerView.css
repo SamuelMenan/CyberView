@@ -1,0 +1,96 @@
+/* CyberView — el visor.
+ *
+ * Vive dentro del escenario, que ya es negro: aquí no se pinta fondo, se
+ * usa el que hay. Es lo que hace que una foto se lea como mirada por un
+ * visor y no como una imagen puesta en una página.
+ */
+
+.viewer {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* El hueco de la imagen se lleva todo lo que sobra. `min-height: 0`
+ * porque un hijo flex no encoge por debajo de su contenido sin él, y una
+ * foto de 4000px lo empujaría todo fuera del escenario. */
+.viewer-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  /* 16du por arriba y por los lados, y no 12: los corchetes de visor del
+   * escenario van a `inset: 10du` con brazos de 14, así que una foto a
+   * 12 se los come. Son una de las señas del diseño y con el visor
+   * abierto es cuando más sentido tienen — literalmente es lo que se
+   * está mirando por ellos.
+   *
+   * Abajo, lo que ocupan los controles flotantes, para que no tapen la
+   * parte baja de la foto. */
+  padding: calc(16 * var(--cv-u)) calc(16 * var(--cv-u)) calc(44 * var(--cv-u));
+}
+
+/* Entra entera, sin recortar, y **se ajusta al hueco en los dos
+ * sentidos**: se encoge si no cabe y se agranda si sobra sitio.
+ *
+ * La primera versión solo encogía, con el argumento de que agrandar
+ * ablanda. Es cierto y da igual: este programa mira tarjetas de compactas
+ * de los 2000, donde una foto son 640×480, y con esa regla se quedaba del
+ * tamaño de un sello en mitad de un escenario de dos mil píxeles. La
+ * cámara de la que salió la enseñaba a pantalla completa, y `SPEC.md`
+ * §12 pide que ocupe la mayor parte del centro.
+ *
+ * `contain` y no `cover`: recortar la foto del usuario para que llene el
+ * hueco es exactamente lo que no debe hacer un visor. */
+.viewer-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* La barra flota sobre el escenario en vez de ocupar una franja propia.
+ * Una franja le quitaría alto a la foto, que es lo único que esta
+ * pantalla tiene que enseñar.
+ *
+ * El velo es la banda semitransparente que ya usa la celda de vídeo para
+ * poner texto sobre una miniatura cualquiera: aquí el problema es el
+ * mismo, porque debajo puede haber una foto clara. */
+.viewer-bar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--cv-grid-3);
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--cv-grid-3));
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  padding: var(--cv-grid) var(--cv-grid-2);
+  background: var(--cv-band);
+}
+
+.viewer-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--cv-fs-ui);
+  /* Sobre escenario, luego OSD. */
+  color: var(--cv-osd);
+}
+
+.viewer-count {
+  flex: 0 0 auto;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  /* Tabular: el contador cambia al pasar y las cifras no pueden bailar. */
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-osd-dim);
+}
+
+.viewer-bar > .cv-btn {
+  flex: 0 0 auto;
+  /* Más estrecho que el botón de formulario: aquí son cuatro seguidos y
+   * el ancho mínimo del kit los mandaría fuera del escenario. */
+  min-width: calc(56 * var(--cv-u));
+}

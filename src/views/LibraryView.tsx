@@ -81,6 +81,7 @@ export default function LibraryView() {
   }, [all, filter, query]);
   const selectedId = useSelection((s) => s.selectedId);
   const select = useSelection((s) => s.select);
+  const setView = useUi((s) => s.setView);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -181,6 +182,14 @@ export default function LibraryView() {
                     size={SIZE_FOR_STEP[step]}
                     state={item.id === selectedId ? "selected" : "idle"}
                     onSelect={() => select(item.id)}
+                    /* Elegir y abrir no son lo mismo: un clic marca —y el
+                       panel derecho cambia— y un doble clic entra, como
+                       en cualquier explorador. Abrir selecciona primero,
+                       porque el visor pasa por lo seleccionado. */
+                    onOpen={() => {
+                      select(item.id);
+                      setView("viewer");
+                    }}
                     /* Solo las imágenes piden miniatura. Un vídeo daría
                      * 400 y la celda parpadearía a rota: la cascada de
                      * vídeo (`.THM` hermano, o tira de película) es

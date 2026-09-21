@@ -17,6 +17,13 @@ pub fn run() {
             media::protocol::SCHEME,
             |ctx, request, responder| media::protocol::handle(ctx.app_handle(), request, responder),
         )
+        /* El original, para el visor. Esquema aparte y no un parametro de
+         * `cvthumb` a proposito: aquel redimensiona y cachea, este sirve
+         * bytes por trozos y no escribe nada. */
+        .register_asynchronous_uri_scheme_protocol(
+            media::original::SCHEME,
+            |ctx, request, responder| media::original::handle(ctx.app_handle(), request, responder),
+        )
         .manage(state::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::formats::get_supported_formats,

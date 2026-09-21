@@ -5,6 +5,7 @@ import HomeView from "./views/HomeView";
 import ImportView from "./views/ImportView";
 import LibraryView from "./views/LibraryView";
 import SettingsView from "./views/SettingsView";
+import ViewerView from "./views/ViewerView";
 import { useUi } from "./store/ui";
 
 /* Qué se enseña dentro del aparato. Nada más.
@@ -25,6 +26,7 @@ const VIEWS = {
   library: LibraryView,
   import: ImportView,
   settings: SettingsView,
+  viewer: ViewerView,
 } as const;
 
 export default function App() {

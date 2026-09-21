@@ -46,6 +46,7 @@ export default function GalleryCell({
   size = "md",
   src,
   onSelect,
+  onOpen,
 }: {
   name: string;
   meta?: string;
@@ -57,6 +58,10 @@ export default function GalleryCell({
   /* Presentación pura, también aquí: la celda avisa de que la han
    * elegido y no sabe qué significa eso. */
   onSelect?: () => void;
+  /* Abrir es otra cosa que elegir, y por eso es otra prop: en la
+   * referencia un clic marca y un doble clic entra, como en cualquier
+   * explorador de 2004. */
+  onOpen?: () => void;
 }) {
   const [head, tail] = splitName(name);
   const classes = ["cell", `is-${size}`];
@@ -70,12 +75,22 @@ export default function GalleryCell({
       tabIndex={0}
       aria-current={state === "selected" ? "true" : undefined}
       onClick={onSelect}
+      onDoubleClick={onOpen}
       /* La celda ya era enfocable, así que tiene que responder al teclado
        * o el foco lleva a un sitio donde no se puede hacer nada. Espacio
-       * además se previene: en un elemento enfocable desplaza la
-       * página. */
+       * además se previene: en un elemento enfocable desplaza la página.
+       *
+       * Enter ABRE y espacio elige, que es el reparto de Windows desde
+       * siempre. Antes los dos elegían, y entonces desde el teclado no
+       * había forma de entrar en una foto. */
       onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
+        if (event.key === "Enter") {
+          event.preventDefault();
+          onSelect?.();
+          onOpen?.();
+          return;
+        }
+        if (event.key !== " ") return;
         event.preventDefault();
         onSelect?.();
       }}

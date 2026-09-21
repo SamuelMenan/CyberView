@@ -99,6 +99,14 @@ export const STRINGS = {
     view: "CHANGE VIEW",
   },
 
+  /* El visor. `SPEC.md` §12 los pide en mayúsculas, como el resto de
+   * rótulos de control del aparato. */
+  viewer: {
+    previous: "PREVIOUS",
+    next: "NEXT",
+    close: "CLOSE",
+  },
+
   /* Las pestañas del riel. Solo las que hacen algo: una pestaña inerte
    * es la misma mentira que un botón inerte, y ya se aplicó ese criterio
    * al orbe. Son cinco, como en las dos referencias. */
