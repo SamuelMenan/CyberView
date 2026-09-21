@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 
 import { isWindowMaximized, lockToChassis, onWindowResized, unlockSize } from "../services/window";
 import { readPreferredMode, writePreferredMode } from "../services/windowPreference";
+import { windowSettled } from "../startup";
 import { chassisSize, scaleForScreen } from "../utils/scale";
 
 export type WindowMode = "min" | "full";
@@ -44,16 +45,21 @@ export function useWindowMode(): WindowMode {
     let live = true;
     let unlisten: (() => void) | null = null;
 
-    const read = () => {
+    /* `persist` distingue el sondeo inicial de un cambio de verdad.
+     *
+     * La preferencia es "dónde dejó el usuario la ventana", y el primer
+     * sondeo no es eso: es esta pantalla comprobando lo que `startup.ts`
+     * acaba de hacer. Guardarlo ahí convertía cualquier tropiezo de
+     * arranque en la preferencia permanente — que es exactamente cómo
+     * esto se quedaba abriendo en mínimo para siempre. */
+    const read = (persist: boolean) => {
       void isWindowMaximized()
         .then((maximized) => {
           if (!live) return;
 
           const next: WindowMode = maximized ? "full" : "min";
           setMode(next);
-          /* Se recuerda el modo en el que el usuario deja la ventana, para
-           * abrir ahí la próxima vez. */
-          writePreferredMode(next);
+          if (persist) writePreferredMode(next);
 
           /* A tamaño completo la ventana es una caja y se puede
            * redimensionar; al volver a mínimo vuelve a ser una skin y se
@@ -73,8 +79,18 @@ export function useWindowMode(): WindowMode {
         .catch(() => {});
     };
 
-    read();
-    void onWindowResized(read).then((off) => {
+    /* Después de que la ventana se asiente, no a la vez.
+     *
+     * `startup.ts` decide el modo de apertura y tarda dos saltos de IPC
+     * en aplicarlo. Preguntar mientras tanto daba `false`, y la respuesta
+     * a ese `false` —fijar el tamaño y quitar el redimensionado— dejaba
+     * la ventana incapaz de maximizarse justo cuando el maximizado
+     * llegaba. */
+    void windowSettled().then(() => {
+      if (live) read(false);
+    });
+
+    void onWindowResized(() => read(true)).then((off) => {
       if (live) unlisten = off;
       else off();
     });

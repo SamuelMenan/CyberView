@@ -225,8 +225,18 @@ the desktop.
 The casing itself. It carries, and nothing else:
 
 - the **orb** at the top left — the menu (see §21)
-- the window buttons at the top right: minimise and close, and no more
+- the window buttons at the top right: minimise, **full size** and close —
+  the same three in both window modes
 - the label over the information panel
+
+> This line used to read "minimise and close, and no more", and the
+> reference image for minimum size does show only two. It was built that
+> way and then changed back on purpose: two different sets of window
+> buttons depending on the mode is an inconsistency the user pays for
+> every single time, and reaching full size only through a menu entry
+> leaves anyone who does not open that menu shut inside the skin. The
+> same three buttons everywhere is both more consistent and simpler, and
+> that is worth more here than matching the screenshot exactly.
 
 There is no strip of menu titles. Every command lives where it is used, or
 behind the orb.

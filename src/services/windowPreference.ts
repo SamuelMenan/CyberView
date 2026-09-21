@@ -15,7 +15,12 @@
 
 import type { WindowMode } from "../hooks/useWindowMode";
 
-const KEY = "cv.window.mode";
+/* La `v2` no es versionado por costumbre: la versión anterior GUARDABA
+ * el resultado de un sondeo que corría contra el propio arranque, así
+ * que un "min" ahí dentro puede ser lo que el usuario quería o puede ser
+ * la carrera perdida. Como no hay forma de distinguirlos, se empieza de
+ * cero y se vuelve al defecto una vez. */
+const KEY = "cv.window.mode.v2";
 
 /** Completo por defecto: es lo que quiere quien acaba de meter una tarjeta. */
 export const DEFAULT_MODE: WindowMode = "full";

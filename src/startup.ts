@@ -48,10 +48,27 @@ export function applyChassisScale(): void {
   const { width, height } = chassisSize(scale);
   const opening = readPreferredMode() === "full" ? maximizeWindow() : lockToChassis(width, height);
 
-  void opening.catch(() => {
-    /* Silencioso: fuera de Tauri esto no existe, y ahí es donde se revisa
-     * el sistema visual. Llenar la consola no ayudaría a nadie. */
-  });
+  /* Silencioso: fuera de Tauri esto no existe, y ahí es donde se revisa
+   * el sistema visual. Llenar la consola no ayudaría a nadie. */
+  settling = opening.catch(() => {});
+}
+
+/* Lo que tarda la ventana en quedarse en el modo con el que abre.
+ *
+ * Existe porque `useWindowMode` preguntaba "¿estás maximizada?" mientras
+ * esto todavía estaba maximizándola, y la carrera la ganaba el sondeo:
+ * veía `false`, deducía mínimo, y llamaba a `lockToChassis`, que fija el
+ * tamaño y pone `resizable: false`. Con la ventana bloqueada, el
+ * `maximize()` que venía detrás **no hace nada en Windows y no avisa** —
+ * es el mismo fallo mudo contra el que ya advierte `maximizeWindow`.
+ *
+ * Y lo peor no era abrir en mínimo: era que el sondeo lo GUARDABA como
+ * preferencia, así que a partir de ahí abría en mínimo siempre. */
+let settling: Promise<void> = Promise.resolve();
+
+/** Se resuelve cuando la ventana ya está en su modo de apertura. */
+export function windowSettled(): Promise<void> {
+  return settling;
 }
 
 /**

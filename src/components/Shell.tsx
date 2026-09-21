@@ -10,6 +10,7 @@ import ShellToolbar from "./ShellToolbar";
 import StageHeader from "./StageHeader";
 import StatusStrip from "./StatusStrip";
 import TransportBar from "./TransportBar";
+import { toggleMaximizeWindow } from "../services/window";
 import { useShellFoot } from "../hooks/useShellFoot";
 import { useShellMenu } from "../hooks/useShellMenu";
 import { useShellRail } from "../hooks/useShellRail";
@@ -48,8 +49,19 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <ShellFrame className="app-shell" mode={mode}>
       {/* Se arrastra desde TODO el chasis, por debajo de los controles:
-          una tira fina la recorta la silueta. Ver `app-drag` en App.css. */}
-      <div className="app-drag" data-tauri-drag-region />
+          una tira fina la recorta la silueta. Ver `app-drag` en App.css.
+
+          Y a tamaño mínimo, el doble clic lleva a completo. Ya no es el
+          único camino —el botón está— pero se queda: es el gesto que
+          quien usa Windows trae aprendido, y no cuesta un píxel.
+
+          A tamaño completo no: ahí lo hace la franja de título, y que
+          además lo hiciera el fondo sorprendería. */}
+      <div
+        className="app-drag"
+        data-tauri-drag-region
+        onDoubleClick={mode === "min" ? () => void toggleMaximizeWindow() : undefined}
+      />
 
       <ShellChrome menu={menu} hasMedia={hasMedia} mode={mode} />
 

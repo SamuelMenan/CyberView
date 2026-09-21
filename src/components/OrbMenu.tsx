@@ -86,10 +86,10 @@ export default function OrbMenu({
 
           <Dropdown.Separator className="menu-sep" />
 
-          {/* A tamaño mínimo no hay botón de maximizar —la referencia
-              lleva dos y `SPEC.md` §6 dice "and no more"— así que esta
-              entrada es el único camino al modo completo. Quitarla
-              dejaría la skin sin salida. */}
+          {/* Duplica el botón de la banda alta, y eso está bien: un menú
+              que repite lo que hay en pantalla es lo normal desde que
+              existen los menús, y esta entrada además dice cómo se llama
+              lo que hace ese cuadradito. */}
           <Dropdown.Item className="menu-item" onSelect={actions.onFullSize}>
             {STRINGS.menu.fullSize}
           </Dropdown.Item>
