@@ -2,7 +2,12 @@ import "./ShellChrome.css";
 
 import ShellMenu, { type ShellMenuActions } from "./ShellMenu";
 import type { WindowMode } from "../hooks/useWindowMode";
-import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "../services/window";
+import {
+  closeWindow,
+  minimizeWindow,
+  restoreWindow,
+  toggleMaximizeWindow,
+} from "../services/window";
 import { STRINGS } from "../strings";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -94,10 +99,16 @@ export default function ShellChrome({
 
   return (
     <>
+      {/* `restoreWindow` y no un toggle: esta franja solo existe a tamaño
+          completo, así que el doble clic aquí solo puede ir en una
+          dirección. Y además la inmuniza contra el doble clic propio de
+          `data-tauri-drag-region`, que alterna por su cuenta — dos
+          alternancias seguidas se anulan; dos órdenes con dirección, no.
+          El botón de al lado sí alterna, porque ahí no hay drag region. */}
       <div
         className="shell-title"
         data-tauri-drag-region
-        onDoubleClick={() => void toggleMaximizeWindow()}
+        onDoubleClick={() => void restoreWindow()}
       >
         <span className="shell-icon" aria-hidden="true" />
         <span className="shell-name">{STRINGS.app.name}</span>

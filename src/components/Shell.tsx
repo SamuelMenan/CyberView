@@ -10,7 +10,7 @@ import ShellToolbar from "./ShellToolbar";
 import StageHeader from "./StageHeader";
 import StatusStrip from "./StatusStrip";
 import TransportBar from "./TransportBar";
-import { toggleMaximizeWindow } from "../services/window";
+import { maximizeWindow } from "../services/window";
 import { useShellFoot } from "../hooks/useShellFoot";
 import { useShellMenu } from "../hooks/useShellMenu";
 import { useShellRail } from "../hooks/useShellRail";
@@ -55,12 +55,20 @@ export default function Shell({ children }: { children: ReactNode }) {
           único camino —el botón está— pero se queda: es el gesto que
           quien usa Windows trae aprendido, y no cuesta un píxel.
 
+          `maximizeWindow` y no un toggle, y el motivo no es de estilo:
+          `data-tauri-drag-region` trae SU PROPIO doble clic que alterna
+          maximizado. Hoy no se nota porque el permiso que necesita no
+          está concedido, pero el día que alguien lo añada, dos toggles
+          seguidos se cancelan y el gesto dejaría de hacer nada — un fallo
+          mudo y desconcertante. Una orden con dirección da lo mismo se
+          dispare una vez o dos.
+
           A tamaño completo no: ahí lo hace la franja de título, y que
           además lo hiciera el fondo sorprendería. */}
       <div
         className="app-drag"
         data-tauri-drag-region
-        onDoubleClick={mode === "min" ? () => void toggleMaximizeWindow() : undefined}
+        onDoubleClick={mode === "min" ? () => void maximizeWindow() : undefined}
       />
 
       <ShellChrome menu={menu} hasMedia={hasMedia} mode={mode} />
