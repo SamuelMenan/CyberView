@@ -41,8 +41,27 @@
  * compartiendo sitio con el menú, y ese era el error de estructura. */
 .app-orb {
   position: absolute;
-  /* Modo mínimo: pegado al canto, sin bandas encima. */
-  top: calc(6 * var(--cv-u));
+
+  /* Modo mínimo: por debajo del canto, no pegado a él.
+   *
+   * Estaba a 6du y el canto superior, a lo ancho del orbe, va entre 8.5 y
+   * 12.25du — medido con `isPointInFill` sobre la silueta, que es lo que
+   * dice `VISUAL.md` §3. O sea que el orbe asomaba por encima del borde
+   * entre 2.5 y 6du. En el navegador no pasa nada; en la ventana de
+   * verdad la región lo corta, y lo que se ve es un disco con la tapa
+   * rebanada justo en la esquina que es la identidad del aparato.
+   *
+   * 12du es el primer valor con holgura: el punto más alto del círculo
+   * queda 3.25du por debajo del canto, y el hombro de arriba a la
+   * izquierda —que es el que más aprieta— unos 4. Por abajo termina en
+   * 30du, con 2 de aire antes de `--body-top`.
+   *
+   * La otra salida era subir el canto: el arco de la esquina acaba en
+   * `--cv-scoop * 0.55`, y la tabla de perfiles de `ShellFrame` dice que
+   * a esa altura la referencia va por 5du. Pero esa tabla está medida
+   * punto a punto sobre la referencia y el orbe no: mover lo medido para
+   * encajar lo que no lo está es el camino corto a perder la silueta. */
+  top: calc(12 * var(--cv-u));
   left: calc(var(--cv-wing-out) + 6 * var(--cv-u));
   width: var(--cv-orb);
   height: var(--cv-orb);

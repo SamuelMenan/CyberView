@@ -140,6 +140,14 @@ retoque.
   la izquierda, y la mitad exterior del contorno se perdia en todo el
   perimetro. Se veia como un borde mas fino que el filo claro de al lado,
   o sea como dos bordes distintos.
+- **Antes de creerte una medida, comprueba que el SVG corresponde.**
+  `ShellFrame` re-mide con un `ResizeObserver`, y si le fuerzas el
+  tamano a `.shell` desde las herramientas del navegador el SVG puede
+  quedarse con el anterior: entonces estas comparando cajas de una caja
+  contra una silueta de otra, y las coordenadas no coinciden. Da
+  falsos positivos Y falsos negativos. La sonda tiene que empezar
+  exigiendo `svg.width === shell.width` y no seguir si no cuadra.
+  Paso, costo un rato, y dio por buena una medida que no lo era.
 - **Medir las cajas del interior contra la SILUETA**, con
   `isPointInFill` sobre sus cuatro esquinas. Asi se encontro que la
   primera teja se salia del saliente: el canto no llega a su x final
