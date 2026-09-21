@@ -140,6 +140,17 @@ retoque.
   la izquierda, y la mitad exterior del contorno se perdia en todo el
   perimetro. Se veia como un borde mas fino que el filo claro de al lado,
   o sea como dos bordes distintos.
+- **La pestana oculta no pinta, y entonces nada se re-mide.** Si
+  `document.visibilityState` es `hidden` no hay frames, y sin frames no
+  se disparan ni `requestAnimationFrame` ni `ResizeObserver`. El SVG se
+  queda con el tamano anterior mientras `getBoundingClientRect` ya
+  devuelve el nuevo: mides cajas de una geometria contra una silueta de
+  otra y sale cualquier cosa, falsos positivos incluidos. Se desbloquea
+  pidiendo una captura, que obliga a pintar un frame.
+- **Las piezas redondas se miden por su CIRCUNFERENCIA**, no por las
+  esquinas de su caja: las esquinas de la caja de un circulo estan
+  vacias y siempre dan un falso positivo. El orbe da 1 punto fuera por
+  caja y 0 sobre 72 por circunferencia.
 - **Antes de creerte una medida, comprueba que el SVG corresponde.**
   `ShellFrame` re-mide con un `ResizeObserver`, y si le fuerzas el
   tamano a `.shell` desde las herramientas del navegador el SVG puede
