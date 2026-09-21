@@ -157,7 +157,11 @@ const PROFILE = {
   plateC2Y: 381,
   plateRiseX: 20,
   plateRiseY: 381,
-  plateEdgeY: 379,
+  /* Aqui vivia `plateEdgeY: 379`: hasta donde bajaba el canto izquierdo
+   * de la placa superior. Se ha borrado porque describia el mismo canto
+   * que `sweepTopY` y no coincidia con el — y el que sobraba era este,
+   * porque la silueta es la que recorta la ventana. Ahora la placa
+   * termina donde termina la silueta y no hay dos versiones. */
 
   /* La barra de transporte. Se dibuja AQUÍ y no en CSS porque su canto
    * inferior es el mismo perfil que el del marco, desplazado 11du: si
@@ -376,11 +380,21 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
   /* Los dos barridos de la esquina inferior izquierda. El de la placa
    * superior sube mucho más, y entre los dos queda la cuña de placa base
    * que se ve en esa esquina. */
+  /* Donde el canto izquierdo de la SILUETA llega a `x0`, ya recortado.
+   *
+   * Vive fuera de `sweep()` porque la placa superior tiene que terminar
+   * en este mismo punto. Antes cada una traia su numero —la silueta 349,
+   * la placa 379— y a partir de 349 la placa iba POR FUERA de la
+   * silueta: 30du de placa que el recorte de la ventana corta en seco,
+   * en el lado izquierdo. Dos definiciones del mismo canto y la de dentro
+   * saliendose de la de fuera. */
+  const sweepTop = clamp(by(PROFILE.sweepTopY), wingBottom + blendB, flat);
+
   const sweep = () => {
     const from = bx(PROFILE.sweepX);
     const kx = bx(PROFILE.kneeX);
     const ky = by(PROFILE.kneeY);
-    const top = clamp(by(PROFILE.sweepTopY), wingBottom + blendB, flat);
+    const top = sweepTop;
     /* Tangente compartida en la rodilla: el control que entra y el que
      * sale son el mismo vector, uno a cada lado. */
     const tx = PROFILE.kneeDX * u * PROFILE.kneeK;
@@ -451,7 +465,15 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
       bx(PROFILE.plateC2X), by(PROFILE.plateC2Y),
       bx(PROFILE.plateRiseX), by(PROFILE.plateRiseY),
     ),
-    `L${n(x0)} ${n(by(PROFILE.plateEdgeY))}`,
+    /* Y muere en el MISMO punto que la silueta, no en uno propio.
+     *
+     * Aqui habia un `plateEdgeY` de 379du. La cuna de placa base tiene
+     * que asomar por DEBAJO de esta placa, o sea que esta va siempre por
+     * encima; con 379 contra los 349 de la silueta iba por debajo, que es
+     * ir por fuera. Las dos convergen ahora en `sweepTop` y la cuna sale
+     * de la separacion entre las dos curvas, que es de donde tiene que
+     * salir — no de dos numeros que se contradicen. */
+    `L${n(x0)} ${n(sweepTop)}`,
     `L${n(x0)} ${n(wingBottom + blendB)}`,
     leftEdge,
     "Z",
