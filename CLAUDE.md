@@ -244,7 +244,7 @@ No network. No accounts. No cloud. No AI. No telemetry. No auto-updater.
   settled in `PLAN.md`. Raise a specific objection if you have one.
 - Do not scaffold or regenerate project setup. It exists.
 - Ask before adding any dependency. The dependency list in `PLAN.md`
-  section D is deliberate and each entry was justified.
+  section 4 is deliberate and each entry was justified.
 - Prefer editing existing files over creating new ones.
 - Work in small, reviewable units. Stop and report rather than pushing
   through an ambiguous decision.

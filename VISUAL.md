@@ -60,6 +60,31 @@ respeta.
 
 ## 3. La carcasa — `components/ShellFrame.tsx`
 
+**Son dos chasis, no uno**, y `ShellFrame` elige por `mode`:
+
+| Modo | Qué dibuja | Quién pinta las bandas |
+|---|---|---|
+| `min` | la silueta completa: platillo, saliente, esquina barrida, barra de transporte perfilada | `ShellFrame`, en tres `<path>` |
+| `full` | un rectángulo, y nada más — `upper`, `rim` y `pill` vienen vacíos | **CSS**, bajo `.shell[data-mode="full"]` |
+
+El reparto no es arbitrario: a tamaño completo las bandas son rectas, y
+un rectángulo no necesita SVG. Lo que sí hace falta saber es que durante
+un tiempo **nadie** las pintaba: las bandas estaban escritas para
+apoyarse en el degradado de `ShellFrame` —así lo decían sus comentarios—
+y a tamaño completo no había nada debajo. No existía la franja de
+título, ni la banda de menús, ni la barra de transporte.
+
+`ShellFrame` publica el modo en `data-mode` sobre `.shell`. Antes el CSS
+lo adivinaba con `:has(.shell-menubar)`, o sea preguntando si existe un
+componente de otra banda.
+
+Y en modo completo hay tres medidas de la silueta que se apagan porque no
+hay silueta: `--cv-wing-out` (a 0: no sobresale nada), `--cv-lip` (de 30
+a 8: el canto no baja) y `--cv-h-transport` (de 22 a 44: 22 es el alto
+del tramo FINO de la barra del mínimo, no el de una banda).
+
+### El modo mínimo
+
 No es un rectángulo redondeado y **no se puede expresar con `border-radius`**.
 Se dibuja como tres `<path>` de SVG generados a partir de la caja medida con
 `ResizeObserver`, leyendo la geometría de los tokens con la sonda de `--cv-u`.
@@ -157,7 +182,7 @@ Conviene saberlo antes de que se conviertan en ruido:
 |---|---|
 | `--cv-w-panel-left`, `--cv-w-panel-right`, `--cv-h-statusbar` | **reservados**: layout de producción de `PLAN §5.5`, que es otra pantalla |
 | `--cv-thumb-sm/md/lg` | **en uso**, pero por composición dinámica en `GalleryCell` — un grep literal no los encuentra |
-| `--cv-chrome-grad`, `--cv-chrome-lift` | **huérfanos** desde que la barra de transporte pasó a dibujarse en SVG |
+| `--cv-chrome-grad`, `--cv-chrome-lift` | **en uso otra vez**: son la barra de transporte del modo COMPLETO, donde es un rectángulo y se pinta en CSS. El SVG solo dibuja la del mínimo |
 | `--cv-shell`, `--cv-blue-lit`, `--cv-blur-float` | **huérfanos**: vienen de `PLAN §5.3` y nunca se usaron |
 | `--cv-amber`, `--cv-red` | sin uso hoy; los pide el producto para aviso y error |
 
@@ -194,7 +219,7 @@ construyó, se miró y se quitó.
 | Se intentó | Por qué se cayó |
 |---|---|
 | **Silueta con cajas solapadas** y contorno por pila de cuatro `drop-shadow` | Obligaba a color plano —un degradado delataba las costuras— y el trazo engordaba en las esquinas grandes. Sustituido por un `<path>` único. |
-| **Barra de título y barra de menú** | La carcasa flota y no tiene marco de sistema donde colgarlas. El menú es el orbe. Se borró también `--cv-h-menubar` y la dependencia `@radix-ui/react-menubar`. |
+| **Barra de título y barra de menú** | *Solo a tamaño mínimo.* Ahí la carcasa flota, el platillo baja justo donde irían y una franja puesta ahí la recorta la silueta. **A tamaño completo se revirtió** (`5297f3c`): el orbe solo no tiene dónde poner la docena de comandos que pide la disposición de WMP9, así que `--cv-h-menubar` y `@radix-ui/react-menubar` volvieron. El orbe se queda en los dos modos, en la banda 3. |
 | **Ficha EXIF como tabla clave/valor** | En 131du no caben rótulo y `4000 × 3000`: desbordaba 44px. `SPEC §14` no pide una tabla, pide una pila de valores autodescriptivos. |
 | **Neón cian (#3FE0FF) con halo** | Cian sobre negro con resplandor es la firma más manoseada del género y hacía que la interfaz pareciera generada. El «cyber» de Cyber-shot nunca fue cian: era plata-y-azul con pantalla blanco-ámbar-verde. |
 | **Halo en cada valor y cada rótulo** | Delata un efecto aplicado por encima. El halo es solo para lámparas. |
@@ -226,8 +251,11 @@ Lo que funcionó, en orden de utilidad:
 
 ## 9. Lo que falta
 
-- **Los glifos de los cinco iconos** de la columna del saliente. Las tejas
-  están colocadas y alineadas con las pestañas; van vacías.
+- ~~**Los glifos de los cinco iconos** de la columna del saliente.~~
+  Hechos. SVG en línea en `LibraryRail.tsx`, sobre rejilla de 16 y en
+  relleno —a 14du un trazo de 1,5 se emborrona—, con tinta propia
+  (`--cv-tile-ink`) porque en oscuro hay que invertirla. Falta el quinto,
+  SETTINGS, que llega con su pantalla.
 - **Miniaturas reales** en la celda y en el pozo del panel.
 - **Teclado** en el menú del orbe y en el modal. Son pieles estáticas a
   propósito; Radix (`react-dropdown-menu`, `react-dialog`) entra en la

@@ -390,10 +390,17 @@ Reglas duras:
 
 - `border-radius: 0` en todos los controles interiores: botones, campos,
   paneles, pozos, celdas de galería, barras.
-  Excepciones, y son las únicas tres: la carcasa exterior de la ventana
-  (`--cv-radius-shell`, 7px), las pestañas del riel de biblioteca
-  (borde derecho redondeado) y el botón circular de la barra de
-  transporte. Las tres están en las referencias. Si dudas, es cuadrado.
+  Excepciones, y son las únicas **cinco**: la carcasa exterior de la
+  ventana (`--cv-radius-shell`, 7px), las pestañas del riel de biblioteca
+  (borde derecho redondeado), el botón circular de la barra de
+  transporte, el radio y el punto de LED. Las tres primeras están en las
+  referencias; las dos últimas son redondas porque **la forma es el
+  significado** — un radio cuadrado es una casilla y un LED cuadrado no
+  es un LED. Si dudas, es cuadrado.
+
+  > Aquí ponía "las únicas tres" y se quedó atrás: el radio y el LED se
+  > añadieron en la sesión 4 y `CLAUDE.md` y `VISUAL.md` §6 llevan cinco
+  > desde entonces.
 - **La frontera entre los dos sistemas de profundidad es explícita.**
   Carcasa, riel y barra de transporte: sombreado blando y degradados
   largos. Todo lo que vive dentro de un panel: bisel duro de 1px. Un
@@ -440,11 +447,20 @@ referencia y lo que impide confundir esto con una web app.
 
 Dos correcciones sobre la versión anterior de este esquema:
 
-1. **No hay barra de título ni barra de menú.** El dibujo las tenía y era
-   un residuo de pensar esto como una ventana clásica. No lo es: la
-   carcasa flota, el canto superior es el platillo con el hombro derecho
-   (ver `components/ShellFrame.tsx`), y el único punto de entrada de menú
-   es el orbe.
+1. **No hay barra de título ni barra de menú** — *a tamaño mínimo*. El
+   dibujo las tenía y era un residuo de pensar esto como una ventana
+   clásica. A tamaño mínimo no lo es: la carcasa flota, el canto superior
+   es el platillo con el hombro derecho (ver `components/ShellFrame.tsx`)
+   —que recortaría una franja puesta ahí— y el único punto de entrada de
+   menú es el orbe.
+
+   **A tamaño completo sí las hay, y esto es una reversión.** Al fijar
+   `Windows-Media-Player-9.png` como referencia de la disposición
+   acoplada quedó claro que el orbe solo no tiene dónde poner la docena
+   de comandos que hace falta. El orden es franja de título, barra de
+   menús en banda propia, y debajo la aplicación; el orbe se queda, en la
+   banda 3. Ver `CLAUDE.md`, que es la que manda, y el commit
+   `5297f3c`.
 2. El chasis no es plateado. Es azul aciano — ver el encabezado de
    CLAUDE.md, que ya lo decía, y §5.3.
 
