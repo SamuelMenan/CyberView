@@ -22,6 +22,7 @@ export default function HomeView() {
   const root = useLibrary((s) => s.root);
   const totals = useLibrary((s) => s.totals);
   const items = useLibrary((s) => s.items);
+  const cameraModel = useLibrary((s) => s.cameraModel);
 
   /* El error del comando se muestra tal cual: Rust ya garantiza que es
    * una frase humana. Traducirlo por su `code` llegará con el español. */
@@ -70,7 +71,12 @@ export default function HomeView() {
           {cards.length > 0 ? (
             <div className="home-cards">
               {cards.map((drive) => (
-                <CameraCard key={drive.mount} drive={drive} onOpen={open} />
+                <CameraCard
+                  key={drive.mount}
+                  drive={drive}
+                  model={cameraModel}
+                  onOpen={open}
+                />
               ))}
             </div>
           ) : (

@@ -812,10 +812,34 @@ Detalles reales:
 
 **Lectura perezosa y cacheada en memoria.** Una excepción: al terminar el
 escaneo se lee el EXIF de los primeros 20 archivos en segundo plano para
-deducir el modelo predominante y escribir "Sony DSC-H70" en el panel
-izquierdo. Veinte lecturas de cabecera es coste despreciable por un detalle
-que hace mucho por la identidad. Ese modelo alimenta también la búsqueda
-por cámara.
+deducir el modelo predominante y escribir "Sony DSC-H70". Veinte lecturas
+de cabecera es coste despreciable por un detalle que hace mucho por la
+identidad. Vive en `metadata/model.rs`, que esta sección listaba en §3 y
+nunca existió.
+
+**Va en su propio evento, `scan:camera`, y no dentro de `scan:finished`.**
+El campo `camera_model` estaba en el payload de `finished` desde el primer
+día, siempre a `None`. Llenarlo ahí habría significado leer veinte
+cabeceras antes de emitirlo, y desde un lector USB 2.0 eso puede ser medio
+segundo de SCAN COMPLETE retrasado —y con él el orden final de la
+cuadrícula— por un rótulo. Que el rótulo llegue tarde no molesta a nadie.
+
+Eso convierte a `scan:camera` en el **último** evento del escaneo, y el
+frontend da de baja sus oyentes ahí y no en `finished`. Hacerlo en
+`finished` los cerraría un instante antes de que llegue este, y el fallo
+sería mudo: una tarjeta que dice `SD CARD` teniendo EXIF de sobra.
+
+Se cuenta el más frecuente y no se cree al primero, porque una tarjeta
+reutilizada puede traer cuatro fotos viejas de otra cámara. Con empate
+gana el menor alfabéticamente: si decidiera el orden de `walkdir`, volver
+a escanear la misma tarjeta podría dar otra respuesta.
+
+Ese modelo alimenta tres sitios: el panel `CAMERA STORAGE` —que sin él
+dice la etiqueta del volumen, y sin ella `SD CARD`, nunca una heurística—,
+el rótulo del chasis, y la búsqueda por cámara de `SPEC.md` §22, que
+también gana la búsqueda por fecha. El modelo es de la biblioteca y no de
+cada archivo, así que si la consulta casa con él casan todos: con una
+tarjeta de una cámara, que es el caso, esa es la respuesta correcta.
 
 ---
 

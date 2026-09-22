@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { searchItems } from "./search";
 import type { MediaItem } from "../types/media";
 
-const item = (fileName: string, path: string): MediaItem => ({
+const item = (fileName: string, path: string, modified: number | null = null): MediaItem => ({
   id: fileName,
   path,
   fileName,
   size: 1,
-  modified: null,
+  modified,
   kind: "image",
 });
 
@@ -50,5 +50,50 @@ describe("searchItems", () => {
 
   it("sin coincidencias devuelve vacío, no todo", () => {
     expect(searchItems(ITEMS, "zzz")).toHaveLength(0);
+  });
+
+  /* ── Los otros dos criterios de SPEC §22 ─────────────────────────── */
+
+  describe("por fecha", () => {
+    /* Fecha local, no UTC: una foto de las once de la noche no debe
+     * aparecer bajo el día siguiente. Se construye con `new Date(y, m, d)`
+     * justamente para que el test diga lo mismo en cualquier zona. */
+    const taken = new Date(2012, 8, 14, 23, 30).getTime();
+    const DATED = [item("DSC01234.JPG", String.raw`E:\DCIM\DSC01234.JPG`, taken)];
+
+    it("encuentra por año", () => {
+      expect(searchItems(DATED, "2012")).toHaveLength(1);
+    });
+
+    it("encuentra por año y mes", () => {
+      expect(searchItems(DATED, "2012-09")).toHaveLength(1);
+    });
+
+    it("no encuentra por otro año", () => {
+      expect(searchItems(DATED, "2011")).toHaveLength(0);
+    });
+
+    /* Un archivo sin fecha no es un archivo de cualquier año. */
+    it("un archivo sin fecha no casa con ninguna", () => {
+      const undated = [item("SIN.JPG", String.raw`E:\SIN.JPG`)];
+      expect(searchItems(undated, "2012")).toHaveLength(0);
+    });
+  });
+
+  describe("por modelo de cámara", () => {
+    /* El modelo es de la biblioteca, no de cada archivo: se deduce de una
+     * muestra al terminar el escaneo. Si casa, casan todos. */
+    it("devuelve todo cuando la consulta casa con la cámara", () => {
+      expect(searchItems(ITEMS, "DSC-H70", "SONY DSC-H70")).toHaveLength(ITEMS.length);
+    });
+
+    it("no casa a medias con otro modelo", () => {
+      expect(searchItems(ITEMS, "EOS", "SONY DSC-H70")).toHaveLength(0);
+    });
+
+    /* Sin modelo deducido, la búsqueda es la de siempre. */
+    it("sin cámara conocida se comporta igual que antes", () => {
+      expect(searchItems(ITEMS, "DSC01234", null)).toHaveLength(1);
+    });
   });
 });

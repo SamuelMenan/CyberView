@@ -19,6 +19,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::error::{CvError, CvResult};
 use crate::filesystem::scanner::{self, MediaItem, ScanSink, ScanTotals};
+use crate::metadata::model;
 use crate::state::{AppState, ScanId};
 
 /// `PLAN.md` §2.2: el progreso se estrangula a 4/s. Emitir un evento de
@@ -54,11 +55,18 @@ struct ProgressPayload {
 struct FinishedPayload {
     scan_id: ScanId,
     totals: ScanTotals,
-    /// El modelo de cámara sale del EXIF, que todavía no se lee. Va
-    /// `None` a propósito: el SPEC §27 dice que si no se detecta se
-    /// muestre "SD CARD" y que **no se invente** detección de hardware.
-    /// Mentir aquí sería peor que no saberlo.
-    camera_model: Option<String>,
+}
+
+/// Qué cámara hizo estas fotos, o `None` si no se sabe.
+///
+/// Evento aparte y posterior a `scan:finished`: ver por qué donde se
+/// emite. `None` no es un fallo — `SPEC.md` §27 manda enseñar `SD CARD`
+/// cuando no se sabe, y **no inventar** detección de hardware.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct CameraPayload {
+    scan_id: ScanId,
+    model: Option<String>,
 }
 
 /// `{scan_id, path, code}`. Va el código y no la frase porque esto se
@@ -81,10 +89,27 @@ struct EventSink {
     app: AppHandle,
     scan_id: ScanId,
     last_progress: Instant,
+    /// Las primeras imágenes vistas. Ver `metadata::model`.
+    sample: Vec<PathBuf>,
 }
 
 impl ScanSink for EventSink {
     fn batch(&mut self, items: Vec<MediaItem>) {
+        /* Los primeros archivos, para deducir la cámara cuando esto
+         * acabe. Se guardan aquí y no se leen aquí: leer EXIF a mitad del
+         * recorrido es justo lo que `PLAN.md` §6 prohíbe, porque metería
+         * una apertura de archivo dentro del bucle del walker. */
+        if self.sample.len() < model::SAMPLE_SIZE {
+            for item in &items {
+                if self.sample.len() >= model::SAMPLE_SIZE {
+                    break;
+                }
+                if model::worth_sampling(&item.path) {
+                    self.sample.push(item.path.clone());
+                }
+            }
+        }
+
         let _ = self.app.emit(
             "scan:batch",
             BatchPayload { scan_id: self.scan_id.clone(), items },
@@ -240,6 +265,7 @@ fn spawn_scan_many(app: AppHandle, scan_id: ScanId, roots: Vec<PathBuf>, cancel:
             app: app.clone(),
             scan_id: scan_id.clone(),
             last_progress: Instant::now(),
+            sample: Vec::with_capacity(model::SAMPLE_SIZE),
         };
 
         let totals = scanner::scan_many(&roots, &cancel, &mut sink);
@@ -250,7 +276,23 @@ fn spawn_scan_many(app: AppHandle, scan_id: ScanId, roots: Vec<PathBuf>, cancel:
 
         let _ = app.emit(
             "scan:finished",
-            FinishedPayload { scan_id: scan_id.clone(), totals, camera_model: None },
+            FinishedPayload { scan_id: scan_id.clone(), totals },
+        );
+
+        /* Y la cámara, DESPUÉS del `scan:finished`.
+         *
+         * Va en un evento aparte y no dentro de aquel a propósito: son
+         * veinte lecturas de cabecera, y desde un lector USB 2.0 eso
+         * puede ser medio segundo. Meterlas antes retrasaría el
+         * SCAN COMPLETE y el orden final de la cuadrícula por un rótulo.
+         * Que llegue tarde no molesta a nadie; que la galería llegue
+         * tarde, sí. */
+        let _ = app.emit(
+            "scan:camera",
+            CameraPayload {
+                scan_id: scan_id.clone(),
+                model: model::deduce(&sink.sample),
+            },
         );
 
         // Se quita del registro pase lo que pase, incluso si lo

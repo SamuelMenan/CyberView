@@ -12,7 +12,7 @@
  * archivos de los dos en la misma cuadrícula.
  *
  * Por eso lo que se exporta es `subscribeToScan(scanId, …)`: filtra por
- * `scanId` y devuelve **un** `unlisten` que cierra los cinco. Olvidarse
+ * `scanId` y devuelve **un** `unlisten` que cierra los seis. Olvidarse
  * de uno es la fuga clásica de esta clase de API.
  */
 
@@ -23,6 +23,7 @@ import type { SupportedFormats } from "../types/media";
 import {
   SCAN_EVENTS,
   type ScanBatch,
+  type ScanCamera,
   type ScanError,
   type ScanFinished,
   type ScanProgress,
@@ -35,6 +36,7 @@ export interface ScanHandlers {
   onBatch?: (event: ScanBatch) => void;
   onProgress?: (event: ScanProgress) => void;
   onFinished?: (event: ScanFinished) => void;
+  onCamera?: (event: ScanCamera) => void;
   onError?: (event: ScanError) => void;
 }
 
@@ -93,19 +95,19 @@ export async function getSupportedFormats(): Promise<SupportedFormats> {
 export interface ScanSubscription {
   /** Fija a qué escaneo pertenece esta suscripción y entrega lo guardado. */
   attach: (scanId: string) => void;
-  /** Cierra los cinco oyentes. */
+  /** Cierra los seis oyentes. */
   unlisten: UnlistenFn;
 }
 
 /**
- * Escucha los cinco eventos y **luego** decide de qué escaneo son.
+ * Escucha los seis eventos y **luego** decide de qué escaneo son.
  *
  * # Por qué no recibe el `scanId`
  *
  * Porque todavía no existe. `scan_folder` lanza el recorrido y después
  * devuelve el id, así que entre una cosa y otra ya se están emitiendo
  * eventos. Suscribirse al recibir el id es llegar tarde: con una carpeta
- * de tres archivos el escaneo termina antes de que los cinco `listen()`
+ * de tres archivos el escaneo termina antes de que los seis `listen()`
  * completen su ida y vuelta, `scan:finished` se emite al vacío y la
  * pantalla se queda en SCANNING para siempre.
  *
@@ -142,6 +144,7 @@ export function subscribeToScan(handlers: ScanHandlers): Promise<ScanSubscriptio
     listen<ScanBatch>(SCAN_EVENTS.batch, (e) => route(handlers.onBatch)(e.payload)),
     listen<ScanProgress>(SCAN_EVENTS.progress, (e) => route(handlers.onProgress)(e.payload)),
     listen<ScanFinished>(SCAN_EVENTS.finished, (e) => route(handlers.onFinished)(e.payload)),
+    listen<ScanCamera>(SCAN_EVENTS.camera, (e) => route(handlers.onCamera)(e.payload)),
     listen<ScanError>(SCAN_EVENTS.error, (e) => route(handlers.onError)(e.payload)),
   ]).then((unlisteners) => ({
     attach: (id: string) => {

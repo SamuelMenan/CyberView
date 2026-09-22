@@ -67,6 +67,7 @@ function cellMeta(item: MediaItem): string {
 
 export default function LibraryView() {
   const all = useLibrary((s) => s.items);
+  const cameraModel = useLibrary((s) => s.cameraModel);
   const root = useLibrary((s) => s.root);
   const filter = useUi((s) => s.filter);
   const query = useUi((s) => s.search);
@@ -79,8 +80,8 @@ export default function LibraryView() {
    * activo busca entre los vídeos, que es lo que dice la pantalla. */
   const items = useMemo(() => {
     const kind = filter === "all" ? all : all.filter((item) => item.kind === filter);
-    return searchItems(kind, query);
-  }, [all, filter, query]);
+    return searchItems(kind, query, cameraModel);
+  }, [all, cameraModel, filter, query]);
   const selectedId = useSelection((s) => s.selectedId);
   const select = useSelection((s) => s.select);
   const setView = useUi((s) => s.setView);

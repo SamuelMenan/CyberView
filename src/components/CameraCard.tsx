@@ -21,18 +21,25 @@ import type { Drive } from "../types/media";
  * # El modelo no se adivina
  *
  * `SPEC.md` §27, dos veces: *do not assume every removable drive is a
- * camera* y *do not fake hardware detection*. Lo que se enseña es la
- * etiqueta del volumen si la hay, y `SD CARD` si no. El modelo de verdad
- * —"Sony DSC-H70"— sale del EXIF después de escanear, así que esta
- * pantalla no puede saberlo todavía y no lo finge.
+ * camera* y *do not fake hardware detection*. Hay tres respuestas, en
+ * este orden: el modelo deducido del EXIF si ya se escaneó, la etiqueta
+ * del volumen si la hay, y `SD CARD`. Nunca una heurística sobre la
+ * etiqueta — un pendrive llamado `SONY` no es una cámara.
  * ═══════════════════════════════════════════════════════════════════════ */
 
 interface CameraCardProps {
   drive: Drive;
+  /**
+   * El modelo deducido del EXIF, si ya se escaneó esta tarjeta.
+   *
+   * Antes de escanear no se sabe y no se finge: manda la etiqueta del
+   * volumen, y si tampoco la hay, `SD CARD`.
+   */
+  model?: string | null;
   onOpen: (path: string) => void;
 }
 
-export default function CameraCard({ drive, onOpen }: CameraCardProps) {
+export default function CameraCard({ drive, model, onOpen }: CameraCardProps) {
   const used = Math.max(0, drive.total - drive.available);
 
   /* Una tarjeta recién formateada da 0 de total en algunos lectores. Sin
@@ -45,7 +52,7 @@ export default function CameraCard({ drive, onOpen }: CameraCardProps) {
       <p className="camcard-title">{STRINGS.card.title}</p>
 
       <div className="camcard-well cv-well cv-in">
-        <p className="camcard-name">{drive.label ?? STRINGS.card.unknown}</p>
+        <p className="camcard-name">{model ?? drive.label ?? STRINGS.card.unknown}</p>
         <p className="camcard-mount">{drive.mount}</p>
 
         <p className="camcard-space">

@@ -86,6 +86,20 @@ pub fn read(path: &Path) -> ExifData {
     data
 }
 
+/// Solo `Make` y `Model`, sin las lecturas de más que hace [`read`].
+///
+/// Para deducir el modelo de cámara de una tarjeta (`metadata::model`) se
+/// miran 20 archivos, y a `read` le sobran dos cosas para eso: abre la
+/// imagen otra vez para sacar las dimensiones y pregunta el `mtime`
+/// cuando no hay fecha. Veinte veces cada una, por dos campos que no se
+/// usan.
+pub fn camera_tags(path: &Path) -> (Option<String>, Option<String>) {
+    match from_exif(path) {
+        Some(data) => (data.make, data.model),
+        None => (None, None),
+    }
+}
+
 /// `None` si el archivo no se abre o no trae EXIF. No es un error.
 fn from_exif(path: &Path) -> Option<ExifData> {
     let file = File::open(path).ok()?;

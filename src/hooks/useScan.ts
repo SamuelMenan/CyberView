@@ -77,8 +77,22 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
         onProgress: ({ dirs, files, bytes }) =>
           useLibrary.getState().setProgress({ dirs, files, bytes }),
         onError: ({ path, code }) => useLibrary.getState().addSkipped({ path, code }),
-        onFinished: ({ totals }) => {
-          useLibrary.getState().finishScan(totals);
+        onFinished: ({ totals }) => useLibrary.getState().finishScan(totals),
+
+        /* `scan:camera` es el ÚLTIMO evento del escaneo, no `finished`:
+         * Rust lo emite justo después, cuando ya ha leído las cabeceras
+         * EXIF de la muestra. Así que la baja va aquí.
+         *
+         * Estaba en `onFinished`, y dejarla ahí habría cerrado los
+         * oyentes un instante antes de que llegara este: el modelo de
+         * cámara no habría aparecido nunca, y el fallo sería mudo —una
+         * tarjeta que dice `SD CARD` teniendo EXIF de sobra.
+         *
+         * Si por lo que fuera no llegara, los oyentes no se quedan
+         * sueltos: `start` llama a `stopListening` antes de suscribirse
+         * otra vez, y mientras tanto filtran por `scanId`. */
+        onCamera: ({ model }) => {
+          useLibrary.getState().setCameraModel(model);
           stopListening();
         },
       });

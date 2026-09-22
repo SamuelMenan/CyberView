@@ -30,11 +30,21 @@ interface LibraryState {
   items: MediaItem[];
   totals: ScanTotals;
   skipped: SkippedEntry[];
+  /**
+   * Qué cámara hizo estas fotos, o `null` si no se sabe.
+   *
+   * Llega DESPUÉS de `finishScan`, en su propio evento: deducirlo son
+   * veinte lecturas de EXIF y no debe retrasar el SCAN COMPLETE. La
+   * interfaz enseña `SD CARD` mientras tanto, que es lo que manda el
+   * SPEC §27 cuando no se sabe.
+   */
+  cameraModel: string | null;
 
   startScan: (scanId: string, root: string) => void;
   addBatch: (items: MediaItem[]) => void;
   setProgress: (progress: Pick<ScanTotals, "dirs" | "files" | "bytes">) => void;
   addSkipped: (entry: SkippedEntry) => void;
+  setCameraModel: (model: string | null) => void;
   finishScan: (totals: ScanTotals) => void;
   reset: () => void;
 }
@@ -54,6 +64,7 @@ export const useLibrary = create<LibraryState>((set) => ({
   items: [],
   totals: EMPTY_TOTALS,
   skipped: [],
+  cameraModel: null,
 
   /* Arrancar limpia lo anterior. Acumular dos escaneos en la misma
    * cuadrícula mezclaría dos tarjetas, y el usuario no vería de dónde
@@ -66,6 +77,7 @@ export const useLibrary = create<LibraryState>((set) => ({
       items: [],
       totals: EMPTY_TOTALS,
       skipped: [],
+      cameraModel: null,
     }),
 
   /* Los lotes se concatenan sin ordenar. `PLAN.md` §2.2: se ordena una
@@ -76,6 +88,8 @@ export const useLibrary = create<LibraryState>((set) => ({
   setProgress: (progress) => set((s) => ({ totals: { ...s.totals, ...progress } })),
 
   addSkipped: (entry) => set((s) => ({ skipped: s.skipped.concat(entry) })),
+
+  setCameraModel: (cameraModel) => set({ cameraModel }),
 
   /* El escaneo termina aunque lo hayan cancelado: los totales son
    * válidos, son lo que se alcanzó a ver.
@@ -99,5 +113,6 @@ export const useLibrary = create<LibraryState>((set) => ({
       items: [],
       totals: EMPTY_TOTALS,
       skipped: [],
+      cameraModel: null,
     }),
 }));

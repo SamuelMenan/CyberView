@@ -14,6 +14,7 @@ export const SCAN_EVENTS = {
   batch: "scan:batch",
   progress: "scan:progress",
   finished: "scan:finished",
+  camera: "scan:camera",
   error: "scan:error",
 } as const;
 
@@ -37,12 +38,22 @@ export interface ScanProgress {
 export interface ScanFinished {
   scanId: string;
   totals: ScanTotals;
-  /**
-   * Sale del EXIF, que todavía no se lee, así que hoy siempre es `null`.
-   * El SPEC §27 dice que sin detección se muestre `SD CARD` y que no se
-   * finja detección de hardware.
-   */
-  cameraModel: string | null;
+}
+
+/**
+ * Qué cámara hizo estas fotos.
+ *
+ * Evento aparte y **posterior** a `scan:finished`: deducirlo son veinte
+ * lecturas de cabecera EXIF, y desde un lector USB 2.0 eso puede ser medio
+ * segundo. Meterlo dentro de `finished` retrasaría el SCAN COMPLETE y el
+ * orden final de la cuadrícula por un rótulo.
+ *
+ * `null` no es un fallo: el SPEC §27 manda enseñar `SD CARD` cuando no se
+ * sabe y **no fingir** detección de hardware.
+ */
+export interface ScanCamera {
+  scanId: string;
+  model: string | null;
 }
 
 /**
