@@ -1,17 +1,23 @@
 //! Generar una miniatura a partir del archivo original.
 //!
-//! De la cascada de cuatro niveles de `PLAN.md` §8 aquí están el 1 y el
-//! 4: caché en disco y decodificación completa. Los niveles 2 (`.THM`
-//! hermano) y 3 (JPEG embebido en el IFD1 del EXIF) son optimizaciones
-//! sobre este mismo camino y entran después — el nivel 3 es el que hace
-//! que la galería se sienta instantánea, pero sin el 4 no hay nada que
-//! reemplazar.
+//! De la cascada de cuatro niveles de `PLAN.md` §8 aquí están el 1, el 2
+//! y el 4: caché en disco, `.THM` hermano y decodificación completa. El
+//! nivel 3 (JPEG embebido en el IFD1 del EXIF) es una optimización sobre
+//! este mismo camino y entra después — es el que hace que la galería se
+//! sienta instantánea, pero sin el 4 no hay nada que reemplazar.
+//!
+//! El nivel 2 es el único que existe por el VÍDEO. Un MP4 no lo puede
+//! decodificar el crate `image`, y ffmpeg está descartado en `PLAN.md` §8
+//! (multiplicaría por diez el instalador). Lo que sí hay es el JPEG de
+//! 160×120 que la cámara escribió al lado: `MOV001.AVI` + `MOV001.THM`.
+//! Para las compactas de los 2000, que son el objetivo de este programa,
+//! esa es LA miniatura del vídeo.
 //!
 //! De este módulo solo salen bytes JPEG. No decide dónde se guardan ni
 //! quién los pide.
 
 use std::io::Cursor;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use image::imageops::FilterType;
 use image::DynamicImage;
@@ -60,12 +66,137 @@ pub fn is_valid_size(target: u32) -> bool {
     (MIN_THUMB..=MAX_THUMB).contains(&target)
 }
 
+/// Cómo encaja la imagen en el tamaño pedido.
+///
+/// Son dos consumidores con dos necesidades opuestas, y por eso no puede
+/// haber una sola forma:
+///
+/// - La **cuadrícula** dibuja cuadrados (`aspect-ratio: 1` con
+///   `object-fit: cover`), así que el recorte va a ocurrir igual; hacerlo
+///   aquí lo hace bien una vez y ahorra los píxeles que no se ven.
+/// - El **visor** enseña el fotograma de un vídeo que no se puede
+///   decodificar, y ahí recortar es mentir sobre el encuadre: se pierde
+///   casi la mitad del ancho de un 16:9.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    /// Cuadrado recortado al centro.
+    Square,
+    /// Entera, escalada para caber. Nunca amplía.
+    Whole,
+}
+
+impl Shape {
+    /// Para la clave de caché: dos formas del mismo archivo al mismo
+    /// tamaño son dos imágenes distintas y no pueden compartir entrada.
+    pub fn is_whole(self) -> bool {
+        matches!(self, Self::Whole)
+    }
+}
+
+/// Las extensiones del hermano, en el orden en que se prueban.
+///
+/// Windows no distingue mayúsculas, así que con una bastaría ahí; van las
+/// dos porque las cámaras escriben `.THM` en mayúscula y una tarjeta leída
+/// desde un sistema que sí distingue —o una copia hecha en uno— no tiene
+/// por qué conservarla.
+const SIDECAR_EXTENSIONS: &[&str] = &["THM", "thm"];
+
+/// El JPEG hermano del vídeo, si la cámara lo dejó.
+///
+/// Nivel 2 de la cascada. Solo mira el nombre: `MOV001.AVI` → `MOV001.THM`
+/// en la misma carpeta. No hay búsqueda ni heurística, porque es una
+/// convención de las cámaras y no un parecido que haya que adivinar.
+///
+/// **Solo lee.** `is_file` y nada más, que es la invariante de la tarjeta
+/// dicha en la función concreta.
+pub fn sidecar_for(path: &Path) -> Option<PathBuf> {
+    /* Un `.THM` no es hermano de sí mismo, y hace falta decirlo aquí.
+     *
+     * Comparar las dos rutas no vale: Windows no distingue mayúsculas, así
+     * que `MOV001.THM` y `MOV001.thm` son el MISMO archivo con dos nombres
+     * distintos, y la comparación diría que son hermanos. Sin esto, pedir
+     * la miniatura de un `.thm` se serviría a sí mismo. */
+    let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    if ext.is_none() || ext.as_deref() == Some("thm") {
+        return None;
+    }
+
+    SIDECAR_EXTENSIONS
+        .iter()
+        .map(|e| path.with_extension(e))
+        .find(|candidate| candidate.is_file())
+}
+
 /// Decodifica, rota y redimensiona. Devuelve JPEG.
-pub fn generate(path: &Path, target: u32) -> CvResult<Vec<u8>> {
+pub fn generate(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
     if !formats::can_decode(path) {
         return Err(CvError::UnsupportedFormat { path: path.to_path_buf() });
     }
 
+    decode_and_fit(path, target, shape)
+}
+
+/// Lo mismo, pero sin el filtro de extensión.
+///
+/// Para el `.THM`, que es un JPEG con una extensión que **a propósito** no
+/// está en ninguna de las dos listas de `formats.rs`: si estuviera, la
+/// cuadrícula enseñaría cada vídeo dos veces, una como vídeo y otra como
+/// foto de 160×120.
+///
+/// Saltarse el filtro no abre ninguna puerta. El filtro protege contra una
+/// RUTA elegida por la página, y aquí la ruta no la elige nadie: sale de
+/// `sidecar_for`, que solo cambia la extensión de un vídeo ya validado. El
+/// formato real lo decide `image::load_from_memory` mirando los bytes, así
+/// que un `.THM` que no fuera un JPEG fallaría igual que cualquier otra
+/// cosa.
+pub fn generate_from_sidecar(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
+    decode_and_fit(path, target, shape)
+}
+
+/// El mismo final del camino para una imagen que ya viene decodificada.
+///
+/// La usa `shell_thumb`, que no lee un archivo: le pide el fotograma a
+/// Windows y recibe píxeles. Lo que sigue —encajar en el cuadrado y
+/// codificar a JPEG— es idéntico, y tenerlo dos veces sería tener dos
+/// miniaturas con recortes distintos.
+///
+/// No se aplica orientación: esto no viene de un EXIF, viene ya derecho.
+pub fn generate_from_image(
+    image: &DynamicImage,
+    path: &Path,
+    target: u32,
+    shape: Shape,
+) -> CvResult<Vec<u8>> {
+    encode_jpeg(&fit(image, target, shape), path)
+}
+
+fn fit(image: &DynamicImage, target: u32, shape: Shape) -> DynamicImage {
+    match shape {
+        Shape::Square => resize_to_square(image, target),
+        Shape::Whole => resize_whole(image, target),
+    }
+}
+
+/// Entera dentro de un cuadrado de `target`, sin recortar y sin ampliar.
+///
+/// Lo segundo importa tanto como lo primero: la miniatura que saca Windows
+/// de un vídeo puede venir pequeña, y estirarla aquí solo cambiaría una
+/// imagen pequeña y nítida por una grande y blanda. Que la agrande el
+/// navegador si le hace falta, o mejor, que no le haga falta.
+fn resize_whole(image: &DynamicImage, target: u32) -> DynamicImage {
+    let (w, h) = (image.width(), image.height());
+    let long = w.max(h);
+    if w == 0 || h == 0 || long <= target {
+        return image.clone();
+    }
+
+    let scale = target as f32 / long as f32;
+    let width = ((w as f32 * scale).round() as u32).max(1);
+    let height = ((h as f32 * scale).round() as u32).max(1);
+    image.resize_exact(width, height, FilterType::Lanczos3)
+}
+
+fn decode_and_fit(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
     let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
 
     /* Un archivo de 0 bytes o truncado no tumba nada: sale como
@@ -77,9 +208,8 @@ pub fn generate(path: &Path, target: u32) -> CvResult<Vec<u8>> {
     })?;
 
     let oriented = apply_orientation(decoded, read_orientation(&bytes));
-    let resized = resize_to_square(&oriented, target);
 
-    encode_jpeg(&resized, path)
+    encode_jpeg(&fit(&oriented, target, shape), path)
 }
 
 /// Redimensiona y recorta a un **cuadrado** de `target`.
@@ -183,6 +313,83 @@ fn encode_jpeg(image: &DynamicImage, path: &Path) -> CvResult<Vec<u8>> {
 mod tests {
     use super::*;
     use image::{Rgb, RgbImage};
+
+    /// Una carpeta de usar y tirar, como en `cache::store`.
+    struct TempRoot(PathBuf);
+
+    impl TempRoot {
+        fn new(tag: &str) -> Self {
+            use std::sync::atomic::{AtomicUsize, Ordering};
+            static N: AtomicUsize = AtomicUsize::new(0);
+            let dir = std::env::temp_dir().join(format!(
+                "cyberview-thm-{tag}-{}-{}",
+                std::process::id(),
+                N.fetch_add(1, Ordering::Relaxed)
+            ));
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+    }
+
+    impl Drop for TempRoot {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// El caso de la cámara: `MOV001.AVI` con su `MOV001.THM` al lado.
+    #[test]
+    fn el_hermano_se_encuentra_por_el_nombre() {
+        let root = TempRoot::new("hermano");
+        let video = root.0.join("MOV001.AVI");
+        let thm = root.0.join("MOV001.THM");
+        std::fs::write(&video, b"no es un video de verdad").unwrap();
+        std::fs::write(&thm, b"tampoco es un jpeg").unwrap();
+
+        assert_eq!(sidecar_for(&video), Some(thm));
+    }
+
+    /// Un MP4 de hoy no lleva `.THM`, y eso no es un error: es que no hay
+    /// nivel 2 para él y la cascada tiene que poder seguir.
+    #[test]
+    fn sin_hermano_no_se_inventa_ninguno() {
+        let root = TempRoot::new("sin-hermano");
+        let video = root.0.join("MAH0100.MP4");
+        std::fs::write(&video, b"no es un video de verdad").unwrap();
+
+        assert_eq!(sidecar_for(&video), None);
+    }
+
+    /// Y el `.THM` no es hermano de sí mismo: sin esta comprobación,
+    /// pedir la miniatura de un `.thm` se serviría a sí mismo en bucle.
+    #[test]
+    fn un_thm_no_es_hermano_de_si_mismo() {
+        let root = TempRoot::new("propio");
+        let thm = root.0.join("MOV001.THM");
+        std::fs::write(&thm, b"tampoco es un jpeg").unwrap();
+
+        assert_eq!(sidecar_for(&thm), None);
+    }
+
+    /// El hermano SÍ se decodifica aunque su extensión no esté en ninguna
+    /// lista de formatos — que es justo lo que `generate` rechaza. Las dos
+    /// cosas a la vez, porque son las dos mitades de la misma decisión.
+    #[test]
+    fn el_hermano_se_decodifica_aunque_generate_lo_rechace() {
+        let root = TempRoot::new("decodifica");
+        let thm = root.0.join("MOV001.THM");
+        let mut bytes = Vec::new();
+        photo(160, 120)
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Jpeg)
+            .unwrap();
+        std::fs::write(&thm, &bytes).unwrap();
+
+        assert!(
+            generate(&thm, 128, Shape::Square).is_err(),
+            "por extensión, no se decodifica"
+        );
+        assert!(generate_from_sidecar(&thm, 128, Shape::Square).is_ok(), "por bytes, sí");
+    }
 
     fn photo(w: u32, h: u32) -> DynamicImage {
         let mut img = RgbImage::new(w, h);
@@ -329,13 +536,13 @@ mod tests {
 
     #[test]
     fn an_undecodable_format_is_rejected_before_reading() {
-        let err = generate(Path::new(r"E:\DCIM\IMG_0001.HEIC"), 256).unwrap_err();
+        let err = generate(Path::new(r"E:\DCIM\IMG_0001.HEIC"), 256, Shape::Square).unwrap_err();
         assert_eq!(err.code(), "unsupported-format");
     }
 
     #[test]
     fn a_missing_file_reports_instead_of_panicking() {
-        let err = generate(Path::new(r"E:\DCIM\no-existe.JPG"), 256).unwrap_err();
+        let err = generate(Path::new(r"E:\DCIM\no-existe.JPG"), 256, Shape::Square).unwrap_err();
         assert_eq!(err.code(), "not-found");
     }
 }

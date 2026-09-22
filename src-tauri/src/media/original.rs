@@ -30,8 +30,14 @@
 //!   sigue pidiendo el resto sin rechistar. Es lo que acota la memoria.
 //! - sin `Range` —un `<img>` normal— se lee el archivo entero, con un
 //!   tope de `MAX_WHOLE` por si alguien apunta esto a un TIFF enorme.
-//!   Los `<video>` no pasan por ahí: Chromium manda `Range: bytes=0-` en
-//!   la primera petición de un elemento multimedia.
+//!   Pasado ese tope se manda el primer trozo como 206, para que un
+//!   cliente que no pidió rango pueda seguir pidiéndolos.
+//!
+//!   Aquí ponía que los `<video>` no pasan por ahí porque "Chromium manda
+//!   `Range: bytes=0-` en la primera petición de un elemento multimedia".
+//!   Puede que sí, pero era una suposición sobre otro programa —y dentro
+//!   de un esquema propio de WebView2, que no es Chromium a secas— y de
+//!   ella colgaba que un vídeo de más de 64 MB se pudiera ver o no.
 //!
 //! # Lo que no se sirve
 //!
@@ -235,9 +241,32 @@ fn serve(path: &Path, range: Option<&str>) -> Result<Response<Vec<u8>>, CvError>
             .header("Content-Range", format!("bytes {start}-{end}/{size}"))
             .body(read_span(path, start, end)?),
         None if size == 0 => builder.status(StatusCode::OK).body(Vec::new()),
-        None if size > MAX_WHOLE => builder
-            .status(StatusCode::PAYLOAD_TOO_LARGE)
-            .body(Vec::new()),
+        /* Sin `Range` y con un archivo grande: se manda el PRIMER TROZO
+         * como 206, no un 413.
+         *
+         * Aquí se respondía `PAYLOAD_TOO_LARGE` con el cuerpo vacío, y eso
+         * era el final de la conversación: un vídeo de más de 64 MB —o
+         * sea, cualquier vídeo de verdad— quedaba imposible de ver si el
+         * cliente no pedía rango en la primera petición. Y el comentario
+         * de arriba daba por hecho que siempre lo pide ("Chromium manda
+         * `Range: bytes=0-`"), que es una suposición sobre otro programa
+         * dentro de un esquema propio de WebView2.
+         *
+         * Con el primer trozo, el cliente recibe la cabecera del archivo y
+         * el `Content-Range` le dice cuánto mide el resto; a partir de ahí
+         * pide rangos y todo sigue como siempre. Un 206 sin `Range` no es
+         * lo que manda el RFC —dice que solo se responde a una petición
+         * con rango— pero la alternativa aquí no es un 200 correcto: es
+         * un archivo que no se puede abrir. Entre romper una regla de
+         * forma y no servir el vídeo, se rompe la regla, y queda escrito
+         * que es a propósito. */
+        None if size > MAX_WHOLE => {
+            let end = MAX_CHUNK - 1;
+            builder
+                .status(StatusCode::PARTIAL_CONTENT)
+                .header("Content-Range", format!("bytes 0-{end}/{size}"))
+                .body(read_span(path, 0, end)?)
+        }
         None => builder
             .status(StatusCode::OK)
             .body(read_span(path, 0, size - 1)?),
@@ -252,6 +281,70 @@ mod tests {
 
     fn uri(path: &str) -> String {
         format!("http://cvmedia.localhost/{}", urlencoding::encode(path))
+    }
+
+    /// Un archivo del tamaño que se pida, sin escribirlo entero: NTFS lo
+    /// deja en ceros y no toca el disco por 70 MB de nada.
+    struct BigFile(PathBuf);
+
+    impl BigFile {
+        fn new(name: &str, size: u64) -> Self {
+            use std::sync::atomic::{AtomicUsize, Ordering};
+            static N: AtomicUsize = AtomicUsize::new(0);
+            let dir = std::env::temp_dir().join(format!(
+                "cyberview-media-{}-{}",
+                std::process::id(),
+                N.fetch_add(1, Ordering::Relaxed)
+            ));
+            std::fs::create_dir_all(&dir).unwrap();
+            let path = dir.join(name);
+            let file = File::create(&path).unwrap();
+            file.set_len(size).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for BigFile {
+        fn drop(&mut self) {
+            if let Some(dir) = self.0.parent() {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+        }
+    }
+
+    /// Un vídeo grande pedido SIN `Range` tiene que poder empezar a verse.
+    ///
+    /// Aquí se respondía `413` con el cuerpo vacío, así que cualquier vídeo
+    /// de más de 64 MB —o sea, cualquier vídeo de verdad— era imposible de
+    /// abrir para un cliente que no pidiera rango en la primera petición.
+    /// Ahora se manda el primer trozo como 206 y el `Content-Range` dice
+    /// cuánto queda, que es lo que el cliente necesita para seguir.
+    #[test]
+    fn a_big_video_without_range_still_starts() {
+        let size = MAX_WHOLE + 1;
+        let file = BigFile::new("MAH00123.MP4", size);
+
+        let response = serve(&file.0, None).unwrap();
+
+        assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(
+            response.headers().get("Content-Range").unwrap(),
+            &format!("bytes 0-{}/{size}", MAX_CHUNK - 1)
+        );
+        assert_eq!(response.body().len() as u64, MAX_CHUNK);
+        assert_eq!(response.headers().get("Content-Type").unwrap(), "video/mp4");
+    }
+
+    /// Y uno pequeño sigue saliendo entero de una vez: no se ha cambiado
+    /// el caso normal por arreglar el grande.
+    #[test]
+    fn a_small_file_without_range_comes_whole() {
+        let file = BigFile::new("DSC01234.JPG", 1024);
+
+        let response = serve(&file.0, None).unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.body().len(), 1024);
     }
 
     fn uri_scheme(path: &str) -> String {

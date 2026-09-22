@@ -1,5 +1,8 @@
 import "./TransportBar.css";
 
+import VolumeControl from "./VolumeControl";
+import { fractionAt } from "../utils/track";
+
 /* ═══════════════════════════════════════════════════════════════════════
  * TransportBar — la barra al pie del chasis.
  *
@@ -30,6 +33,13 @@ export default function TransportBar({
   seekLabel,
   playing = false,
   onSeek,
+  volume,
+  muted = false,
+  onVolume,
+  onToggleMute,
+  volumeLabel,
+  muteLabel,
+  unmuteLabel,
 }: {
   /** 0–1, o `null` si no hay nada en curso. */
   progress: number | null;
@@ -42,18 +52,21 @@ export default function TransportBar({
   playing?: boolean;
   /** Sin manejador la barra solo informa, y no responde al clic. */
   onSeek?: (fraction: number) => void;
+  /** 0–1. El mando solo sale con algo que reproducir: ver abajo. */
+  volume?: number;
+  muted?: boolean;
+  onVolume?: (value: number) => void;
+  onToggleMute?: () => void;
+  volumeLabel: string;
+  muteLabel: string;
+  unmuteLabel: string;
 }) {
   const pct = progress === null ? 0 : Math.round(Math.min(1, Math.max(0, progress)) * 100);
 
-  /* Dónde se ha pulsado, en fracción del ancho. Se mide sobre la caja
-   * real y no sobre el evento de página: la barra vive dentro de un
-   * chasis desplazado y escalado, así que `clientX` a secas no dice nada
-   * sobre ella. */
   const seekAt = (event: { clientX: number; currentTarget: HTMLElement }) => {
     if (onSeek === undefined) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    if (box.width === 0) return;
-    onSeek((event.clientX - box.left) / box.width);
+    const at = fractionAt(event);
+    if (at !== null) onSeek(at);
   };
 
   return (
@@ -110,6 +123,24 @@ export default function TransportBar({
         <div className="cv-progress-fill" style={{ width: `${pct}%` }} />
       </div>
       {readout !== undefined && <span className="transport-time">{readout}</span>}
+
+      {/* El volumen solo aparece con un vídeo abierto, y no por ahorrar
+          píxeles: el pie es de tres inquilinos —reproducción, copia,
+          escaneo— y un mando de volumen junto a una barra que cuenta
+          archivos copiados diría que se puede bajar el volumen de una
+          importación. El pomo se queda siempre porque es la seña del
+          transporte; el altavoz no lo es. */}
+      {volume !== undefined && onVolume !== undefined && onToggleMute !== undefined && (
+        <VolumeControl
+          volume={volume}
+          muted={muted}
+          onVolume={onVolume}
+          onToggleMute={onToggleMute}
+          volumeLabel={volumeLabel}
+          muteLabel={muteLabel}
+          unmuteLabel={unmuteLabel}
+        />
+      )}
     </>
   );
 }

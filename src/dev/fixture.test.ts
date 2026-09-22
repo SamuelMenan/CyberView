@@ -26,6 +26,14 @@ function fakeDom(search: string) {
     devicePixelRatio: 1,
     addEventListener: () => {},
   };
+  /* El diagnóstico lee el fondo REAL antes de pintarlo de magenta —esa
+   * lectura es la prueba de qué compilación corre—, así que el doble
+   * tiene que saber responderla. Sin ella el módulo lanza y el fallo no
+   * dice nada del diagnóstico, solo que aquí falta una función. */
+  (globalThis as unknown as { getComputedStyle: unknown }).getComputedStyle = () => ({
+    backgroundColor: "rgb(18, 36, 82)",
+    getPropertyValue: () => "",
+  });
   (globalThis as unknown as { document: unknown }).document = {
     body,
     documentElement,
@@ -39,6 +47,7 @@ function fakeDom(search: string) {
     cleanup: () => {
       delete (globalThis as unknown as { window?: unknown }).window;
       delete (globalThis as unknown as { document?: unknown }).document;
+      delete (globalThis as unknown as { getComputedStyle?: unknown }).getComputedStyle;
     },
   };
 }

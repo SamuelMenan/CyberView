@@ -543,11 +543,25 @@ export default function ShellFrame({
   children,
   className,
   mode = "min",
+  fullscreen = false,
 }: {
   children?: ReactNode;
   className?: string;
   /** Cuál de los dos modos se dibuja. Por defecto el de la silueta. */
   mode?: WindowMode;
+  /**
+   * La ventana ocupa la pantalla entera.
+   *
+   * Es aparte de `mode` porque no es un tercer modo: es el visor tapando
+   * al chasis un rato. Hace dos cosas, y las dos por el mismo motivo —la
+   * ventana ya no tiene la forma ni el tamaño de la skin—: publica
+   * `data-fullscreen`, que es lo que sube el escenario por encima de todo
+   * en CSS, y **quita el recorte**: la región es de Win32 y no se entera
+   * de que la ventana ha crecido a un monitor entero, así que un vídeo a
+   * pantalla completa saldría recortado con la forma del chasis
+   * —platillo y saliente incluidos— sobre el escritorio.
+   */
+  fullscreen?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const outlineRef = useRef<SVGPathElement>(null);
@@ -607,8 +621,9 @@ export default function ShellFrame({
   useEffect(() => {
     /* A tamaño completo la ventana vuelve a ser una caja: mantener la
      * silueta la dejaría estirada y recortada sobre un contenido que ya
-     * no la necesita. */
-    if (!shaped) {
+     * no la necesita. Y a pantalla completa, lo mismo por otra razón: ver
+     * `fullscreen` arriba. */
+    if (!shaped || fullscreen) {
       void clearWindowShape().catch(() => {});
       return;
     }
@@ -652,13 +667,14 @@ export default function ShellFrame({
     return () => {
       live = false;
     };
-  }, [parts, shaped]);
+  }, [fullscreen, parts, shaped]);
 
   return (
     <div
       ref={ref}
       className={className ? `shell ${className}` : "shell"}
       data-mode={mode}
+      data-fullscreen={fullscreen ? "" : undefined}
     >
       {frame && parts ? (
         <svg

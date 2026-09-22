@@ -35,8 +35,21 @@ export type ThumbStep = (typeof THUMB_STEPS)[number];
  * reescalado del 14 % ya ablanda lo suficiente como para notarse.
  */
 export function pixelsFor(step: ThumbStep): number {
+  return pixelsForUnits(step);
+}
+
+/**
+ * Lo mismo para una medida que no es un paso de la cuadrícula.
+ *
+ * Existe para el fotograma fijo del visor, que ocupa el escenario entero
+ * y no una celda. `pixelsFor` se queda con el tipo cerrado —128, 192 o
+ * 256— porque ahí el paso sale de una preferencia que se guarda y tener
+ * el tipo abierto invitaría a colar un número cualquiera desde la
+ * interfaz; aquí la medida es una constante del código.
+ */
+export function pixelsForUnits(units: number): number {
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-  const exact = Math.ceil(step * designUnitPx() * dpr);
+  const exact = Math.ceil(units * designUnitPx() * dpr);
 
   return Math.min(Math.max(exact, MIN_THUMB), MAX_THUMB);
 }
@@ -75,4 +88,26 @@ export function thumbUrl(path: string, size: number): string {
   return IS_WINDOWS
     ? `http://cvthumb.localhost/${size}/${encoded}`
     : `cvthumb://localhost/${size}/${encoded}`;
+}
+
+/**
+ * La misma miniatura pero **entera**, sin el recorte cuadrado.
+ *
+ * La cuadrícula dibuja cuadrados, así que su miniatura viene recortada al
+ * centro: es lo que va a pasar de todas formas y hacerlo en Rust ahorra
+ * los píxeles que no se ven. El visor no dibuja cuadrados, y ahí ese
+ * recorte se lleva por delante casi la mitad del ancho de un 16:9 — que
+ * es justo lo que se vio al enseñar el fotograma de un vídeo que WebView2
+ * no puede decodificar.
+ *
+ * El segmento `whole` lo entiende `media/protocol.rs`, y la forma entra
+ * en la clave de caché: las dos versiones conviven sin pisarse.
+ */
+export function wholeThumbUrl(path: string, size: number): string {
+  if (isDemo()) return demoThumb(path);
+
+  const encoded = encodeURIComponent(path);
+  return IS_WINDOWS
+    ? `http://cvthumb.localhost/whole/${size}/${encoded}`
+    : `cvthumb://localhost/whole/${size}/${encoded}`;
 }

@@ -29,25 +29,41 @@ import type { ExifData } from "../types/metadata";
 
 const EMPTY: MediaMeta = {};
 
-function compose(item: MediaItem, exif: ExifData | null): MediaMeta {
+/* "Hay dato" es una sola pregunta y se hace en un solo sitio.
+ *
+ * Aquí ponía `!== undefined` campo por campo, y era falso: lo que manda
+ * Rust para un `Option::None` es **`null`**. El filtro lo dejaba pasar y
+ * `formatAperture(null)` —`null.toFixed(1)`— tiraba el árbol de React
+ * entero, o sea el programa. Ver la cabecera de `types/metadata.ts`.
+ *
+ * El tipo ya dice la verdad, así que el compilador no dejaría repetirlo;
+ * esto está para que la pregunta se escriba una vez y no nueve. */
+function has<T>(value: T | null | undefined): value is T {
+  return value !== null && value !== undefined;
+}
+
+/* Exportada solo para la prueba. No es un atajo: es LA función donde un
+ * `null` del otro lado tumbó el programa entero, y una función pura que
+ * ya no se puede probar desde fuera es una que vuelve a romperse. */
+export function compose(item: MediaItem, exif: ExifData | null): MediaMeta {
   const meta: MediaMeta = { fileSize: formatSize(item.size) };
   if (exif === null) return meta;
 
   /* Cada campo se pone solo si hay dato. Un `undefined` hace que
    * MetaPanel oculte la fila, que es lo que pide `PLAN.md` §9. */
-  if (exif.make !== undefined) meta.make = exif.make;
-  if (exif.model !== undefined) meta.model = exif.model;
-  if (exif.iso !== undefined) meta.iso = String(exif.iso);
-  if (exif.exposureTime !== undefined) meta.shutter = exif.exposureTime;
-  if (exif.fNumber !== undefined) meta.aperture = formatAperture(exif.fNumber);
-  if (exif.focalLength !== undefined) meta.focal = formatFocal(exif.focalLength);
+  if (has(exif.make)) meta.make = exif.make;
+  if (has(exif.model)) meta.model = exif.model;
+  if (has(exif.iso)) meta.iso = String(exif.iso);
+  if (has(exif.exposureTime)) meta.shutter = exif.exposureTime;
+  if (has(exif.fNumber)) meta.aperture = formatAperture(exif.fNumber);
+  if (has(exif.focalLength)) meta.focal = formatFocal(exif.focalLength);
 
-  if (exif.width !== undefined && exif.height !== undefined) {
+  if (has(exif.width) && has(exif.height)) {
     meta.resolution = formatResolution(exif.width, exif.height);
     meta.megapixels = formatMegapixels(exif.width, exif.height);
   }
 
-  if (exif.takenAt !== undefined) {
+  if (has(exif.takenAt)) {
     meta.date = formatDate(exif.takenAt, exif.dateIsFallback);
     meta.time = formatTime(exif.takenAt);
   }
@@ -56,8 +72,11 @@ function compose(item: MediaItem, exif: ExifData | null): MediaMeta {
 }
 
 function labelsFor(exif: ExifData | null): MetaLabels {
+  /* Mismo `null` que arriba: sin esto, un vídeo —que trae todos los
+   * campos a null— titulaba la ficha CAMERA INFORMATION para enseñar
+   * exactamente cero datos de cámara. */
   const hasCamera =
-    exif !== null && (exif.make !== undefined || exif.model !== undefined || exif.iso !== undefined);
+    exif !== null && (has(exif.make) || has(exif.model) || has(exif.iso));
 
   return {
     /* Sin datos de cámara el panel no se rompe: cambia de título y

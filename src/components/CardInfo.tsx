@@ -1,7 +1,9 @@
 import "./CardInfo.css";
 
 import MetaPanel from "./MetaPanel";
+import VideoThumb from "./VideoThumb";
 import { useMetadata } from "../hooks/useMetadata";
+import { originalUrl } from "../services/media";
 import { pixelsFor, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
@@ -26,6 +28,14 @@ import { formatSize, STRINGS } from "../strings";
 /** El paso grande: esta miniatura es la única de la pantalla que se mira. */
 const ART_STEP = 192;
 
+/** Para la tira de película del vídeo: `MOV001.MPG` -> `MPG`. */
+function extensionOf(fileName: string): string | undefined {
+  const dot = fileName.lastIndexOf(".");
+  return dot <= 0 || dot === fileName.length - 1
+    ? undefined
+    : fileName.slice(dot + 1).toUpperCase();
+}
+
 export default function CardInfo() {
   const items = useLibrary((s) => s.items);
   const selectedId = useSelection((s) => s.selectedId);
@@ -48,9 +58,21 @@ export default function CardInfo() {
           selección, y ninguno significa nada en un panel que ya dice cuál
           es el archivo. */}
       <div className="side-art cv-in">
-        {selected !== null && selected.kind === "image" && (
-          <img src={thumbUrl(selected.path, pixelsFor(ART_STEP))} alt="" />
-        )}
+        {/* El vídeo también se ve aquí, parado en un fotograma. Antes este
+            pozo se quedaba negro con un vídeo elegido, y un panel que se
+            vacía justo cuando eliges algo se lee como que ha fallado.
+            Ver `VideoPoster`. */}
+        {selected !== null &&
+          (selected.kind === "image" ? (
+            <img src={thumbUrl(selected.path, pixelsFor(ART_STEP))} alt="" />
+          ) : (
+            <VideoThumb
+              key={selected.path}
+              thumb={thumbUrl(selected.path, pixelsFor(ART_STEP))}
+              original={originalUrl(selected.path)}
+              label={extensionOf(selected.fileName)}
+            />
+          ))}
       </div>
 
       {selected !== null ? (

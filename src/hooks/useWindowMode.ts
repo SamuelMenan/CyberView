@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 
 import { isWindowMaximized, lockToChassis, onWindowResized, unlockSize } from "../services/window";
 import { readPreferredMode, writePreferredMode } from "../services/windowPreference";
+import { useUi } from "../store/ui";
 import { windowSettled } from "../startup";
 import { chassisSize, scaleForScreen } from "../utils/scale";
 
@@ -53,6 +54,16 @@ export function useWindowMode(): WindowMode {
      * arranque en la preferencia permanente — que es exactamente cómo
      * esto se quedaba abriendo en mínimo para siempre. */
     const read = (persist: boolean) => {
+      /* A pantalla completa no hay modo que sondear, y sondear hace daño.
+       *
+       * Una ventana a pantalla completa NO está maximizada —son dos cosas
+       * distintas en Windows—, así que el sondeo concluiría "mínimo" y
+       * respondería fijando el chasis a 734×442: el vídeo a pantalla
+       * completa se encogería a una skin en cuanto entrara. Se lee del
+       * store y no de la ventana porque la bandera se levanta antes de
+       * pedir el cambio, justo para que este evento la encuentre puesta. */
+      if (useUi.getState().fullscreen) return;
+
       void isWindowMaximized()
         .then((maximized) => {
           if (!live) return;

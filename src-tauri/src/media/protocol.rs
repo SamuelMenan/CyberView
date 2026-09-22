@@ -44,7 +44,8 @@ use tauri::{AppHandle, Manager, UriSchemeResponder};
 use crate::cache::key::cache_key;
 use crate::cache::store::ThumbCache;
 use crate::error::CvError;
-use crate::media::thumbnail;
+use crate::media::shell_thumb;
+use crate::media::thumbnail::{self, Shape};
 
 pub const SCHEME: &str = "cvthumb";
 
@@ -52,6 +53,8 @@ pub const SCHEME: &str = "cvthumb";
 struct ThumbRequest {
     path: PathBuf,
     target: u32,
+    /// Cuadrada para la cuadrícula, entera para el visor. Ver `parse`.
+    shape: Shape,
 }
 
 /// Devuelve lo que sigue a la autoridad, sea cual sea la forma.
@@ -79,7 +82,17 @@ fn after_authority(uri: &str) -> Option<&str> {
     Some(rest)
 }
 
-/// `<autoridad>/<tamaño>/<ruta percent-encoded>`.
+/// `<autoridad>/[whole/]<tamaño>/<ruta percent-encoded>`.
+///
+/// El segmento `whole` es opcional y pide la imagen ENTERA en vez del
+/// cuadrado recortado. Lo usa el visor para el fotograma de un vídeo que
+/// no se puede decodificar: ahí recortar se lleva por delante casi la
+/// mitad del ancho de un 16:9. La cuadrícula no lo pone, porque ella sí
+/// dibuja cuadrados.
+///
+/// Va como segmento y no como sufijo del tamaño (`256w`) para que siga
+/// habiendo **una** forma de escribir cada URL: un parámetro pegado al
+/// número invita a `256W`, `256-w` y a discutir cuál vale.
 ///
 /// Devuelve `None` si algo no cuadra, y quien llama contesta 400. No se
 /// distingue entre "mal formada" y "tamaño no permitido": desde la página
@@ -87,6 +100,12 @@ fn after_authority(uri: &str) -> Option<&str> {
 /// información a quien trastee.
 fn parse(uri: &str) -> Option<ThumbRequest> {
     let rest = after_authority(uri)?;
+
+    let (shape, rest) = match rest.strip_prefix("whole/") {
+        Some(rest) => (Shape::Whole, rest),
+        None => (Shape::Square, rest),
+    };
+
     let (size, encoded) = rest.split_once('/')?;
 
     let target: u32 = size.parse().ok()?;
@@ -100,12 +119,18 @@ fn parse(uri: &str) -> Option<ThumbRequest> {
     }
 
     let path = PathBuf::from(decoded.as_ref());
-    // El filtro que limita esto a imágenes.
-    if !crate::media::formats::can_decode(&path) {
+    /* El filtro que limita esto a MEDIOS, no a imágenes.
+     *
+     * El vídeo entra porque también tiene miniatura: la del `.THM` que
+     * dejó la cámara (nivel 2 de la cascada). Quién sirve qué lo decide
+     * `serve`; aquí solo se comprueba que la ruta que manda la página sea
+     * de un formato soportado, que es lo que impide que esto lea un
+     * `.env` o un `.exe`. */
+    if !crate::media::formats::is_supported(&path) {
         return None;
     }
 
-    Some(ThumbRequest { path, target })
+    Some(ThumbRequest { path, target, shape })
 }
 
 fn reply(responder: UriSchemeResponder, status: StatusCode, body: Vec<u8>) {
@@ -155,7 +180,7 @@ pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeRe
     });
 }
 
-/// Nivel 1 de la cascada (caché) y, si falla, nivel 4 (generar).
+/// Nivel 1 de la cascada (caché) y, si falla, el 2 o el 4 según qué sea.
 fn serve(cache: &ThumbCache, request: &ThumbRequest) -> Result<Vec<u8>, CvError> {
     let metadata = std::fs::metadata(&request.path)
         .map_err(|e| CvError::from_io(&request.path, &e))?;
@@ -167,13 +192,19 @@ fn serve(cache: &ThumbCache, request: &ThumbRequest) -> Result<Vec<u8>, CvError>
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
 
-    let key = cache_key(&request.path, mtime, metadata.len(), request.target);
+    let key = cache_key(
+        &request.path,
+        mtime,
+        metadata.len(),
+        request.target,
+        request.shape.is_whole(),
+    );
 
     if let Some(hit) = cache.get(&key) {
         return Ok(hit);
     }
 
-    let bytes = thumbnail::generate(&request.path, request.target)?;
+    let bytes = generate(&request.path, request.target, request.shape)?;
 
     /* Que no se pueda guardar no invalida la miniatura: se sirve igual y
      * se regenerará la próxima vez. Un disco lleno hace la galería lenta,
@@ -181,6 +212,43 @@ fn serve(cache: &ThumbCache, request: &ThumbRequest) -> Result<Vec<u8>, CvError>
     let _ = cache.put(&key, &bytes);
 
     Ok(bytes)
+}
+
+/// El nivel que toca según lo que sea el archivo.
+///
+/// Una foto se decodifica (nivel 4). Un vídeo no: el crate `image` no
+/// abre un MP4 y ffmpeg está descartado en `PLAN.md` §8. Para un vídeo
+/// hay dos intentos, en este orden y por este motivo:
+///
+///   1. **el `.THM` hermano** — lo escribió la cámara, es un JPEG y no
+///      hay que decodificar nada. Instantáneo y exacto.
+///   2. **la miniatura del Shell** — la que enseña el Explorador. Cuesta
+///      más (decodifica un fotograma de verdad, a veces con código de
+///      terceros) pero cubre justo lo que el `.THM` no: los MP4 modernos,
+///      que no traen hermano.
+///
+/// Si fallan los dos, no hay miniatura. Sale por el 404 de siempre, así
+/// que el frontend lo ve igual que cualquier otro fallo y pasa al
+/// siguiente nivel de SU cascada —el fotograma en un `<video>`— por su
+/// cuenta.
+fn generate(path: &std::path::Path, target: u32, shape: Shape) -> Result<Vec<u8>, CvError> {
+    if crate::media::formats::can_decode(path) {
+        return thumbnail::generate(path, target, shape);
+    }
+
+    if let Some(sidecar) = thumbnail::sidecar_for(path) {
+        return thumbnail::generate_from_sidecar(&sidecar, target, shape);
+    }
+
+    /* Y si no hay hermano, se le pregunta a Windows.
+     *
+     * Este nivel no estaba en `PLAN.md` §8 y lo puso el aparato de
+     * verdad: la sonda del visor demostró que WebView2 abre estos `.MP4`,
+     * los reproduce **con sonido** y deja `videoWidth` a cero — no sabe
+     * decodificar la pista de imagen. Windows sí, y es la miniatura que
+     * ya enseña el Explorador. Ver `shell_thumb`. */
+    let image = shell_thumb::grab(path)?;
+    thumbnail::generate_from_image(&image, path, target, shape)
 }
 
 #[cfg(test)]
@@ -254,18 +322,53 @@ mod tests {
 
     /// El filtro que convierte esto en un lector de imágenes y no en un
     /// lector de archivos.
+    /// Lo que esto protege: una ruta cualquiera mandada desde la página.
+    /// La lista de formatos es el filtro, y sigue siéndolo.
     #[test]
-    fn refuses_anything_it_could_not_decode() {
+    fn refuses_anything_that_is_not_media() {
         for path in [
             r"C:\Users\Admin\.env",
             r"C:\Windows\System32\config\SAM",
             r"C:\app\secrets.json",
             r"C:\a.exe",
-            r"E:\DCIM\MOV001.MP4",
-            r"E:\DCIM\IMG_0001.HEIC",
             r"C:\sin-extension",
+            // El `.THM` tampoco: no es biblioteca. Se llega a él desde su
+            // vídeo, nunca por una URL.
+            r"E:\DCIM\MOV001.THM",
         ] {
             assert!(parse(&uri("256", path)).is_none(), "{path}");
+        }
+    }
+
+    /// El segmento `whole` pide la imagen entera en vez del cuadrado.
+    #[test]
+    fn understands_the_whole_segment() {
+        let path = r"E:\DCIM\MOV001.MP4";
+
+        let cuadrada = parse(&uri("256", path)).expect("cuadrada");
+        assert_eq!(cuadrada.shape, Shape::Square);
+
+        let entera = parse(&format!(
+            "http://cvthumb.localhost/whole/256/{}",
+            urlencoding::encode(path)
+        ))
+        .expect("entera");
+        assert_eq!(entera.shape, Shape::Whole);
+        assert_eq!(entera.target, 256);
+        assert_eq!(entera.path, PathBuf::from(path));
+    }
+
+    /// Y el vídeo SÍ entra, que antes no.
+    ///
+    /// Aquí ponía que un `.MP4` se rechazaba, y era cierto mientras la
+    /// única miniatura posible era decodificar el archivo. Con el nivel 2
+    /// de la cascada el vídeo también tiene miniatura —la del `.THM` que
+    /// dejó la cámara— así que rechazarlo en la puerta era rechazar la
+    /// única que hay. Quién puede servir qué lo decide `serve`.
+    #[test]
+    fn accepts_video_now_that_the_sidecar_exists() {
+        for path in [r"E:\DCIM\MOV001.MP4", r"E:\DCIM\MOV001.AVI"] {
+            assert!(parse(&uri("256", path)).is_some(), "{path}");
         }
     }
 

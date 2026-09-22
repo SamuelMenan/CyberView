@@ -1,0 +1,59 @@
+/* CyberView — la pantallita del vídeo.
+ *
+ * Dos capas en el mismo hueco: la tira de película debajo y la miniatura
+ * —el `.THM` hermano o un fotograma— encima cuando llega.
+ *
+ * Se apilan con `grid` y no con `position: absolute`, y no es cosmética:
+ * las reglas que dan tamaño a la imagen viven en el pozo que la aloja
+ * (`.cell-well img`, `.side-art img`, cada una con su `object-fit`), y
+ * posicionar aquí en absoluto obligaría a repetirlas con más peso. Con
+ * una rejilla de una sola celda, las dos capas se solapan y cada pozo
+ * sigue mandando sobre el encaje de la suya.
+ */
+
+.video-thumb {
+  width: 100%;
+  height: 100%;
+  display: grid;
+}
+
+/* Todas las capas a la misma celda. `min-*: 0` porque una rejilla da a su
+ * contenido un mínimo automático, y sin eso una miniatura grande
+ * estiraría el pozo en vez de recortarse dentro de él. */
+.video-thumb > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* La tira: es el FONDO, no el último paso de la cascada. Ver la cabecera
+ * del componente — lo que se ve es lo peor que puede pasar, y encima se
+ * dibuja lo bueno si llega. */
+.video-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--cv-u));
+  /* Va dentro de un pozo, que es escenario: color OSD y no tinta.
+   * Apagado, porque es la ausencia de miniatura y no un dato — marcarlo
+   * con el ámbar de lo activo diría que aquí pasa algo, y no pasa nada:
+   * es un vídeo que no enseña fotograma. */
+  color: var(--cv-osd-dim);
+}
+
+/* Fijo y no proporcional al pozo: el icono dice "esto es un vídeo", y esa
+ * frase no es más cierta por ocupar más sitio. */
+.video-strip svg {
+  width: calc(28 * var(--cv-u));
+  height: calc(28 * var(--cv-u));
+}
+
+/* La extensión, que es la mitad útil de la tira: dice POR QUÉ no hay
+ * miniatura. Un `.MPG` de 2003 no lo decodifica WebView2, y sin esto la
+ * tira parecería un fallo en vez de una respuesta. */
+.video-strip-ext {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: 0.06em;
+}

@@ -5,4 +5,5 @@
 //! siempre bajo el directorio de datos del sistema.
 
 pub mod key;
+pub mod playable;
 pub mod store;

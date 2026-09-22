@@ -130,7 +130,7 @@ mod tests {
     }
 
     fn key_for(name: &str) -> String {
-        cache_key(Path::new(name), 1700, 2048, 256)
+        cache_key(Path::new(name), 1700, 2048, 256, false)
     }
 
     #[test]

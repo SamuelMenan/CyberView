@@ -40,3 +40,26 @@ export function originalUrl(path: string): string {
     ? `http://cvmedia.localhost/${encoded}`
     : `cvmedia://localhost/${encoded}`;
 }
+
+/**
+ * Abre el archivo con el programa que Windows tenga puesto para él.
+ *
+ * # Por qué existe, si esto no es un explorador de archivos
+ *
+ * Porque hay vídeos que el programa **no puede** enseñar: WebView2 abre el
+ * contenedor, reproduce el audio y no sabe decodificar la imagen (ver
+ * `media/shell_thumb.rs`). En ese caso el visor enseña el fotograma que
+ * saca Windows y avisa de lo que pasa — pero el usuario quería ver el
+ * vídeo, y Windows sí puede.
+ *
+ * `CLAUDE.md` dice que esto no es un explorador de archivos, y sigue sin
+ * serlo: no hay "abrir con", ni menú contextual, ni revelar en carpeta.
+ * Es un solo botón que sale **solo** cuando el visor ya ha dicho que no
+ * puede, y hace lo único que queda por hacer.
+ *
+ * Lee, no escribe: la invariante de la tarjeta no la toca ni de lejos.
+ */
+export async function openInSystemPlayer(path: string): Promise<void> {
+  const { openPath } = await import("@tauri-apps/plugin-opener");
+  await openPath(path);
+}

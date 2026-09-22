@@ -4,6 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import "./LibraryView.css";
 
 import GalleryCell from "../components/GalleryCell";
+import { originalUrl } from "../services/media";
 import { pixelsFor, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
@@ -202,11 +203,13 @@ export default function LibraryView() {
                       select(item.id);
                       setView("viewer");
                     }}
-                    /* Solo las imágenes piden miniatura. Un vídeo daría
-                     * 400 y la celda parpadearía a rota: la cascada de
-                     * vídeo (`.THM` hermano, o tira de película) es
-                     * trabajo aparte. */
-                    src={item.kind === "image" ? thumbUrl(item.path, pixels) : undefined}
+                    /* Los dos piden miniatura, también el vídeo: para él
+                       `cvthumb://` sirve el `.THM` que dejó la cámara. Si
+                       no lo hay responde 404 y la celda baja al siguiente
+                       nivel, que es el original parado en un fotograma.
+                       La cascada entera está en `VideoThumb`. */
+                    src={thumbUrl(item.path, pixels)}
+                    poster={item.kind === "video" ? originalUrl(item.path) : undefined}
                   />
                 ))}
               </div>

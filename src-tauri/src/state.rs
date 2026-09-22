@@ -36,6 +36,13 @@ pub struct AppState {
 
     /// Importaciones en curso y su bandera de cancelación.
     imports: Mutex<HashMap<String, Arc<AtomicBool>>>,
+
+    /* Las conversiones a copia reproducible en curso.
+     *
+     * Mismo trato que las importaciones y por el mismo motivo: son largas
+     * y hay que poder pararlas. Aquí la cancelación es además lo normal —
+     * salir del visor antes de que termine es un gesto de un segundo. */
+    playables: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 impl AppState {
@@ -112,6 +119,29 @@ impl AppState {
 
     pub fn finish_import(&self, plan_id: &str) {
         self.imports.lock().unwrap().remove(plan_id);
+    }
+
+    /// Registra una conversión en curso y devuelve su bandera.
+    pub fn begin_playable(&self, job_id: &str) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        self.playables.lock().unwrap().insert(job_id.to_string(), Arc::clone(&flag));
+        flag
+    }
+
+    /// Marca una conversión para que pare. `false` si ya no estaba viva,
+    /// que no es un error: se pidió que parase y está parada.
+    pub fn cancel_playable(&self, job_id: &str) -> bool {
+        match self.playables.lock().unwrap().get(job_id) {
+            Some(flag) => {
+                flag.store(true, Ordering::Relaxed);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn finish_playable(&self, job_id: &str) {
+        self.playables.lock().unwrap().remove(job_id);
     }
 
     /// El siguiente identificador con el prefijo dado. Los escaneos y los

@@ -5,4 +5,6 @@
 pub mod formats;
 pub mod original;
 pub mod protocol;
+pub mod shell_thumb;
 pub mod thumbnail;
+pub mod transcode;

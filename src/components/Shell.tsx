@@ -35,6 +35,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const hasMedia = useLibrary((s) => s.items.length > 0);
   const root = useLibrary((s) => s.root);
   const view = useUi((s) => s.view);
+  const fullscreen = useUi((s) => s.fullscreen);
   const { tabs, active, select } = useShellRail(hasMedia);
   const menu = useShellMenu();
   const mode = useWindowMode();
@@ -55,7 +56,11 @@ export default function Shell({ children }: { children: ReactNode }) {
    * importar cero archivos no es una pantalla. */
 
   return (
-    <ShellFrame className="app-shell" mode={mode}>
+    /* La pantalla completa va aparte del modo: el chasis se sigue
+       montando entero —queda debajo del escenario, que lo tapa— y lo que
+       cambia es que el escenario sube por encima de todo y la ventana
+       deja de recortarse a la silueta. */
+    <ShellFrame className="app-shell" mode={mode} fullscreen={fullscreen}>
       {/* Se arrastra desde TODO el chasis, por debajo de los controles:
           una tira fina la recorta la silueta. Ver `app-drag` en App.css.
 
@@ -141,8 +146,15 @@ export default function Shell({ children }: { children: ReactNode }) {
             playing={foot.playing}
             onPlay={foot.onPlay}
             onSeek={foot.onSeek}
+            volume={foot.volume}
+            muted={foot.muted}
+            onVolume={foot.onVolume}
+            onToggleMute={foot.onToggleMute}
             playLabel={foot.playing === true ? STRINGS.foot.pause : STRINGS.foot.play}
             seekLabel={STRINGS.foot.seek}
+            volumeLabel={STRINGS.foot.volume}
+            muteLabel={STRINGS.foot.mute}
+            unmuteLabel={STRINGS.foot.unmute}
           />
         }
       />

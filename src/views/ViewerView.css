@@ -61,15 +61,55 @@
   left: 50%;
   bottom: var(--cv-grid-3);
   transform: translateX(-50%);
+  /* `max-content` con tope: la barra mide lo que mide su fila más ancha,
+   * y no lo que el navegador adivine para una caja absoluta. Sin esto, el
+   * ajuste automático le daba la mitad del ancho disponible y la fila de
+   * mandos se partía en tres aunque cupiera entera. */
+  width: max-content;
   max-width: calc(100% - 2 * var(--cv-grid-3));
   display: flex;
-  align-items: center;
-  gap: var(--cv-grid-2);
+  /* Dos filas: el rótulo del archivo y, debajo, los mandos.
+   *
+   * Era una sola, y el nombre —lo único de la fila que encoge— se quedaba
+   * en CERO píxeles: salía "M.." con los puntos suspensivos comiéndose el
+   * archivo entero. Pasó al añadir FULL SCREEN, el rótulo más largo de
+   * los cuatro botones.
+   *
+   * Lo primero que probé fue `flex-wrap`, y era peor: con la barra
+   * estrecha cada pieza caía a su propia fila y el aviso acababa midiendo
+   * 300px de alto encima del vídeo. Dos filas fijas no dependen de cuánto
+   * quepa. */
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cv-grid);
   padding: var(--cv-grid) var(--cv-grid-2);
   background: var(--cv-band);
 }
 
+/* El rótulo: nombre a la izquierda, contador a la derecha. */
+.viewer-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cv-grid-2);
+}
+
+/* Los mandos. `wrap` aquí sí, como último recurso en una ventana
+ * diminuta: si no caben cuatro botones, es mejor una fila más que un
+ * rótulo cortado. */
+.viewer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--cv-grid);
+  column-gap: var(--cv-grid-2);
+}
+
 .viewer-name {
+  /* Puede encoger porque ya no compite con los botones: en su fila solo
+   * está el contador, que es corto. Los puntos suspensivos son ahora para
+   * un nombre de verdad largo, que es para lo que se pusieron. */
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -88,9 +128,75 @@
   color: var(--cv-osd-dim);
 }
 
-.viewer-bar > .cv-btn {
+.viewer-actions > .cv-btn {
   flex: 0 0 auto;
   /* Más estrecho que el botón de formulario: aquí son cuatro seguidos y
    * el ancho mínimo del kit los mandaría fuera del escenario. */
   min-width: calc(56 * var(--cv-u));
+}
+
+/* El mando del volumen, cuando el visor lo aloja a pantalla completa.
+ *
+ * Solo cambia el color: en el pie del chasis hereda tinta, y aquí está
+ * sobre el escenario negro, donde la tinta oscura no pasa AA. Es la regla
+ * de `CLAUDE.md` sobre los colores de lectura — sobre escenario, OSD. La
+ * geometría no se toca: es la misma pieza. */
+.viewer-bar .volume {
+  color: var(--cv-osd);
+}
+
+/* "Suena pero no se ve".
+ *
+ * Arriba y con velo, no centrado y suelto.
+ *
+ * Estaba en mitad del escenario, que era donde no estorbaba cuando debajo
+ * solo había negro. Ahora debajo hay un fotograma —el que saca Windows—
+ * así que el aviso cae justo encima de la imagen: tapa lo que se quiere
+ * mirar y además se vuelve ilegible sobre cualquier cosa clara. Arriba
+ * deja la imagen libre, y el velo es el mismo `--cv-band` que ya usa la
+ * celda de vídeo para poner texto sobre una miniatura cualquiera.
+ *
+ * `pointer-events: none` porque el clic en el escenario reproduce y pausa,
+ * y este aviso no puede robar ese gesto. */
+.viewer-notice {
+  position: absolute;
+  left: 50%;
+  top: var(--cv-grid-3);
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--cv-grid-3));
+  padding: var(--cv-grid) var(--cv-grid-2);
+  background: var(--cv-band);
+  text-align: center;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: 0.06em;
+  color: var(--cv-osd);
+  pointer-events: none;
+}
+
+/* Las dos capas del marco —el `<video>` y, si no hay imagen que
+ * decodificar, el fotograma fijo— van en la MISMA celda de la rejilla.
+ * Sin esto, `display: grid` le da una fila a cada una y el fotograma
+ * aparecería debajo del vídeo en vez de encima. */
+.viewer-frame > * {
+  grid-area: 1 / 1;
+}
+
+/* El fotograma fijo ocupa el escenario, y `contain` lo mantiene entero.
+ *
+ * Ha pasado por los dos extremos. Primero se estiraba, porque la miniatura
+ * venía recortada en cuadrado y se pintaba en una caja apaisada. Se
+ * arregló por partida doble: el recorte se quitó en Rust —el visor pide la
+ * miniatura ENTERA, con el segmento `whole`— y aquí se dejó a tamaño
+ * natural para no ampliarla.
+ *
+ * Y con las dos cosas se pasó de frenada: el Shell puede devolver 256px, y
+ * a tamaño natural eso es un sello en mitad de un escenario de mil y pico.
+ *
+ * Lo correcto es lo de en medio: que llene el hueco, con `contain`, que
+ * escala sin deformar. Ampliar ablanda un poco; enseñar un sello es peor. */
+.viewer-still {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

@@ -65,7 +65,11 @@
   overflow: hidden;
 }
 
-.cell-well img {
+/* El vídeo va con la imagen: en el pozo de la cuadrícula los dos son la
+ * misma cosa —una pantallita cuadrada— y el `<video>` está ahí parado en
+ * un fotograma, no reproduciendo. Ver `VideoPoster`. */
+.cell-well img,
+.cell-well video {
   width: 100%;
   height: 100%;
   object-fit: cover;

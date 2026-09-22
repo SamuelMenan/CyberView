@@ -26,7 +26,8 @@
 /* `contain` y no `cover`: aquí la foto se está mirando, no reconociendo.
  * Recortarla para llenar el pozo escondería justo lo que se quiere ver,
  * que es lo contrario de lo que toca en la cuadrícula. */
-.side-art img {
+.side-art img,
+.side-art video {
   width: 100%;
   height: 100%;
   object-fit: contain;

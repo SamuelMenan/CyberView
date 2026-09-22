@@ -24,18 +24,25 @@ use std::path::{Path, PathBuf};
 /// v3: calidad JPEG 82 → 90.
 pub const CACHE_VERSION: u32 = 3;
 
-/// `blake3(path ‖ mtime ‖ size ‖ target ‖ CACHE_VERSION)`.
+/// `blake3(path ‖ mtime ‖ size ‖ target ‖ forma ‖ CACHE_VERSION)`.
 ///
-/// Los cuatro campos van con separador entre ellos. Sin separador,
-/// `("ab", 1)` y `("a", "b1")` darían la misma entrada — improbable con
-/// rutas reales, pero es un byte y quita el problema entero.
-pub fn cache_key(path: &Path, mtime_ms: u64, size: u64, target: u32) -> String {
+/// Los campos van con separador entre ellos. Sin separador, `("ab", 1)` y
+/// `("a", "b1")` darían la misma entrada — improbable con rutas reales,
+/// pero es un byte y quita el problema entero.
+///
+/// `whole` distingue las dos formas de la MISMA imagen al mismo tamaño:
+/// la cuadrada que pide la cuadrícula y la entera que pide el visor. Sin
+/// ella, la primera que se generase se serviría a las dos, y el visor
+/// enseñaría un recorte cuadrado o la celda una imagen apaisada — según
+/// quién llegara antes, que es la peor clase de fallo.
+pub fn cache_key(path: &Path, mtime_ms: u64, size: u64, target: u32, whole: bool) -> String {
     let mut hasher = blake3::Hasher::new();
     hasher.update(path.to_string_lossy().as_bytes());
     hasher.update(b"\0");
     hasher.update(&mtime_ms.to_le_bytes());
     hasher.update(&size.to_le_bytes());
     hasher.update(&target.to_le_bytes());
+    hasher.update(&[u8::from(whole)]);
     hasher.update(&CACHE_VERSION.to_le_bytes());
     hasher.finalize().to_hex().to_string()
 }
@@ -50,6 +57,40 @@ pub fn cache_path(root: &Path, key: &str) -> PathBuf {
     root.join(shard).join(format!("{key}.jpg"))
 }
 
+/// Sube esto y todas las copias reproducibles quedan huérfanas.
+///
+/// Se sube cuando cambie algo que altere el **resultado**: el perfil de
+/// codificación, el tamaño máximo, el caudal.
+pub const PLAYABLE_VERSION: u32 = 1;
+
+/// La clave de la copia reproducible de un vídeo.
+///
+/// Misma idea que `cache_key` y por las mismas razones —si el original
+/// cambia, cambia la clave y la copia vieja deja de encontrarse sola— pero
+/// **sin tamaño ni forma**: de un vídeo no se hacen versiones, se hace una
+/// copia y punto.
+///
+/// Y con su propia versión, que no es la de las miniaturas: cambiar la
+/// calidad de un JPEG no tiene por qué tirar gigabytes de vídeo ya
+/// convertido, ni al revés.
+pub fn playable_key(path: &Path, mtime_ms: u64, size: u64) -> String {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(path.to_string_lossy().as_bytes());
+    hasher.update(b"\0");
+    hasher.update(&mtime_ms.to_le_bytes());
+    hasher.update(&size.to_le_bytes());
+    hasher.update(b"playable");
+    hasher.update(&PLAYABLE_VERSION.to_le_bytes());
+    hasher.finalize().to_hex().to_string()
+}
+
+/// Dónde vive esa copia. Mismo reparto por dos hex que las miniaturas, y
+/// por el mismo motivo: no meter miles de archivos en una sola carpeta.
+pub fn playable_path(root: &Path, key: &str) -> PathBuf {
+    let shard = &key[..2];
+    root.join(shard).join(format!("{key}.mp4"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -57,7 +98,7 @@ mod tests {
     const P: &str = r"E:\DCIM\100MSDCF\DSC01234.JPG";
 
     fn key(path: &str, mtime: u64, size: u64, target: u32) -> String {
-        cache_key(Path::new(path), mtime, size, target)
+        cache_key(Path::new(path), mtime, size, target, false)
     }
 
     #[test]
@@ -120,5 +161,23 @@ mod tests {
         let k = key(P, 1700, 2048, 256);
         assert_eq!(k.len(), 64, "blake3 completo");
         assert!(k.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+}
+
+#[cfg(test)]
+mod shape_tests {
+    use super::*;
+
+    /// Las dos formas del mismo archivo al mismo tamaño son dos imágenes
+    /// distintas: cuadrada para la cuadrícula, entera para el visor. Si
+    /// compartieran clave, la primera que se generase se serviría a las
+    /// dos y el visor enseñaría un recorte cuadrado.
+    #[test]
+    fn la_forma_cambia_la_clave() {
+        let path = Path::new(r"E:\DCIM\MOV001.MP4");
+        let cuadrada = cache_key(path, 1700, 2048, 256, false);
+        let entera = cache_key(path, 1700, 2048, 256, true);
+
+        assert_ne!(cuadrada, entera);
     }
 }

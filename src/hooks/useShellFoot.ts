@@ -9,6 +9,7 @@ import { useMemo } from "react";
 
 import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
+import { usePlayable } from "../store/playable";
 import { usePlayback } from "../store/playback";
 import { formatDuration, formatSize, STRINGS } from "../strings";
 
@@ -25,6 +26,11 @@ export interface ShellFoot {
   playing?: boolean;
   onPlay?: () => void;
   onSeek?: (fraction: number) => void;
+  /** El mando del volumen, solo con vídeo abierto. */
+  volume?: number;
+  muted?: boolean;
+  onVolume?: (value: number) => void;
+  onToggleMute?: () => void;
 }
 
 export function useShellFoot(): ShellFoot {
@@ -32,16 +38,27 @@ export function useShellFoot(): ShellFoot {
   const items = useLibrary((s) => s.items);
   const totals = useLibrary((s) => s.totals);
 
-  /* El orden de precedencia del pie: reproducción, luego copia, luego
-   * escaneo. Es "qué está haciendo el aparato AHORA", de lo más inmediato
-   * a lo más de fondo. Un vídeo sonando mientras el pie anuncia
-   * SCAN COMPLETE sería el mismo error que antes hacía la importación. */
+  /* El orden de precedencia del pie: preparar la imagen de un vídeo,
+   * reproducir, copiar, escanear. Es "qué está haciendo el aparato
+   * AHORA", de lo más inmediato a lo más de fondo. Un vídeo sonando
+   * mientras el pie anuncia SCAN COMPLETE sería el mismo error que antes
+   * hacía la importación. */
   const active = usePlayback((s) => s.active);
   const playing = usePlayback((s) => s.playing);
   const position = usePlayback((s) => s.position);
   const length = usePlayback((s) => s.duration);
   const toggle = usePlayback((s) => s.toggle);
   const seekTo = usePlayback((s) => s.seekTo);
+  const volume = usePlayback((s) => s.volume);
+  const muted = usePlayback((s) => s.muted);
+  const setVolume = usePlayback((s) => s.setVolume);
+  const toggleMute = usePlayback((s) => s.toggleMute);
+
+  /* Convertir un vídeo para poder verlo va por DELANTE de reproducirlo:
+   * mientras dura, es lo que el aparato está haciendo, y el pie dice qué
+   * está haciendo el aparato ahora. */
+  const preparing = usePlayable((s) => s.status === "preparing");
+  const prepared = usePlayable((s) => s.fraction);
 
   const run = useImportRun((s) => s.status);
   const done = useImportRun((s) => s.done);
@@ -49,6 +66,15 @@ export function useShellFoot(): ShellFoot {
   const runBytes = useImportRun((s) => s.bytes);
 
   return useMemo(() => {
+    if (preparing) {
+      return {
+        status: STRINGS.foot.preparing,
+        counts: `${Math.round(prepared * 100)}%`,
+        running: true,
+        progress: prepared,
+      };
+    }
+
     if (active) {
       return {
         /* Sin recuentos ni totales: son de la tarjeta, y aquí el pie
@@ -62,6 +88,10 @@ export function useShellFoot(): ShellFoot {
         playing,
         onPlay: toggle,
         onSeek: seekTo,
+        volume,
+        muted,
+        onVolume: setVolume,
+        onToggleMute: toggleMute,
       };
     }
 
@@ -113,14 +143,20 @@ export function useShellFoot(): ShellFoot {
     done,
     items,
     length,
+    muted,
     playing,
     position,
+    prepared,
+    preparing,
     run,
     runBytes,
     runTotal,
     seekTo,
+    setVolume,
     state,
     toggle,
+    toggleMute,
     totals,
+    volume,
   ]);
 }

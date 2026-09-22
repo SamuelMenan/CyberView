@@ -273,3 +273,43 @@
   gap: var(--cv-grid-2);
   padding: 0 var(--cv-grid-2) 0 calc(6 * var(--cv-u));
 }
+
+/* ── Pantalla completa ──────────────────────────────────────────────────
+ *
+ * El escenario se despega del chasis y ocupa el monitor. El resto del
+ * aparato NO se esconde: se queda debajo, tapado por un campo negro que
+ * cubre la ventana entera.
+ *
+ * # Por qué se mueve el escenario y no se monta una capa aparte
+ *
+ * Porque una capa aparte es otro sitio del árbol, y mudar el `<video>` de
+ * sitio lo REMONTA: Chromium lo recarga desde cero, así que entrar a
+ * pantalla completa reiniciaría el vídeo y perdería el segundo en el que
+ * iba. Moviendo la caja que ya lo contiene no se mueve nada dentro de
+ * ella, y el vídeo ni se entera.
+ *
+ * # Por qué `fixed` y un z-index tan alto
+ *
+ * `fixed` porque el escenario está colocado respecto al chasis —con el
+ * saliente y el riel descontados— y aquí tiene que ignorar todo eso; el
+ * marco de referencia pasa a ser la ventana. Y el z-index tiene que
+ * ganarle a TODAS las piezas del chasis, que llegan hasta 10 (el menú
+ * desplegable): 50 deja hueco de sobra por medio. `.shell` no crea
+ * contexto de apilamiento propio —es `relative` sin z-index— así que
+ * estos números se comparan de verdad entre sí.
+ *
+ * El recorte de la ventana lo quita `ShellFrame`: sin eso, la región de
+ * Win32 seguiría teniendo la forma de la skin y el vídeo saldría con
+ * platillo y saliente. */
+.shell[data-fullscreen] .body-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+/* La ruta de la carpeta se va con el chasis. A pantalla completa lo que
+ * se mira es la foto; el encabezado de dónde salió es del escenario
+ * acoplado, no de esto. */
+.shell[data-fullscreen] .stage-head {
+  display: none;
+}

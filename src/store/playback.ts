@@ -25,6 +25,18 @@
  * midiendo por su cuenta: un contador paralelo se desincroniza en cuanto
  * el vídeo se atasca cargando, y entonces la barra dice una cosa y la
  * imagen otra.
+ *
+ * # Por qué el volumen NO se reinicia al cambiar de vídeo
+ *
+ * Porque es del aparato, no del archivo. `attach` devuelve a cero la
+ * posición, la duración y el estado de marcha —todo eso sí es de este
+ * vídeo— pero el mando del volumen se queda donde lo dejó quien lo movió.
+ * Un reproductor que vuelve al 100 % en cada pista es un reproductor que
+ * grita cada vez que pasas de archivo.
+ *
+ * Dura la sesión y no se guarda en disco. `services/settings.ts` es para
+ * preferencias de producto, y un mando que se mueve cinco veces por
+ * minuto no es eso.
  */
 
 import { create } from "zustand";
@@ -37,6 +49,10 @@ interface PlaybackState {
   position: number;
   duration: number;
 
+  /** 0–1. Sobrevive al cambio de vídeo: ver la cabecera. */
+  volume: number;
+  muted: boolean;
+
   /** El visor engancha su `<video>` al montarlo, y `null` al soltarlo. */
   attach: (element: HTMLVideoElement | null) => void;
   /** Lo que informa el elemento desde sus propios eventos. */
@@ -45,8 +61,14 @@ interface PlaybackState {
   toggle: () => void;
   /** Salta a una fracción 0–1 de la duración. */
   seekTo: (fraction: number) => void;
+  /** Pone el mando en 0–1. Mover el mando quita el silencio. */
+  setVolume: (value: number) => void;
+  toggleMute: () => void;
 }
 
+/* Lo que es de ESTE vídeo y vuelve a cero al cambiar de archivo. El
+ * volumen no está aquí a propósito: `set` es una fusión, así que lo que
+ * no se nombra sobrevive. */
 const IDLE = { active: false, playing: false, position: 0, duration: 0 };
 
 /* El mando a distancia. Fuera del store a propósito: ver la cabecera. */
@@ -54,9 +76,19 @@ let element: HTMLVideoElement | null = null;
 
 export const usePlayback = create<PlaybackState>((set, get) => ({
   ...IDLE,
+  volume: 1,
+  muted: false,
 
   attach: (next) => {
     element = next;
+    /* Un `<video>` nace al 100 % y sin silenciar, así que el mando hay que
+     * volcárselo: si no, el chasis diría media barra y el altavoz sonaría
+     * a tope, que es la clase de mentira que este pie evita. */
+    if (next !== null) {
+      const { volume, muted } = get();
+      next.volume = volume;
+      next.muted = muted;
+    }
     /* Al soltar se vuelve a cero, y hace falta: si no, el pie se quedaría
      * enseñando el tiempo del vídeo anterior encima de una foto. */
     set(next === null ? IDLE : { ...IDLE, active: true });
@@ -88,5 +120,33 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
      * archivo grande tarda lo bastante como para que la barra pegue un
      * tirón hacia atrás justo después de soltarla. */
     set({ position: clamped * duration });
+  },
+
+  setVolume: (value) => {
+    const volume = Math.min(1, Math.max(0, value));
+    /* Subir el mando quita el silencio. Quien lo mueve quiere oír algo, y
+     * una barra que sube sobre un altavoz mudo sería un mando que no
+     * manda. Arrastrarlo hasta el cero no lo enciende, claro. */
+    const muted = volume === 0 ? get().muted : false;
+
+    if (element !== null) {
+      element.volume = volume;
+      element.muted = muted;
+    }
+    set({ volume, muted });
+  },
+
+  toggleMute: () => {
+    const muted = !get().muted;
+    /* Quitar el silencio con el mando en el cero no devolvería el sonido,
+     * y el botón parecería roto. Se sube a la mitad, que es un valor
+     * audible sin sobresaltar. */
+    const volume = !muted && get().volume === 0 ? 0.5 : get().volume;
+
+    if (element !== null) {
+      element.muted = muted;
+      element.volume = volume;
+    }
+    set({ muted, volume });
   },
 }));

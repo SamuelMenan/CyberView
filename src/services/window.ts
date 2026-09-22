@@ -144,3 +144,29 @@ export async function windowOuterSize(): Promise<{ width: number; height: number
 export async function restoreWindow(): Promise<void> {
   await getCurrentWindow().unmaximize();
 }
+
+/**
+ * Pantalla completa de VENTANA, la de verdad: sin barra de tareas y sin
+ * nada del sistema por encima. `SPEC.md` §13 la pide en el reproductor.
+ *
+ * # Por qué se suelta el candado antes
+ *
+ * A tamaño mínimo la ventana está fijada al chasis y con `resizable` en
+ * falso (ver `lockToChassis`), y en Windows una ventana bloqueada ignora
+ * las órdenes de tamaño **sin dar error** — el mismo fallo mudo que ya
+ * obligó a poner `setResizable(true)` dentro de `maximizeWindow`. Al
+ * salir no hace falta deshacerlo aquí: el redimensionado dispara el
+ * sondeo de `useWindowMode`, que vuelve a fijar el chasis.
+ *
+ * # Permiso
+ *
+ * `core:window:allow-set-fullscreen` **no** viene en `core:window:default`
+ * —a diferencia de posición y tamaño—, así que está añadido a mano en
+ * `capabilities/default.json`. Las capabilities se compilan dentro del
+ * binario: una compilación anterior a ese cambio rechaza estas llamadas.
+ */
+export async function setWindowFullscreen(on: boolean): Promise<void> {
+  const win = getCurrentWindow();
+  if (on) await win.setResizable(true);
+  await win.setFullscreen(on);
+}

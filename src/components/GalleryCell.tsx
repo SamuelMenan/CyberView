@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import "./GalleryCell.css";
 
+import VideoThumb from "./VideoThumb";
+
 /* ═══════════════════════════════════════════════════════════════════════
  * GalleryCell — la celda de la galería (PLAN §5.6, SPEC §10).
  *
@@ -45,6 +47,7 @@ export default function GalleryCell({
   duration,
   size = "md",
   src,
+  poster,
   onSelect,
   onOpen,
 }: {
@@ -55,6 +58,12 @@ export default function GalleryCell({
   duration?: string;
   size?: CellSize;
   src?: string;
+  /**
+   * El ORIGINAL, solo para un vídeo: el segundo nivel de su cascada de
+   * miniatura. Entra como URL ya hecha, igual que `src`, porque esta
+   * celda no sabe de servicios ni de protocolos — ver la cabecera.
+   */
+  poster?: string;
   /* Presentación pura, también aquí: la celda avisa de que la han
    * elegido y no sabe qué significa eso. */
   onSelect?: () => void;
@@ -98,8 +107,22 @@ export default function GalleryCell({
       <div className="cell-well cv-in">
         {/* alt vacío a propósito: el nombre ya está en el figcaption, que
             es lo que da el nombre accesible. Con alt={name} un lector de
-            pantalla leería el archivo dos veces por celda. */}
-        {src && state !== "loading" ? <img src={src} alt="" /> : null}
+            pantalla leería el archivo dos veces por celda.
+
+            El vídeo no pasa por `<img>`: no hay miniatura que pedir, así
+            que la pantallita la pinta el propio archivo parado en un
+            fotograma. Ver `VideoPoster`. */}
+        {src && state !== "loading" ? (
+          kind === "video" && poster !== undefined ? (
+            /* `key` con la ruta: el estado de la cascada vive dentro de
+               `VideoThumb`, y al reciclar la celda tiene que empezar otra
+               vez por el hermano en vez de heredar el nivel al que llegó
+               el archivo anterior. */
+            <VideoThumb key={src} thumb={src} original={poster} label={tail.slice(1).toUpperCase()} />
+          ) : (
+            <img src={src} alt="" />
+          )
+        ) : null}
 
         {kind === "video" ? (
           <div className="cell-band">

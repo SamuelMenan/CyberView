@@ -109,6 +109,22 @@ export const STRINGS = {
     previous: "PREVIOUS",
     next: "NEXT",
     close: "CLOSE",
+    /* Cuando el archivo suena pero no se ve. Lo que NO puede decir es
+     * "codec" ni un número: es una frase, como manda `CLAUDE.md` con los
+     * errores. Lo que sí dice es que el archivo está bien y que lo que
+     * falta es el descodificador de Windows, porque eso es accionable —
+     * el usuario puede importarlo y verlo en otro reproductor. */
+    noPicture: "WINDOWS CAN'T SHOW THIS VIDEO'S PICTURE — AUDIO ONLY",
+    /* Mientras Windows prepara la copia que sí se puede reproducir. Dice
+     * "picture" y no "converting" ni "transcoding": lo que le importa a
+     * quien mira es que la imagen está en camino, no con qué se hace. */
+    preparing: "PREPARING PICTURE…",
+    /* La única salida que queda cuando pasa lo de arriba: el archivo está
+     * bien y Windows sí sabe reproducirlo. Solo sale en ese caso. */
+    playInWindows: "PLAY IN WINDOWS",
+    /* Dos rótulos y no uno con estado: el botón dice a dónde lleva. */
+    fullscreen: "FULL SCREEN",
+    exitFullscreen: "EXIT FULL SCREEN",
   },
 
   /* Las pestañas del riel. Solo las que hacen algo: una pestaña inerte
@@ -208,8 +224,18 @@ export const STRINGS = {
     play: "PLAY",
     pause: "PAUSE",
     seek: "SEEK",
+    /* El mando del volumen. El del altavoz dice lo que VA a hacer, no en
+     * qué estado está: un botón rotulado PAUSE mientras está en pausa es
+     * el error clásico de esta fila. */
+    volume: "VOLUME",
+    mute: "MUTE",
+    unmute: "UNMUTE",
     playing: "PLAYING",
     paused: "PAUSED",
+    /* Mientras Windows prepara la copia reproducible de un vídeo que el
+     * navegador no sabe decodificar. Va por delante de PLAYING en el pie
+     * porque es lo que el aparato está haciendo AHORA. */
+    preparing: "PREPARING PICTURE",
     idle: "NO SOURCE",
     photos: "PHOTOS",
     videos: "VIDEOS",
