@@ -4,6 +4,7 @@
 
 pub mod formats;
 pub mod original;
+pub mod pool;
 pub mod protocol;
 pub mod shell_thumb;
 pub mod thumbnail;

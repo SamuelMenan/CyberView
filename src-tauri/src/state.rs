@@ -10,9 +10,10 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::import::planner::ImportPlan;
+use crate::media::pool::ThumbPool;
 
 /// Identificador de un escaneo. Es opaco para el frontend: solo lo
 /// devuelve `scan_folder` y lo vuelve a pasar a `cancel_scan`.
@@ -43,9 +44,25 @@ pub struct AppState {
      * y hay que poder pararlas. Aquí la cancelación es además lo normal —
      * salir del visor antes de que termine es un gesto de un segundo. */
     playables: Mutex<HashMap<String, Arc<AtomicBool>>>,
+
+    /* El pool que decodifica las miniaturas.
+     *
+     * La cabecera de este archivo llevaba desde el principio que "las
+     * colas de miniaturas vendrán aquí cuando existan". Ya existen.
+     *
+     * En un `OnceLock`, y no construido de entrada, porque crear el pool
+     * levanta hilos: `AppState::default()` lo llaman también las pruebas
+     * de este módulo, que no piden una sola miniatura. Así los hilos
+     * aparecen con la primera petición de verdad. */
+    thumbs: OnceLock<ThumbPool>,
 }
 
 impl AppState {
+    /// El pool de miniaturas, creado la primera vez que se pide.
+    pub fn thumb_pool(&self) -> &ThumbPool {
+        self.thumbs.get_or_init(ThumbPool::new)
+    }
+
     /// Registra un escaneo nuevo y devuelve su id y su bandera.
     ///
     /// El id es un contador y no un hash de la ruta: escanear dos veces

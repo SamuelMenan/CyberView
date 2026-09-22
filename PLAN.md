@@ -627,10 +627,43 @@ cámara de los 2000 embebe un JPEG de 160×120 en el IFD1 del EXIF,
 extraíble sin decodificar la imagen principal. Se sirve como preview
 borrosa inmediata y el nivel 4 la reemplaza en segundo plano.
 
-**Pool**: `tokio::spawn_blocking` limitado por un `Semaphore` con
-`available_parallelism() - 1` permisos. Cola **LIFO**, no FIFO: lo último
-que pidió el usuario es lo que está mirando. Cada petición lleva un token de
-generación; si el `<img>` se desmonta por scroll, la petición muere.
+**Pool**: `available_parallelism() - 1` trabajadores sobre una pila
+**LIFO**, no una cola FIFO: lo último que pidió el usuario es lo que está
+mirando, y lo primero que pidió pasó de largo hace cuatro pantallas.
+Servir en orden de llegada es servir en orden de irrelevancia. Vive en
+`media/pool.rs` y cuelga de `AppState`, como decía la cabecera de
+`state.rs` desde el principio.
+
+Dos cosas cambiaron al construirlo, y las dos se quedan escritas.
+
+**No es un `Semaphore` de `tokio`.** Aquí ponía eso, y pedirlo por su
+nombre obligaría a declarar `tokio` como dependencia directa — hoy solo
+entra de forma transitiva por Tauri, y §4 es una lista deliberada. Un
+pool de hilos con `Mutex` + `Condvar` de la stdlib hace exactamente lo
+mismo, y además sale mejor: con trabajadores fijos que sacan de una pila,
+el LIFO es la estructura de datos, no una prioridad que haya que
+imponerle a un semáforo que no ordena a sus esperadores.
+
+**El token de generación no se construye**, y no es un olvido. La idea
+era que la petición muriera si el `<img>` se desmontaba por scroll, y
+Rust no puede saberlo: `UriSchemeResponder` es un callback sin señal de
+desconexión, así que el navegador cancela su lado y a este lado no llega
+nada. Descartar a ciegas es peor que no descartar — un trabajo que se
+tira sin contestar deja el `<img>` colgado para siempre, y contestarle
+404 deja una celda rota que ya no se reintenta. Una miniatura que tarda
+es un defecto; una que no llega nunca es un fallo.
+
+El LIFO ya resuelve lo que el token pretendía: una petición vieja no se
+descarta, pierde contra todas las nuevas y se sirve cuando la pila se
+vacía, que es cuando ya no estorba.
+
+**Lo que sigue pendiente aquí**: el acierto de caché se resuelve dentro
+del trabajo, no antes de encolarlo. Un acierto es ~1 ms y puede esperar
+detrás de hasta `workers` decodificaciones de 150 ms. Se sabía al
+construirlo y se acepta: separar un carril rápido para los aciertos son
+dos pilas y dos juegos de trabajadores, y el LIFO ya hace que los
+aciertos nuevos adelanten a las decodificaciones viejas. Se mide en la
+Fase 11 con una tarjeta de verdad antes de complicarlo.
 
 **Redimensionado**: `image::imageops::resize` con Lanczos3 hacia el lado
 largo de 256px, JPEG calidad 82. Existe una optimización adicional
