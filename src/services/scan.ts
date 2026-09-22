@@ -54,6 +54,22 @@ export async function scanFolder(path: string): Promise<string> {
 }
 
 /**
+ * Escanea lo que se ha soltado sobre la ventana.
+ *
+ * Acepta carpetas y archivos sueltos mezclados, que es lo que sale de
+ * arrastrar una selección del Explorador. Rechaza solo si NINGUNA de las
+ * rutas existe; las que falten de una selección que sí existe salen por
+ * `scan:error`, como cualquier otra entrada ilegible.
+ */
+export async function openPaths(paths: string[]): Promise<string> {
+  try {
+    return await invoke<string>("open_paths", { paths });
+  } catch (rejection) {
+    throw toCvError(rejection);
+  }
+}
+
+/**
  * Pide que un escaneo pare. `false` significa que ya no estaba vivo, lo
  * cual no es un fallo: terminó solo o ya se había cancelado.
  */

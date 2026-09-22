@@ -122,15 +122,37 @@ fn to_millis(time: std::time::SystemTime) -> Option<u64> {
 /// totales vuelven a cero — la UI dirá "0 archivos" y el motivo, en vez
 /// de romperse.
 pub fn scan(root: &Path, cancel: &AtomicBool, sink: &mut impl ScanSink) -> ScanTotals {
+    scan_many(std::slice::from_ref(&root.to_path_buf()), cancel, sink)
+}
+
+/// Lo mismo, pero desde varias raíces a la vez.
+///
+/// Existe por `SPEC.md` §24: sobre la ventana se puede soltar una
+/// carpeta, un `DCIM`, o **un puñado de archivos sueltos**. Ese último
+/// caso es el que pide esto — cinco JPG seleccionados en el Explorador
+/// son cinco raíces, no una.
+///
+/// No hace falta un camino aparte para los archivos: `WalkDir` sobre un
+/// archivo devuelve ese archivo, así que un JPG suelto recorre el mismo
+/// código que una carpeta de 4.000. Un caso especial aquí sería un
+/// segundo sitio donde arreglar el mismo fallo.
+///
+/// Los totales son de la operación entera, no de cada raíz: el usuario
+/// soltó una cosa y quiere un número.
+pub fn scan_many(roots: &[PathBuf], cancel: &AtomicBool, sink: &mut impl ScanSink) -> ScanTotals {
+    let roots = prune_nested(roots);
+
     let mut totals = ScanTotals::default();
     let mut batch: Vec<MediaItem> = Vec::with_capacity(BATCH_SIZE);
     let mut seen: u64 = 0;
 
-    let walker = WalkDir::new(root)
-        .follow_links(false) // PLAN.md §4: no seguir enlaces, ni ciclos ni sorpresas
-        .max_depth(MAX_DEPTH)
-        .into_iter()
-        .filter_entry(|e| !skip::is_skipped(e.path(), e.file_type().is_dir()));
+    let walker = roots.iter().flat_map(|root| {
+        WalkDir::new(root)
+            .follow_links(false) // PLAN.md §4: no seguir enlaces, ni ciclos ni sorpresas
+            .max_depth(MAX_DEPTH)
+            .into_iter()
+            .filter_entry(|e| !skip::is_skipped(e.path(), e.file_type().is_dir()))
+    });
 
     for entry in walker {
         seen += 1;
@@ -195,6 +217,30 @@ pub fn scan(root: &Path, cancel: &AtomicBool, sink: &mut impl ScanSink) -> ScanT
     }
     sink.progress(totals);
     totals
+}
+
+/// Quita las raíces que ya cuelgan de otra raíz.
+///
+/// Soltar una carpeta **y** un archivo de dentro es un gesto perfectamente
+/// normal en el Explorador, y sin esto ese archivo se contaría dos veces:
+/// aparecería duplicado en la cuadrícula y sumaría dos veces a los bytes.
+///
+/// También quita los repetidos exactos, que es el mismo problema visto de
+/// cerca.
+fn prune_nested(roots: &[PathBuf]) -> Vec<PathBuf> {
+    let mut kept: Vec<PathBuf> = Vec::with_capacity(roots.len());
+
+    for root in roots {
+        if kept.iter().any(|other| root.starts_with(other)) {
+            continue;
+        }
+        /* Y al revés: si esta raíz contiene a alguna ya aceptada, la que
+         * sobra es la de dentro. Pasa cuando el orden llega al revés. */
+        kept.retain(|other| !other.starts_with(root));
+        kept.push(root.clone());
+    }
+
+    kept
 }
 
 /// Traduce un error de `walkdir` a `CvError`.
@@ -280,6 +326,12 @@ mod tests {
     fn run(root: &Path) -> (Recorder, ScanTotals) {
         let mut rec = Recorder::default();
         let totals = scan(root, &AtomicBool::new(false), &mut rec);
+        (rec, totals)
+    }
+
+    fn run_many(roots: &[PathBuf]) -> (Recorder, ScanTotals) {
+        let mut rec = Recorder::default();
+        let totals = scan_many(roots, &AtomicBool::new(false), &mut rec);
         (rec, totals)
     }
 
@@ -416,6 +468,89 @@ mod tests {
     /// Cada entrada fallida suma exactamente un error y un salto. Si
     /// alguna vez dejan de ir a la par, la barra de estado mentiría sobre
     /// cuántas carpetas se saltaron.
+    /// `SPEC.md` §24: se pueden soltar archivos sueltos, no solo
+    /// carpetas. Cinco JPG del Explorador son cinco raices.
+    #[test]
+    fn loose_files_are_scanned_without_their_folder() {
+        let fx = Fixture::new();
+        let a = fx.file("holiday/DSC01.JPG", 10);
+        let b = fx.file("holiday/DSC02.JPG", 20);
+        fx.file("holiday/DSC03.JPG", 40);
+
+        let (rec, totals) = run_many(&[a, b]);
+
+        assert_eq!(names(&rec), vec!["DSC01.JPG", "DSC02.JPG"]);
+        assert_eq!(totals.files, 2);
+        assert_eq!(totals.bytes, 30);
+    }
+
+    #[test]
+    fn several_folders_add_up_to_one_set_of_totals() {
+        let fx = Fixture::new();
+        fx.file("one/A.JPG", 10);
+        fx.file("two/B.JPG", 20);
+
+        let (rec, totals) = run_many(&[fx.root.join("one"), fx.root.join("two")]);
+
+        assert_eq!(names(&rec), vec!["A.JPG", "B.JPG"]);
+        assert_eq!(totals.files, 2);
+        assert_eq!(totals.bytes, 30);
+    }
+
+    /// Soltar una carpeta y un archivo de dentro es un gesto normal, y
+    /// sin podar, ese archivo saldria dos veces en la cuadricula y
+    /// contaria dos veces en los bytes.
+    #[test]
+    fn a_file_inside_a_dropped_folder_is_not_counted_twice() {
+        let fx = Fixture::new();
+        let folder = fx.root.join("holiday");
+        let inside = fx.file("holiday/DSC01.JPG", 10);
+
+        let (rec, totals) = run_many(&[folder, inside]);
+
+        assert_eq!(names(&rec), vec!["DSC01.JPG"]);
+        assert_eq!(totals.files, 1);
+        assert_eq!(totals.bytes, 10);
+    }
+
+    /// Y al reves: la carpeta puede llegar despues del archivo.
+    #[test]
+    fn the_order_of_the_dropped_paths_does_not_matter() {
+        let fx = Fixture::new();
+        let folder = fx.root.join("holiday");
+        let inside = fx.file("holiday/DSC01.JPG", 10);
+
+        let (rec, totals) = run_many(&[inside, folder]);
+
+        assert_eq!(names(&rec), vec!["DSC01.JPG"]);
+        assert_eq!(totals.files, 1);
+    }
+
+    #[test]
+    fn the_same_path_twice_is_scanned_once() {
+        let fx = Fixture::new();
+        fx.file("holiday/DSC01.JPG", 10);
+        let folder = fx.root.join("holiday");
+
+        let (rec, _) = run_many(&[folder.clone(), folder]);
+
+        assert_eq!(names(&rec), vec!["DSC01.JPG"]);
+    }
+
+    /// Una ruta que ya no esta no aborta las demas: mismo trato que una
+    /// carpeta ilegible a mitad del recorrido.
+    #[test]
+    fn a_missing_dropped_path_does_not_lose_the_others() {
+        let fx = Fixture::new();
+        fx.file("one/A.JPG", 10);
+
+        let (rec, totals) = run_many(&[fx.root.join("one"), fx.root.join("gone")]);
+
+        assert_eq!(names(&rec), vec!["A.JPG"]);
+        assert_eq!(totals.files, 1);
+        assert_eq!(totals.skipped, 1);
+    }
+
     #[test]
     fn skipped_count_matches_the_errors_pushed() {
         let fx = Fixture::new();

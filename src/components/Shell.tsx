@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import CardInfo from "./CardInfo";
 import LibraryRail from "./LibraryRail";
@@ -12,8 +12,10 @@ import StatusStrip from "./StatusStrip";
 import TransportBar from "./TransportBar";
 import { maximizeWindow } from "../services/window";
 import { useDriveWatch } from "../hooks/useDriveWatch";
+import { useDropTarget } from "../hooks/useDropTarget";
 import { useShellFoot } from "../hooks/useShellFoot";
 import { useShellMenu } from "../hooks/useShellMenu";
+import { useScan } from "../hooks/useScan";
 import { useShellRail } from "../hooks/useShellRail";
 import { useWindowMode } from "../hooks/useWindowMode";
 import { cameraCards } from "../services/drives";
@@ -53,6 +55,17 @@ export default function Shell({ children }: { children: ReactNode }) {
    * apagar `Open Camera` cuando no hay nada que abrir. */
   const hasCard = useDrives((s) => cameraCards(s.drives).length > 0);
 
+  /* Soltar sobre la ventana. Se monta en el chasis y no en una vista
+   * porque la ventana ENTERA es la zona de soltar: pedirle al usuario que
+   * apunte al escenario para soltar una carpeta sería una puntería que
+   * nadie tiene por qué tener.
+   *
+   * Los errores van a la consola, como los del menú: el chasis no tiene
+   * dónde enseñarlos, y la pantalla de origen ya los enseña cuando el
+   * escaneo se pide desde allí. */
+  const { openDropped } = useScan((error) => console.error(error.message));
+  const drop = useDropTarget(useCallback((paths) => void openDropped(paths), [openDropped]));
+
   /* El chasis está ENTERO desde el primer segundo.
    *
    * Aquí ponía que sin datos no se enseñan, "una fila de pestañas
@@ -72,7 +85,11 @@ export default function Shell({ children }: { children: ReactNode }) {
        montando entero —queda debajo del escenario, que lo tapa— y lo que
        cambia es que el escenario sube por encima de todo y la ventana
        deja de recortarse a la silueta. */
-    <ShellFrame className="app-shell" mode={mode} fullscreen={fullscreen}>
+    <ShellFrame
+      className={drop.over ? "app-shell is-drop" : "app-shell"}
+      mode={mode}
+      fullscreen={fullscreen}
+    >
       {/* Se arrastra desde TODO el chasis, por debajo de los controles:
           una tira fina la recorta la silueta. Ver `app-drag` en App.css.
 

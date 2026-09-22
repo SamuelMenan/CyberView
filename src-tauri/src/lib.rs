@@ -39,6 +39,7 @@ pub fn run() {
             commands::drives::list_drives,
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
+            commands::scan::open_paths,
             commands::scan::cancel_scan,
             commands::metadata::read_metadata,
             commands::import::plan_import,

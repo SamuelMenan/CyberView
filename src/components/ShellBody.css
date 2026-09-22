@@ -313,3 +313,24 @@
 .shell[data-fullscreen] .stage-head {
   display: none;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Algo colgando sobre la ventana, esperando a soltarse. SPEC §24.
+ *
+ * El borde va en el ESCENARIO y no en el chasis, y no es lo mismo: el
+ * escenario es un pozo, y ámbar sobre negro es el color de "en marcha"
+ * del reparto de señal. Un halo sobre la carcasa sería pintar el aparato
+ * de un color que no tiene.
+ *
+ * Esto NO es el "seam de 1px encendido en cada pozo" que `VISUAL.md` §7
+ * descartó. Aquello era decoración permanente en todos los paneles; esto
+ * es un estado que dura lo que dura el gesto y dice dónde se suelta.
+ *
+ * `inset` y no un borde: un borde de verdad movería el contenido 1px al
+ * aparecer, y la cuadrícula entera daría un salto cuando algo pasa por
+ * encima de la ventana.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+.shell.is-drop .body-stage {
+  box-shadow: inset 0 0 0 var(--cv-hairline) var(--cv-active);
+}

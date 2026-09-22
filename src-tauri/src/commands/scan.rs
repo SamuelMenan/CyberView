@@ -158,10 +158,83 @@ pub fn scan_folder(
     Ok(scan_id)
 }
 
+/// Lo mismo, pero desde lo que se ha soltado sobre la ventana.
+///
+/// `SPEC.md` §24: una carpeta, un `DCIM`, o un puñado de archivos. Los
+/// tres son el mismo gesto —"mira aquí"— y acaban en el mismo recorrido.
+///
+/// # Qué se valida, y qué no
+///
+/// Que haya al menos una ruta, y que **alguna** exista. Lo que no se hace
+/// es exigir que existan todas: soltar seis archivos de los que uno
+/// acaba de moverse no es motivo para no mirar los otros cinco. Ese que
+/// falta sale por `scan:error` y suma a los saltados, que es la regla de
+/// siempre — un fallo por entrada no aborta nada.
+///
+/// Tampoco se exige que sean carpetas, al revés que `scan_folder`: aquí
+/// un archivo suelto es exactamente lo que se espera.
+#[tauri::command]
+pub fn open_paths(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paths: Vec<PathBuf>,
+) -> CvResult<ScanId> {
+    let Some(first) = paths.first().cloned() else {
+        return Err(CvError::Unexpected { detail: Some("empty drop".into()) });
+    };
+
+    /* Si NINGUNA existe, se contesta en el acto con su frase, igual que
+     * hace `scan_folder`: un escaneo vacío que el usuario tiene que
+     * interpretar es peor que un error. */
+    if !paths.iter().any(|p| p.exists()) {
+        let error = std::fs::metadata(&first)
+            .err()
+            .map(|e| CvError::from_io(&first, &e))
+            .unwrap_or(CvError::NotFound { path: first, detail: None });
+        return Err(error);
+    }
+
+    let (scan_id, cancel) = state.begin_scan();
+
+    /* La raíz que se anuncia es la primera. La franja de estado enseña
+     * una ruta, no seis, y con una sola cosa soltada —el caso normal— es
+     * exactamente la correcta. */
+    let _ = app.emit(
+        "scan:started",
+        StartedPayload { scan_id: scan_id.clone(), root: root_label(&paths) },
+    );
+
+    spawn_scan_many(app, scan_id.clone(), paths, cancel);
+    Ok(scan_id)
+}
+
+/// Qué ruta se enseña como origen de lo soltado.
+///
+/// Con una sola, ella. Con varias, su carpeta común si la tienen, porque
+/// es de donde el usuario cree que las ha sacado. Si no la tienen —dos
+/// unidades distintas— la primera, que al menos es verdad a medias.
+fn root_label(paths: &[PathBuf]) -> PathBuf {
+    if paths.len() == 1 {
+        return paths[0].clone();
+    }
+
+    let mut parents = paths.iter().map(|p| p.parent());
+    let first = parents.next().flatten();
+
+    match first {
+        Some(parent) if parents.all(|other| other == Some(parent)) => parent.to_path_buf(),
+        _ => paths[0].clone(),
+    }
+}
+
 /// El recorrido bloquea, así que va a un hilo del pool y no al runtime
 /// asíncrono: `walkdir` no es `await`-able y retenerlo ahí congelaría
 /// todo lo demás.
 fn spawn_scan(app: AppHandle, scan_id: ScanId, root: PathBuf, cancel: Arc<AtomicBool>) {
+    spawn_scan_many(app, scan_id, vec![root], cancel);
+}
+
+fn spawn_scan_many(app: AppHandle, scan_id: ScanId, roots: Vec<PathBuf>, cancel: Arc<AtomicBool>) {
     tauri::async_runtime::spawn_blocking(move || {
         let mut sink = EventSink {
             app: app.clone(),
@@ -169,7 +242,7 @@ fn spawn_scan(app: AppHandle, scan_id: ScanId, root: PathBuf, cancel: Arc<Atomic
             last_progress: Instant::now(),
         };
 
-        let totals = scanner::scan(&root, &cancel, &mut sink);
+        let totals = scanner::scan_many(&roots, &cancel, &mut sink);
 
         // El último progreso se fuerza: si cayera dentro de la ventana de
         // estrangulamiento, la barra se quedaría en el penúltimo valor.

@@ -12,13 +12,15 @@ import { useCallback, useEffect, useRef } from "react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
 import { chooseFolder } from "../services/dialog";
-import { cancelScan, scanFolder, subscribeToScan } from "../services/scan";
+import { cancelScan, openPaths, scanFolder, subscribeToScan } from "../services/scan";
 import { useLibrary } from "../store/library";
 import type { CvErrorPayload } from "../types/ipc";
 
 interface UseScan {
   /** Escanea una ruta concreta. El punto de entrada único. */
   openSource: (path: string) => Promise<void>;
+  /** Escanea lo soltado sobre la ventana: carpetas, archivos o ambos. */
+  openDropped: (paths: string[]) => Promise<void>;
   /** Abre el selector y escanea lo elegido. */
   pickAndScan: () => Promise<void>;
   /** Corta el escaneo vivo, si lo hay. */
@@ -42,14 +44,31 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
   /* El único punto de entrada, como pide `PLAN.md` §6.
    *
    * Lo comparten el botón de elegir carpeta, el OPEN de la tarjeta
-   * detectada y —cuando exista— lo que se suelte sobre la ventana. Tres
-   * gestos distintos que significan lo mismo: "mira aquí". Tenerlo tres
-   * veces sería tres sitios donde arreglar el mismo fallo. */
-  const openSource = useCallback(
-    async (folder: string) => {
+   * detectada y lo que se suelte sobre la ventana. Tres gestos distintos
+   * que significan lo mismo: "mira aquí". Tenerlo tres veces serían tres
+   * sitios donde arreglar el mismo fallo.
+   *
+   * `start` recibe QUÉ se le pide a Rust y `label` qué ruta enseñar
+   * mientras tanto, porque eso es lo único que cambia entre abrir una
+   * carpeta y abrir seis archivos sueltos. */
+  const start = useCallback(
+    async (begin: () => Promise<string>, label: string) => {
+      /* Cortar el escaneo vivo, si lo hay, ANTES de arrancar otro.
+       *
+       * `startScan` vacía la lista, pero el recorrido anterior sigue en
+       * marcha en Rust y sus lotes seguirían llegando: la cuadrícula
+       * acabaría con archivos de las dos carpetas mezclados. No se nota
+       * eligiendo carpeta —el diálogo tarda más que cualquier escaneo
+       * pequeño— y se nota en cuanto se puede soltar algo encima con una
+       * tarjeta a medio leer.
+       *
+       * El fallo al cancelar se traga: significa que ya había terminado. */
+      const live = useLibrary.getState().scanId;
+      if (live !== null) await cancelScan(live).catch(() => false);
+
       stopListening();
 
-      /* Escuchar ANTES de arrancar. `scan_folder` lanza el recorrido y
+      /* Escuchar ANTES de arrancar. El comando lanza el recorrido y
        * luego devuelve el id, así que suscribirse después llega tarde: una
        * carpeta pequeña termina antes de que los oyentes existan y la
        * pantalla se queda en SCANNING para siempre. */
@@ -67,7 +86,7 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
 
       let scanId: string;
       try {
-        scanId = await scanFolder(folder);
+        scanId = await begin();
       } catch (error) {
         /* Si arrancar falla no hay escaneo al que atarse, y unos oyentes
          * sin dueño se quedarían guardando eventos ajenos para siempre. */
@@ -76,10 +95,25 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
         return;
       }
 
-      useLibrary.getState().startScan(scanId, folder);
+      useLibrary.getState().startScan(scanId, label);
       subscription.attach(scanId);
     },
     [onError, stopListening],
+  );
+
+  const openSource = useCallback(
+    (folder: string) => start(() => scanFolder(folder), folder),
+    [start],
+  );
+
+  /* Lo soltado sobre la ventana. `SPEC.md` §24.
+   *
+   * La ruta que se enseña es la primera con varias, y la única con una.
+   * Rust calcula una mejor —la carpeta común, si la hay— y la manda por
+   * `scan:started`; esto es solo lo que se ve mientras llega. */
+  const openDropped = useCallback(
+    (paths: string[]) => start(() => openPaths(paths), paths[0] ?? ""),
+    [start],
   );
 
   const pickAndScan = useCallback(async () => {
@@ -99,5 +133,5 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
     await cancelScan(scanId).catch((error: CvErrorPayload) => onError(error));
   }, [onError]);
 
-  return { openSource, pickAndScan, cancel };
+  return { openSource, openDropped, pickAndScan, cancel };
 }
