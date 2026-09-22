@@ -754,12 +754,36 @@ dos pilas y dos juegos de trabajadores, y el LIFO ya hace que los
 aciertos nuevos adelanten a las decodificaciones viejas. Se mide en la
 Fase 11 con una tarjeta de verdad antes de complicarlo.
 
-**Redimensionado**: `image::imageops::resize` con Lanczos3 hacia el lado
-largo de 256px, JPEG calidad 82. Existe una optimización adicional
-(decodificación JPEG con escalado DCT, 4–8× más rápida en archivos de
-12 MP); no se compromete de entrada porque depende de qué API expone el
-decoder en la versión concreta del crate. Se mide en Fase 11 con una
-tarjeta real y se incorpora entonces si hace falta.
+**Redimensionado**: `image::imageops::resize` con Lanczos3, JPEG calidad
+90 (ver arriba).
+
+**El escalado DCT ya no está aplazado.** Esta sección lo dejaba
+condicionado a medirlo con una tarjeta real; la medición se hizo con una
+Sony de 356 fotos a 4608×3456 y salió **245 ms por foto**, en release y
+con la caché del sistema caliente. Con 356 fotos son 87 segundos de CPU
+que ahogan al hilo que pinta la interfaz — el riesgo #8 de §12,
+ocurriendo.
+
+Se decodifica a **1/8** (576×432 en vez de 4608×3456) y baja a **64 ms**,
+3,8 veces menos. No baja más porque el resto **no se puede evitar**: el
+desglose por etapas es leer 2 ms, decodificar 55-70, EXIF 0,1, encajar 4 y
+codificar 1,5. Escalar salta el IDCT y el sobremuestreo, pero la
+decodificación de entropía del flujo entero hay que hacerla igual. Ese es
+el suelo de este camino, y por debajo solo se baja no leyendo el archivo
+—que es lo que hace la vista previa embebida.
+
+**Lo hace `jpeg-decoder` y no `image`**, por lo que dice §4: `image`
+decodifica JPEG con `zune-jpeg`, que no expone nada parecido.
+
+**La trampa que tiene, y que casi cuela una miniatura borrosa.**
+`choose_idct_size` acepta una escala si **cualquiera** de las dos
+dimensiones alcanza lo pedido —`||`, no `&&`— así que en la práctica
+decide mirando el lado largo. Para encajar la imagen entera es justo lo
+correcto; para recortar un cuadrado no, porque ahí manda el lado corto.
+Una panorámica de barrido de 7152×1080 habría vuelto como 894×135 y
+habría que ampliarla casi al doble, y cachearla así. Se compensa pidiendo,
+a lo largo, lo que proporcionalmente equivale a querer el objetivo a lo
+corto.
 
 **Rotación**: se aplica la orientación EXIF (1–8) al generar. Sin esto, la
 mitad de las fotos verticales salen tumbadas.

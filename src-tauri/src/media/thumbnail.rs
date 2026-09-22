@@ -142,6 +142,16 @@ pub fn generate(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
 
     let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
 
+    /* El atajo: decodificar a escala reducida. Ver `scaled_jpeg`.
+     *
+     * Solo sirve para JPEG, que es lo que hay en una tarjeta de cámara, y
+     * devuelve `None` en cuanto algo no encaja. Lo de abajo sigue siendo
+     * el camino general. */
+    if let Some(decoded) = scaled_jpeg(&bytes, target, shape) {
+        let oriented = apply_orientation(decoded, read_orientation(&bytes));
+        return encode_jpeg(&fit(&oriented, target, shape), path);
+    }
+
     match decode_and_fit_bytes(&bytes, path, target, shape) {
         Ok(thumb) => Ok(thumb),
 
@@ -154,6 +164,113 @@ pub fn generate(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
             None => Err(error),
         },
     }
+}
+
+/// Decodifica un JPEG **a escala reducida**, en el dominio DCT.
+///
+/// # Por qué existe
+///
+/// Una foto de una compacta moderna son 4608×3456 = 15,9 megapíxeles, y
+/// de ella se quiere un cuadrado de 256. Decodificar los 15,9 millones
+/// para tirar el 99,6 % costaba **245 ms por foto**, medidos con release
+/// y la caché del sistema caliente; con 356 fotos son 87 segundos de CPU
+/// que ahogan al hilo que pinta la interfaz.
+///
+/// El decodificador JPEG puede saltarse ese trabajo: pidiendo 1/8 devuelve
+/// 576×432 sin reconstruir el resto. `PLAN.md` §8 lo llamaba "escalado
+/// DCT" y lo dejó condicionado a una medición que ya está hecha.
+///
+/// El crate `image` no puede: decodifica con `zune-jpeg`, que no expone
+/// nada parecido. De ahí `jpeg-decoder` en §4.
+///
+/// # Cuándo devuelve `None`
+///
+/// Siempre que haya la menor duda, porque quien llama tiene un camino
+/// general que funciona:
+///
+/// - no es un JPEG;
+/// - el decodificador falla (lo reintenta `image`, que a veces es más
+///   tolerante, y si también falla queda la vista previa del IFD1);
+/// - los píxeles no son RGB de 8 bits. Un JPEG en escala de grises o en
+///   CMYK —los escanea alguna cámara de gama alta— saldría con los
+///   colores cambiados, y una miniatura de color equivocado es peor que
+///   una miniatura lenta.
+///
+/// # El tamaño que se pide, y la trampa que tiene
+///
+/// El decodificador elige la escala con un `||`, no con un `&&`: se queda
+/// con la primera que cumpla lo pedido **en alguna** de las dos
+/// dimensiones. Para una foto normal da igual —a 1/8, una de 4608×3456
+/// sale 576×432 y las dos pasan— pero para una panorámica no.
+///
+/// Una panorámica de barrido de esta misma Sony son 7152×1080. Pidiendo
+/// 256 devolvería 894×135: el ancho sobra y **el alto se queda en la
+/// mitad de lo necesario**, y como el recorte cuadrado manda sobre el
+/// lado corto, la miniatura habría que ampliarla. Borrosa, y cacheada
+/// borrosa.
+///
+/// Así que se comprueba antes de decodificar. `scale()` solo fija el
+/// tamaño de salida, no decodifica nada, así que rechazar aquí no
+/// desperdicia trabajo: el camino general se encarga y sale bien.
+fn scaled_jpeg(bytes: &[u8], target: u32, shape: Shape) -> Option<DynamicImage> {
+    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(bytes));
+
+    /* `read_info` antes de `scale` para saber el tamaño nativo. Un
+     * archivo que no es JPEG muere aquí, que es lo que se quiere. */
+    decoder.read_info().ok()?;
+    let native = decoder.info()?;
+
+    let asked = u16::try_from(target).ok()?;
+
+    /* Lo que hay que PEDIR para que salga lo que hace falta.
+     *
+     * El decodificador compara con un `||`, así que en la práctica decide
+     * mirando el lado LARGO: en cuanto ese llega a lo pedido, se queda con
+     * esa escala. Para encajar la imagen entera eso es justo lo correcto.
+     * Para recortar un cuadrado no, porque ahí manda el lado corto.
+     *
+     * Así que en el caso del cuadrado se pide, a lo largo, lo que
+     * proporcionalmente equivale a querer `target` a lo corto. Con una
+     * foto 4:3 de 2048×1536 y objetivo 256, pedir 256 devolvía 256×192
+     * —el alto corto— y pidiendo 342 devuelve 512×384, que sí sirve. */
+    let requested = match shape {
+        Shape::Whole => asked,
+        Shape::Square => {
+            let long = native.width.max(native.height) as u32;
+            let short = native.width.min(native.height).max(1) as u32;
+            u16::try_from(target.saturating_mul(long).div_ceil(short)).unwrap_or(u16::MAX)
+        }
+    };
+
+    let (width, height) = decoder
+        .scale(requested.min(native.width), requested.min(native.height))
+        .ok()?;
+
+    /* El lado que decide: el corto si se va a recortar un cuadrado, el
+     * largo si se va a encajar la imagen entera. */
+    let deciding = |w: u16, h: u16| match shape {
+        Shape::Square => w.min(h),
+        Shape::Whole => w.max(h),
+    };
+
+    /* Si la foto ya era más pequeña que el objetivo, no hay nada que
+     * exigir: se sirve a su tamaño y no se amplía, que es la regla de
+     * siempre. Lo que no vale es que el ESCALADO se quede corto teniendo
+     * el original de sobra. */
+    if deciding(width, height) < asked && deciding(native.width, native.height) >= asked {
+        return None;
+    }
+
+    let pixels = decoder.decode().ok()?;
+
+    /* El formato se consulta DESPUÉS de decodificar: `info()` lo deduce
+     * del frame, y el frame no está completo hasta entonces. */
+    if decoder.info()?.pixel_format != jpeg_decoder::PixelFormat::RGB24 {
+        return None;
+    }
+
+    let buffer = image::RgbImage::from_raw(u32::from(width), u32::from(height), pixels)?;
+    Some(DynamicImage::ImageRgb8(buffer))
 }
 
 /// La vista previa del IFD1, como último recurso.
@@ -520,6 +637,99 @@ mod tests {
 
     /// Lo que arregla la borrosidad: sale exactamente el cuadrado que la
     /// celda va a pintar, sin que el navegador tenga que estirar nada.
+    /* ── El atajo: decodificar a escala reducida ───────────────────── */
+
+    /// Un JPEG de verdad del tamaño pedido, codificado en memoria.
+    fn jpeg_of(width: u32, height: u32) -> Vec<u8> {
+        let mut img = RgbImage::new(width, height);
+        // Un degradado, no un color plano: un plano comprime a nada y no
+        // ejercita el decodificador.
+        for (x, y, px) in img.enumerate_pixels_mut() {
+            *px = Rgb([(x % 256) as u8, (y % 256) as u8, 128]);
+        }
+        encode_jpeg(&DynamicImage::ImageRgb8(img), Path::new("t.jpg")).unwrap()
+    }
+
+    /// Lo esencial: el atajo produce un cuadrado del tamaño pedido, igual
+    /// que el camino general.
+    #[test]
+    fn the_scaled_path_gives_the_same_size_as_the_general_one() {
+        let bytes = jpeg_of(2048, 1536);
+
+        let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("atajo");
+        let fitted = fit(&fast, 256, Shape::Square);
+
+        assert_eq!(fitted.width(), 256);
+        assert_eq!(fitted.height(), 256);
+    }
+
+    /// Y decodifica MENOS píxeles que el original, que es para lo que
+    /// está. Sin esto, el atajo podría dejar de escalar y nadie se
+    /// enteraría: seguiría dando miniaturas correctas, solo que lentas.
+    #[test]
+    fn the_scaled_path_really_decodes_fewer_pixels() {
+        let bytes = jpeg_of(2048, 1536);
+
+        let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("atajo");
+
+        assert!(fast.width() < 2048, "decodificó a tamaño nativo: {}", fast.width());
+        assert!(fast.width() >= 256 && fast.height() >= 256, "se quedó corto");
+    }
+
+    /// La trampa del `||` de `choose_idct_size`: con una panorámica, la
+    /// escala que cumpliría a lo ancho deja el alto por debajo. Pidiendo
+    /// en proporción, el lado corto llega igualmente.
+    #[test]
+    fn a_panorama_still_comes_back_big_enough_to_crop() {
+        // 4096x512: a 1/8 serían 512x64, que habría que ampliar 4 veces.
+        let bytes = jpeg_of(4096, 512);
+
+        let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("panoramica");
+
+        assert!(fast.height() >= 256, "el lado corto se quedó en {}", fast.height());
+        assert!(fast.width() < 4096, "no escaló nada");
+    }
+
+    /// Pero la misma panorámica ENTERA sí vale: ahí manda el lado largo.
+    #[test]
+    fn the_same_panorama_is_fine_when_it_is_not_cropped() {
+        let bytes = jpeg_of(4096, 512);
+
+        let whole = scaled_jpeg(&bytes, 256, Shape::Whole).expect("entera");
+        assert!(whole.width() >= 256);
+    }
+
+    /// Una foto más pequeña que el objetivo no se amplía ni se rechaza:
+    /// se sirve como está, que es la regla de siempre.
+    #[test]
+    fn a_photo_smaller_than_the_target_is_still_taken() {
+        let bytes = jpeg_of(120, 90);
+
+        let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("pequeña");
+        assert_eq!((fast.width(), fast.height()), (120, 90));
+    }
+
+    /// Lo que no es un JPEG no entra por aquí.
+    #[test]
+    fn something_that_is_not_a_jpeg_is_refused_by_the_shortcut() {
+        assert!(scaled_jpeg(b"no soy un JPEG", 256, Shape::Square).is_none());
+    }
+
+    /// Y el camino general sigue funcionando para lo que el atajo rechaza:
+    /// un PNG no es JPEG y tiene que salir igual de bien.
+    #[test]
+    fn a_png_still_goes_through_the_general_path() {
+        let fx = TempRoot::new("png");
+        let path = fx.0.join("captura.png");
+
+        let img = DynamicImage::ImageRgb8(RgbImage::from_pixel(600, 400, Rgb([10, 20, 30])));
+        img.save(&path).unwrap();
+
+        let thumb = generate(&path, 128, Shape::Square).expect("png");
+        let decoded = image::load_from_memory(&thumb).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (128, 128));
+    }
+
     /* ── El nivel 3: la vista previa del IFD1 ──────────────────────── */
 
     /// Un TIFF con IFD0 vacío e IFD1 apuntando a `preview`.
@@ -590,7 +800,7 @@ mod tests {
         let payload_len = (2 + 6 + tiff.len()) as u16;
         file.extend_from_slice(&[0xFF, 0xE1]);
         file.extend_from_slice(&payload_len.to_be_bytes());
-        file.extend_from_slice(b"Exif  ");
+        file.extend_from_slice(b"Exif\0\0");
         file.extend_from_slice(&tiff);
         // Y aqui se acaba el archivo: no hay imagen que decodificar.
         file.extend_from_slice(&[0xFF, 0xDB, 0x00, 0x01]);

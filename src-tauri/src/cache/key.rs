@@ -22,7 +22,11 @@ use std::path::{Path, PathBuf};
 ///
 /// v2: se pasó de escalar al lado largo a recortar cuadrado.
 /// v3: calidad JPEG 82 → 90.
-pub const CACHE_VERSION: u32 = 3;
+/// v4: los JPEG se decodifican a escala reducida con `jpeg-decoder`. Los
+///     píxeles salen de otro decodificador y de otra cadena de reducción
+///     —de 576×432 a 256 en vez de 4608×3456 a 256— así que el resultado
+///     cambia aunque el tamaño final sea el mismo.
+pub const CACHE_VERSION: u32 = 4;
 
 /// `blake3(path ‖ mtime ‖ size ‖ target ‖ forma ‖ CACHE_VERSION)`.
 ///

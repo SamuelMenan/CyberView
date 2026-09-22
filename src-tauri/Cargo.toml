@@ -31,6 +31,24 @@ blake3 = "1"
 # PLAN.md §4 fija esta lista exacta.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp"] }
 kamadak-exif = "0.6"
+
+# Decodificar un JPEG a escala reducida, en el dominio DCT.
+#
+# El crate `image` decodifica JPEG con `zune-jpeg`, que **no sabe** hacer
+# esto: siempre devuelve la imagen a resolución nativa. Y una tarjeta
+# moderna trae fotos de 15,9 Mpx de las que esta aplicación solo quiere un
+# cuadrado de 256 px — decodificar los 15,9 millones de píxeles para tirar
+# el 99,6 % costaba 245 ms por foto, medidos.
+#
+# `Decoder::scale()` decodifica a 1/2, 1/4 u 1/8 saltándose el trabajo, que
+# es la optimización que `PLAN.md` §8 dejó apuntada y condicionada a una
+# medición. La medición está hecha.
+#
+# default-features = false a propósito: trae `rayon` por defecto, y §4 lo
+# rechaza por escrito. El paralelismo aquí ya lo pone `media/pool.rs`, y
+# meter un segundo repartidor de trabajo dentro de cada trabajo del primero
+# es como se construye una máquina que se pelea consigo misma.
+jpeg-decoder = { version = "0.3", default-features = false }
 urlencoding = "2"
 
 # Discos, espacio y el flag de extraíble, sin escribir Win32 a mano.
