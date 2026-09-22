@@ -13,9 +13,9 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use crate::cache::key::playable_path;
+use crate::cache::purge;
 use crate::error::{CvError, CvResult};
 
 /// El presupuesto de las copias.
@@ -53,7 +53,7 @@ impl PlayableCache {
             return None;
         }
 
-        let _ = filetime_now(&path);
+        purge::touch(&path);
         Some(path)
     }
 
@@ -88,71 +88,14 @@ impl PlayableCache {
 
     /// Deja la caché por debajo del presupuesto, tirando lo más viejo.
     ///
-    /// "Más viejo" es por fecha de último acceso, no de creación: lo que
-    /// interesa conservar es lo que se mira, no lo que se convirtió antes.
-    ///
-    /// Se llama al arrancar y después de cada copia nueva. No devuelve
-    /// error: una purga que falla deja la caché grande, y eso no es motivo
-    /// para molestar a nadie.
+    /// El algoritmo vive en `cache::purge`, compartido con la caché de
+    /// miniaturas: es el mismo reparto por dos hex y la misma regla de
+    /// último acceso, con otro número. Estaba escrito aquí y solo aquí,
+    /// mientras `store.rs` llevaba un comentario diciendo que su purga
+    /// "viene después".
     pub fn purge(&self) {
-        let mut files = Vec::new();
-        let mut total: u64 = 0;
-
-        let Ok(shards) = fs::read_dir(&self.root) else {
-            return;
-        };
-
-        for shard in shards.flatten() {
-            let Ok(entries) = fs::read_dir(shard.path()) else {
-                continue;
-            };
-
-            for entry in entries.flatten() {
-                let Ok(meta) = entry.metadata() else {
-                    continue;
-                };
-                if !meta.is_file() {
-                    continue;
-                }
-
-                let used = meta.accessed().or_else(|_| meta.modified()).unwrap_or(SystemTime::UNIX_EPOCH);
-                total += meta.len();
-                files.push((used, meta.len(), entry.path()));
-            }
-        }
-
-        if total <= BUDGET_BYTES {
-            return;
-        }
-
-        // Lo más antiguo primero: es lo que se va.
-        files.sort_by_key(|(used, _, _)| *used);
-
-        for (_, size, path) in files {
-            if total <= BUDGET_BYTES {
-                break;
-            }
-            if fs::remove_file(&path).is_ok() {
-                total = total.saturating_sub(size);
-            }
-        }
+        purge::to_budget(&self.root, BUDGET_BYTES);
     }
-}
-
-/// Marca el archivo como usado ahora.
-///
-/// Windows puede tener desactivada la actualización de la fecha de acceso
-/// (`NtfsDisableLastAccessUpdate`, que viene así por defecto desde Vista),
-/// así que leer el archivo no basta para que la purga se entere. Se toca a
-/// mano abriéndolo para escritura de metadatos... o, más simple y sin
-/// APIs raras: se reescribe la fecha de modificación.
-///
-/// No se usa `filetime` ni ningún crate: `File::set_times` está en la
-/// biblioteca estándar desde 1.75.
-fn filetime_now(path: &Path) -> std::io::Result<()> {
-    let file = fs::OpenOptions::new().write(true).open(path)?;
-    let now = SystemTime::now();
-    file.set_times(fs::FileTimes::new().set_accessed(now).set_modified(now))
 }
 
 #[cfg(test)]

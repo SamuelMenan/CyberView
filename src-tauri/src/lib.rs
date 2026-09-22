@@ -33,9 +33,12 @@ pub fn run() {
          * funcion que el usuario pida, es lo primero que hace. */
         .setup(|app| {
             commands::drives::watch(app.handle().clone());
+            commands::cache::sweep_on_startup(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::cache::cache_report,
+            commands::cache::clear_thumb_cache,
             commands::drives::list_drives,
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,

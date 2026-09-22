@@ -23,11 +23,14 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::cache::key::cache_path;
+use crate::cache::purge;
 use crate::error::{CvError, CvResult};
 
-/// El presupuesto de `PLAN.md` §8. Todavía no se purga: la purga es un
-/// task de arranque que viene después. La constante vive aquí para que
-/// cuando llegue no se invente otro número.
+/// El presupuesto de `PLAN.md` §8.
+///
+/// Aquí ponía "todavía no se purga: la purga es un task de arranque que
+/// viene después". Ya está: la hace [`ThumbCache::purge`] y la dispara el
+/// arranque, en `commands::cache`.
 pub const BUDGET_BYTES: u64 = 512 * 1024 * 1024;
 
 pub struct ThumbCache {
@@ -57,7 +60,17 @@ impl ThumbCache {
     /// en vez de error: una caché ilegible es una caché vacía, y eso se
     /// arregla regenerando, no molestando al usuario.
     pub fn get(&self, key: &str) -> Option<Vec<u8>> {
-        fs::read(cache_path(&self.root, key)).ok()
+        let path = cache_path(&self.root, key);
+        let bytes = fs::read(&path).ok()?;
+
+        /* Marcar el acierto es lo que hace que la purga sea un LRU y no
+         * un "se va lo que se escribió antes". En Windows leer un archivo
+         * NO actualiza su fecha de acceso —ver `cache::purge`—, así que
+         * sin esto la miniatura que más se mira sería la primera en caer
+         * por ser la más antigua. */
+        purge::touch(&path);
+
+        Some(bytes)
     }
 
     /// Guarda unos bytes bajo su clave.
@@ -77,7 +90,21 @@ impl ThumbCache {
             .map_err(|e| CvError::from_io(&final_path, &e))
     }
 
-    /// Lo que ocupa la caché. Lo usará la purga y Tools → Cache.
+    /// Deja la caché por debajo de su presupuesto, tirando lo más viejo.
+    ///
+    /// El algoritmo es el de `cache::purge`, compartido con la caché de
+    /// copias reproducibles: mismo reparto por dos hex, misma regla de
+    /// último acceso, distinto número.
+    pub fn purge(&self) {
+        purge::to_budget(&self.root, BUDGET_BYTES);
+    }
+
+    /// La vacía entera. Es el botón de Tools → Cache.
+    pub fn clear(&self) {
+        purge::to_budget(&self.root, 0);
+    }
+
+    /// Lo que ocupa la caché. Lo usa la purga y Tools → Cache.
     pub fn size_on_disk(&self) -> u64 {
         walkdir::WalkDir::new(&self.root)
             .into_iter()

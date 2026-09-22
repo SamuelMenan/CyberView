@@ -711,8 +711,23 @@ tamaño, cambia la clave). `CACHE_VERSION` invalida todo si mejora el
 algoritmo de redimensionado.
 
 Purga: task de arranque con 5s de retardo que suma tamaños y borra por
-mtime ascendente hasta bajar de 512 MB. Tools → Cache muestra el tamaño y
-ofrece vaciado.
+**último acceso** ascendente hasta bajar de 512 MB. Vive en `cache/purge.rs`,
+compartida con la caché de copias reproducibles, y la dispara
+`commands/cache.rs` desde el `setup`. Tools → Cache muestra el tamaño y
+ofrece vaciado (los comandos existen; la pantalla llega en la fase de los
+menús).
+
+Por último acceso y no por mtime, que es lo que ponía aquí, porque lo que
+interesa conservar es lo que se mira y no lo que se escribió antes. Eso
+obliga a un detalle que parece menor y no lo es: **en Windows leer un
+archivo no actualiza su fecha de acceso** (`NtfsDisableLastAccessUpdate`
+viene activado por defecto desde Vista), así que cada acierto de caché la
+toca a mano. Sin eso, el LRU ordenaría por fecha de escritura y tiraría
+justo la miniatura que más se usa por ser la más vieja.
+
+Los 5 segundos son reparto, no prudencia: abrir el programa es cuando más
+cosas compiten —la ventana, el WebView, la primera lectura de unidades— y
+recorrer dos cachés enteras ahí se nota en lo único que se está mirando.
 
 ---
 
@@ -782,7 +797,16 @@ KEEP BOTH, y "Apply to all remaining conflicts".
 
 El temp + rename es fundamental: si el usuario saca la tarjeta a media
 copia, nunca queda un JPEG truncado con nombre definitivo. Los `.cvpart`
-huérfanos se limpian al arrancar.
+huérfanos se limpian al arrancar, en el mismo barrido que purga las
+cachés.
+
+Ese barrido mira **solo bajo los datos locales de la aplicación**, y esa
+acotación es deliberada. La carpeta de destino del usuario no se recorre:
+es suya, puede tener cualquier cosa dentro, y un borrado recursivo por
+extensión sobre ella es exactamente la clase de código que la invariante
+de `CLAUDE.md` existe para que no exista. Los parciales del destino los
+limpia `copy_file` cuando falla, que es quien sabe con certeza que los
+escribió él.
 
 `std::fs::copy` por debajo de 64 MB (usa `CopyFileExW`, lo más rápido
 disponible); copia manual en bloques de 8 MB para videos grandes, para

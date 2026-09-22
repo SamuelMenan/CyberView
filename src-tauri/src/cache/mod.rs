@@ -6,4 +6,5 @@
 
 pub mod key;
 pub mod playable;
+pub mod purge;
 pub mod store;

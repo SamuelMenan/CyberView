@@ -2,6 +2,7 @@
 //! errores a `CvError`. Aquí no vive lógica de negocio — si un comando
 //! crece más allá de eso, lo que crece pertenece a su módulo.
 
+pub mod cache;
 pub mod drives;
 pub mod formats;
 pub mod import;
