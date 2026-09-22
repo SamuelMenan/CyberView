@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 import "./LibraryView.css";
@@ -144,6 +144,17 @@ export default function LibraryView() {
    * decenas de `getComputedStyle` por segundo sobre el elemento raíz. */
   const pixels = useMemo(() => pixelsFor(step), [step]);
 
+  /* Elegir y abrir no son lo mismo: un clic marca —y el panel derecho
+   * cambia— y un doble clic entra, como en cualquier explorador. Abrir
+   * selecciona primero, porque el visor pasa por lo seleccionado. */
+  const open = useCallback(
+    (id: string) => {
+      select(id);
+      setView("viewer");
+    },
+    [select, setView],
+  );
+
   if (items.length === 0) {
     /* Tres vacios distintos, y decir el equivocado manda a buscar un
      * fallo donde no lo hay:
@@ -200,15 +211,14 @@ export default function LibraryView() {
                     kind={item.kind === "video" ? "video" : "photo"}
                     size={SIZE_FOR_STEP[step]}
                     state={item.id === selectedId ? "selected" : "idle"}
-                    onSelect={() => select(item.id)}
-                    /* Elegir y abrir no son lo mismo: un clic marca —y el
-                       panel derecho cambia— y un doble clic entra, como
-                       en cualquier explorador. Abrir selecciona primero,
-                       porque el visor pasa por lo seleccionado. */
-                    onOpen={() => {
-                      select(item.id);
-                      setView("viewer");
-                    }}
+                    id={item.id}
+                    /* Las MISMAS dos funciones para las cuatrocientas
+                       celdas. Una flecha en línea aquí sería un prop nuevo
+                       por celda y por fotograma de scroll, y dejaría el
+                       `memo` de la celda sin efecto. De ahí que reciban el
+                       id en vez de cerrar sobre él. */
+                    onSelect={select}
+                    onOpen={open}
                     /* Los dos piden miniatura, también el vídeo: para él
                        `cvthumb://` sirve el `.THM` que dejó la cámara. Si
                        no lo hay responde 404 y la celda baja al siguiente

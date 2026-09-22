@@ -733,12 +733,26 @@ solo produce bytes donde antes no se producía ninguno. Tirar la caché de
 todo el mundo por una rama que solo se alcanza con archivos rotos sería
 cobrar a todos por el caso de unos pocos.
 
-**Pool**: `available_parallelism() - 1` trabajadores sobre una pila
+**Pool**: la **mitad** de los procesadores lógicos, sobre una pila
 **LIFO**, no una cola FIFO: lo último que pidió el usuario es lo que está
 mirando, y lo primero que pidió pasó de largo hace cuatro pantallas.
 Servir en orden de llegada es servir en orden de irrelevancia. Vive en
 `media/pool.rs` y cuelga de `AppState`, como decía la cabecera de
 `state.rs` desde el principio.
+
+Fueron `available_parallelism() - 1` hasta que se midió con una tarjeta
+real. Ese método devuelve los **lógicos**, así que en una máquina de 6
+físicos y 12 lógicos dejaba once hilos decodificando y ningún margen: el
+proceso que pinta la ventana es otro y se quedaba sin turno. De ahí los
+tirones al desplazarse mientras la galería se llenaba.
+
+Generando 60 fotos de 16 Mpx, el rendimiento sube **casi lineal** de 16,3
+fotos/s con un trabajador a 104,8 con once. **No hay rodilla**, así que el
+número no se elige por rendimiento: se elige por cuánto dejar libre, y
+sobre las 356 fotos de la tarjeta eso cuesta **un segundo** (4,4 s con
+seis contra 3,4 s con once). Un segundo de más en las miniaturas
+definitivas no se percibe —menos aún desde que la vista previa llena la
+cuadrícula en 253 ms—; un desplazamiento a tirones se percibe siempre.
 
 Dos cosas cambiaron al construirlo, y las dos se quedan escritas.
 
@@ -855,6 +869,18 @@ primeros 2 hex como directorio para no meter 5.000 archivos en una carpeta
 caché es un `File::open`. Detectar cambios es automático (si cambia mtime o
 tamaño, cambia la clave). `CACHE_VERSION` invalida todo si mejora el
 algoritmo de redimensionado.
+
+**Un acierto no reescribe la fecha.** Tocarla en cada acierto —que es lo
+que pasa al desplazarse por una cuadrícula ya generada— significaba abrir
+el archivo para leerlo, cerrarlo y **volver a abrirlo en escritura** solo
+para ponerle la hora, con la respuesta esperando. La purga reparte por
+presupuesto y le da igual si algo se vio hace cinco minutos o cincuenta,
+así que solo se rejuvenece lo que ya tiene más de una hora.
+
+**Un fallo no se cachea.** Todas las respuestas salían con `immutable` y
+un año de validez, incluidos los 404: una miniatura que fallara una vez
+—la tarjeta parpadea, el archivo está abierto por otro— se quedaba rota en
+el WebView para siempre, porque ya no se volvía a pedir.
 
 Purga: task de arranque con 5s de retardo que suma tamaños y borra por
 **último acceso** ascendente hasta bajar de 512 MB. Vive en `cache/purge.rs`,

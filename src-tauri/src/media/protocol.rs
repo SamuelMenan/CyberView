@@ -159,13 +159,28 @@ fn parse(uri: &str) -> Option<ThumbRequest> {
 }
 
 fn reply(responder: UriSchemeResponder, status: StatusCode, body: Vec<u8>) {
+    /* Un fallo NO se cachea, y esta distinción costó una celda rota.
+     *
+     * Antes toda respuesta salía con `immutable` y un año de validez,
+     * incluidos los 404. Una miniatura que falló una vez —la tarjeta
+     * parpadeó, el archivo estaba abierto por otro, el decodificador se
+     * atragantó— se quedaba rota en el WebView **para siempre**, porque
+     * ya no se volvía a pedir. Y la caché de disco tampoco guarda fallos,
+     * así que bastaba con dejar preguntar.
+     *
+     * Una miniatura correcta sí es inmutable por construcción: si el
+     * original cambia, cambia el mtime, cambia la clave y la URL pide otra
+     * cosa. Así que esa el WebView puede quedársela sin revalidar. */
+    let cache = if status.is_success() {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-store"
+    };
+
     let response = Response::builder()
         .status(status)
         .header("Content-Type", "image/jpeg")
-        /* La miniatura es inmutable por construcción: si el original
-         * cambia, cambia el mtime, cambia la clave y la URL pide otra
-         * cosa. Así que el WebView puede quedársela sin revalidar. */
-        .header("Cache-Control", "public, max-age=31536000, immutable")
+        .header("Cache-Control", cache)
         .body(body)
         .expect("la respuesta se construye con valores fijos");
 

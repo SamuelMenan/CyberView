@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { CSSProperties } from "react";
 import "./GalleryCell.css";
 
@@ -39,7 +40,7 @@ function splitName(name: string): [string, string] {
   return [name.slice(0, dot), name.slice(dot)];
 }
 
-export default function GalleryCell({
+function GalleryCell({
   name,
   meta,
   kind = "photo",
@@ -49,6 +50,7 @@ export default function GalleryCell({
   src,
   preview,
   poster,
+  id,
   onSelect,
   onOpen,
 }: {
@@ -72,11 +74,20 @@ export default function GalleryCell({
   poster?: string;
   /* Presentación pura, también aquí: la celda avisa de que la han
    * elegido y no sabe qué significa eso. */
-  onSelect?: () => void;
+  /**
+   * El identificador del archivo, que se devuelve en los callbacks.
+   *
+   * Está para que quien dibuja la cuadrícula pueda pasar la MISMA función
+   * a las cuatrocientas celdas en vez de crear una por celda y por render.
+   * Sin eso, `memo` no sirve de nada: el prop cambia de identidad en cada
+   * fotograma de un scroll y la celda se repinta igual.
+   */
+  id?: string;
+  onSelect?: (id: string) => void;
   /* Abrir es otra cosa que elegir, y por eso es otra prop: en la
    * referencia un clic marca y un doble clic entra, como en cualquier
    * explorador de 2004. */
-  onOpen?: () => void;
+  onOpen?: (id: string) => void;
 }) {
   const [head, tail] = splitName(name);
   const classes = ["cell", `is-${size}`];
@@ -89,8 +100,8 @@ export default function GalleryCell({
       style={{ "--cell-thumb": `var(--cv-thumb-${size})` } as CSSProperties}
       tabIndex={0}
       aria-current={state === "selected" ? "true" : undefined}
-      onClick={onSelect}
-      onDoubleClick={onOpen}
+      onClick={() => onSelect?.(id ?? "")}
+      onDoubleClick={() => onOpen?.(id ?? "")}
       /* La celda ya era enfocable, así que tiene que responder al teclado
        * o el foco lleva a un sitio donde no se puede hacer nada. Espacio
        * además se previene: en un elemento enfocable desplaza la página.
@@ -101,13 +112,13 @@ export default function GalleryCell({
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          onSelect?.();
-          onOpen?.();
+          onSelect?.(id ?? "");
+          onOpen?.(id ?? "");
           return;
         }
         if (event.key !== " ") return;
         event.preventDefault();
-        onSelect?.();
+        onSelect?.(id ?? "");
       }}
     >
       <div className="cell-well cv-in">
@@ -170,3 +181,18 @@ export default function GalleryCell({
     </figure>
   );
 }
+
+/* Memoizada, y esto es lo que hace que desplazarse no cueste.
+ *
+ * `LibraryView` se re-renderiza en cada tick del virtualizador —o sea en
+ * cada fotograma de un scroll— y también en cada clic, porque está
+ * suscrito a `selectedId`. Sin `memo`, las cuatrocientas celdas montadas
+ * volvían a renderizarse entero cada vez, aunque de todas ellas cambiara
+ * el `state` de una sola.
+ *
+ * Todos los props son primitivos salvo los dos callbacks, y por eso
+ * reciben el `id` en vez de cerrar sobre él: así el padre pasa la misma
+ * función a todas las celdas y `memo` puede hacer su trabajo. Una flecha
+ * en línea habría sido un prop nuevo por celda y por fotograma.
+ */
+export default memo(GalleryCell);

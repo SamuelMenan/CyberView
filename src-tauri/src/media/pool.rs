@@ -70,11 +70,7 @@ pub struct ThumbPool {
 }
 
 impl ThumbPool {
-    /// Con `available_parallelism() - 1` trabajadores, como fija §8.
-    ///
-    /// Uno menos que los núcleos: el que se deja libre es para que el
-    /// resto del programa —el escaneo, la importación, la propia
-    /// interfaz— no tenga que pelearse con la galería por la CPU.
+    /// Con la mitad de los procesadores lógicos. Ver [`default_workers`].
     pub fn new() -> Self {
         Self::with_workers(default_workers())
     }
@@ -167,11 +163,45 @@ fn work(shared: &Arc<Shared>) {
     }
 }
 
+/// Cuántos trabajadores levantar.
+///
+/// # Por qué la mitad y no uno menos que todos
+///
+/// Aquí ponía `available_parallelism() - 1`, con la idea de "dejar un
+/// núcleo libre". Pero ese método devuelve los procesadores **lógicos**,
+/// así que en la máquina donde se midió —6 físicos, 12 lógicos— dejaba
+/// once hilos decodificando y cero margen de verdad: el proceso que pinta
+/// la ventana es otro y se quedaba sin turno. De ahí los tirones al
+/// desplazarse mientras la galería se llenaba.
+///
+/// # La medida
+///
+/// Generando 60 fotos de 16 Mpx de una tarjeta real, con la caché del
+/// sistema caliente:
+///
+/// | Trabajadores | Fotos/s | 356 fotos |
+/// |---|---|---|
+/// | 1  | 16,3  | 21,8 s |
+/// | 2  | 32,6  | 10,9 s |
+/// | 4  | 61,4  |  5,8 s |
+/// | 6  | 80,4  |  4,4 s |
+/// | 8  | 94,6  |  3,8 s |
+/// | 11 | 104,8 |  3,4 s |
+///
+/// **No hay rodilla**: el rendimiento sube casi lineal hasta el final. O
+/// sea que el número no se elige por rendimiento — se elige por cuánto
+/// dejar libre, y lo que cuesta dejarlo es **un segundo** sobre la tarjeta
+/// entera.
+///
+/// Un segundo de más en las miniaturas definitivas no se percibe, sobre
+/// todo desde que la vista previa del EXIF llena la cuadrícula en 253 ms.
+/// Un desplazamiento a tirones se percibe siempre.
+///
+/// La mitad de los lógicos son los físicos en una máquina con SMT, que es
+/// la mayoría. En una sin SMT queda conservador a propósito: preferir que
+/// sobre máquina antes que ahogar la que hay.
 fn default_workers() -> usize {
-    available_parallelism()
-        .map(|n| n.get().saturating_sub(1))
-        .unwrap_or(1)
-        .max(1)
+    available_parallelism().map(|n| n.get() / 2).unwrap_or(1).max(1)
 }
 
 #[cfg(test)]
@@ -355,12 +385,12 @@ mod tests {
         assert!(default_workers() >= 1);
     }
 
-    /// Uno menos que los núcleos, para que el resto del programa respire.
+    /// La mitad de la máquina, para que la otra mitad pinte la ventana.
     #[test]
-    fn it_leaves_one_core_to_everything_else() {
-        let cores = available_parallelism().map(|n| n.get()).unwrap_or(1);
-        if cores > 1 {
-            assert_eq!(default_workers(), cores - 1);
-        }
+    fn it_leaves_half_the_machine_to_everything_else() {
+        let logical = available_parallelism().map(|n| n.get()).unwrap_or(1);
+
+        assert_eq!(default_workers(), (logical / 2).max(1));
+        assert!(default_workers() <= logical, "más trabajadores que procesadores");
     }
 }

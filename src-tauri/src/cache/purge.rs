@@ -23,7 +23,13 @@
 
 use std::fs;
 use std::path::Path;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
+
+/// Cada cuánto vale la pena rejuvenecer un archivo de caché.
+///
+/// La purga decide por presupuesto, así que la resolución que necesita es
+/// de horas, no de milisegundos. Ver [`touch`].
+const TOUCH_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
 /// Deja la caché en `root` por debajo de `budget`, tirando lo más viejo.
 ///
@@ -91,8 +97,30 @@ pub fn to_budget(root: &Path, budget: u64) {
 /// viejo de lo que es. No se usa el crate `filetime` que lista `PLAN.md`
 /// §4 porque `File::set_times` está en la stdlib desde 1.75.
 pub fn touch(path: &Path) {
+    let now = SystemTime::now();
+
+    /* Solo si la fecha ya es vieja.
+     *
+     * Antes se tocaba en CADA acierto, y un acierto es lo que ocurre al
+     * desplazarse por una cuadrícula ya generada: abrir el archivo para
+     * leerlo, cerrarlo, y **volver a abrirlo en modo escritura** solo para
+     * ponerle la hora. Dos aperturas por miniatura, una de escritura, y la
+     * respuesta esperando a que termine.
+     *
+     * La purga reparte por presupuesto, no por milisegundos: le da
+     * exactamente igual si un archivo se vio hace cinco minutos o hace
+     * cincuenta. Con un umbral de una hora el LRU decide lo mismo y el
+     * desplazamiento deja de escribir en disco. */
+    if let Ok(meta) = fs::metadata(path) {
+        let used = meta.accessed().or_else(|_| meta.modified()).ok();
+        if let Some(used) = used {
+            if now.duration_since(used).is_ok_and(|age| age < TOUCH_INTERVAL) {
+                return;
+            }
+        }
+    }
+
     let _ = fs::OpenOptions::new().write(true).open(path).and_then(|file| {
-        let now = SystemTime::now();
         file.set_times(fs::FileTimes::new().set_accessed(now).set_modified(now))
     });
 }
@@ -202,6 +230,33 @@ mod tests {
 
         assert!(old_but_used.exists(), "se tiró el que se acababa de usar");
         assert!(!never_used.exists(), "se conservó el que nadie mira");
+    }
+
+    /// Lo que hace barato desplazarse por una cuadrícula ya generada: una
+    /// fecha reciente no se reescribe.
+    #[test]
+    fn touching_a_recent_file_writes_nothing() {
+        let fx = TempRoot::new();
+        let path = fx.put("aa01", 10, Duration::from_secs(60));
+
+        let before = fs::metadata(&path).unwrap().modified().unwrap();
+        touch(&path);
+        let after = fs::metadata(&path).unwrap().modified().unwrap();
+
+        assert_eq!(before, after, "reescribió una fecha de hace un minuto");
+    }
+
+    /// Y una vieja sí, o el LRU dejaría de saber qué se usa.
+    #[test]
+    fn touching_an_old_file_does_rewrite_it() {
+        let fx = TempRoot::new();
+        let path = fx.put("aa01", 10, Duration::from_secs(9_000));
+
+        let before = fs::metadata(&path).unwrap().modified().unwrap();
+        touch(&path);
+        let after = fs::metadata(&path).unwrap().modified().unwrap();
+
+        assert!(after > before, "no rejuveneció un archivo de hace dos horas");
     }
 
     #[test]
