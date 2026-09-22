@@ -47,6 +47,7 @@ export default function GalleryCell({
   duration,
   size = "md",
   src,
+  preview,
   poster,
   onSelect,
   onOpen,
@@ -58,6 +59,11 @@ export default function GalleryCell({
   duration?: string;
   size?: CellSize;
   src?: string;
+  /**
+   * La vista previa del EXIF, si el archivo la tiene. Se dibuja debajo de
+   * `src` y se ve hasta que aquella carga. Ver el marcado.
+   */
+  preview?: string;
   /**
    * El ORIGINAL, solo para un vídeo: el segundo nivel de su cascada de
    * miniatura. Entra como URL ya hecha, igual que `src`, porque esta
@@ -120,7 +126,26 @@ export default function GalleryCell({
                el archivo anterior. */
             <VideoThumb key={src} thumb={src} original={poster} label={tail.slice(1).toUpperCase()} />
           ) : (
-            <img src={src} alt="" />
+            /* Dos capas, y **sin estado**, que es lo que permite que la
+               celda se siga reciclando sin recordar nada.
+
+               Debajo va la vista previa del EXIF, que llega en un
+               milisegundo; encima la miniatura de verdad. Mientras esta
+               no ha cargado no pinta nada —un `<img>` sin contenido y con
+               `alt` vacío es una caja vacía— así que se ve la de abajo.
+               Cuando llega, la tapa. Sin transición: `VISUAL.md` es
+               explícito sobre no añadir efectos, y un cambio seco es más
+               honesto que un fundido que finge que no ha cambiado nada.
+
+               `decoding="async"` importa más de lo que parece: sin él el
+               navegador decodifica la miniatura en el hilo principal, que
+               es el que está pintando la cuadrícula. */
+            <>
+              {preview !== undefined && (
+                <img className="cell-preview" src={preview} alt="" decoding="async" />
+              )}
+              <img className="cell-shot" src={src} alt="" decoding="async" />
+            </>
           )
         ) : null}
 

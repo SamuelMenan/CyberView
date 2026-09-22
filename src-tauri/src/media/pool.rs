@@ -43,9 +43,24 @@ use std::thread::available_parallelism;
 /// Lo que un trabajador ejecuta. Cerrado sobre lo que haga falta.
 type Job = Box<dyn FnOnce() + Send + 'static>;
 
+/// Las dos pilas, bajo el mismo cerrojo.
+#[derive(Default)]
+struct Queues {
+    /// Vistas previas del EXIF: ~1 ms. Se atienden antes que nada.
+    fast: Vec<Job>,
+    /// Miniaturas de verdad: ~64 ms.
+    slow: Vec<Job>,
+}
+
+impl Queues {
+    fn pop(&mut self) -> Option<Job> {
+        self.fast.pop().or_else(|| self.slow.pop())
+    }
+}
+
 struct Shared {
-    /// La pila. Se saca por el final, que es lo que la hace LIFO.
-    stack: Mutex<Vec<Job>>,
+    /// Las pilas. Se sacan por el final, que es lo que las hace LIFO.
+    stack: Mutex<Queues>,
     ready: Condvar,
 }
 
@@ -69,7 +84,7 @@ impl ThumbPool {
     pub fn with_workers(workers: usize) -> Self {
         let workers = workers.max(1);
         let shared = Arc::new(Shared {
-            stack: Mutex::new(Vec::new()),
+            stack: Mutex::new(Queues::default()),
             ready: Condvar::new(),
         });
 
@@ -83,7 +98,22 @@ impl ThumbPool {
 
     /// Encola un trabajo. Vuelve en el acto.
     pub fn submit(&self, job: impl FnOnce() + Send + 'static) {
-        self.shared.stack.lock().unwrap().push(Box::new(job));
+        self.shared.stack.lock().unwrap().slow.push(Box::new(job));
+        self.shared.ready.notify_one();
+    }
+
+    /// Encola un trabajo **por delante de los demás**.
+    ///
+    /// Para la vista previa del EXIF, que cuesta ~1 ms contra los ~64 de
+    /// una miniatura completa. Sin este carril no serviría de nada: la
+    /// cuadrícula pide las dos cosas a la vez, y una vista previa que
+    /// espera detrás de once decodificaciones llega después que la
+    /// miniatura que venía a tapar.
+    ///
+    /// No hay riesgo de dejar sin turno a lo lento: las vistas previas se
+    /// piden una vez por celda y se acaban.
+    pub fn submit_first(&self, job: impl FnOnce() + Send + 'static) {
+        self.shared.stack.lock().unwrap().fast.push(Box::new(job));
         self.shared.ready.notify_one();
     }
 
@@ -91,9 +121,10 @@ impl ThumbPool {
         self.workers
     }
 
-    /// Cuántos trabajos esperan. Para diagnóstico.
+    /// Cuántos trabajos esperan, de los dos carriles. Para diagnóstico.
     pub fn pending(&self) -> usize {
-        self.shared.stack.lock().unwrap().len()
+        let queues = self.shared.stack.lock().unwrap();
+        queues.fast.len() + queues.slow.len()
     }
 }
 
@@ -240,6 +271,66 @@ mod tests {
 
         let served: Vec<u8> = order_rx.iter().collect();
         assert_eq!(served, vec![3, 2, 1], "se sirvió en orden de llegada, no al revés");
+    }
+
+    /// El carril rápido adelanta a lo que ya estaba encolado.
+    ///
+    /// Es la razón de ser de la segunda pila: la cuadrícula pide la vista
+    /// previa y la miniatura a la vez, y una vista previa que espera
+    /// detrás de once decodificaciones llegaría DESPUÉS que la miniatura
+    /// que venía a tapar. Entonces no taparía nada.
+    #[test]
+    fn the_fast_lane_goes_before_what_was_already_queued() {
+        let pool = ThumbPool::with_workers(1);
+
+        let (gate_tx, gate_rx) = mpsc::channel::<()>();
+        let (started_tx, started_rx) = mpsc::channel::<()>();
+        let (order_tx, order_rx) = mpsc::channel::<&'static str>();
+
+        // Ocupa al único trabajador hasta que se le abra la puerta.
+        pool.submit(move || {
+            started_tx.send(()).unwrap();
+            gate_rx.recv().unwrap();
+        });
+        started_rx.recv_timeout(PATIENCE).expect("el trabajador no arrancó");
+
+        // Tres lentos encolados ANTES que el rápido.
+        for _ in 0..3 {
+            let tx = order_tx.clone();
+            pool.submit(move || tx.send("lento").unwrap());
+        }
+
+        let tx = order_tx.clone();
+        pool.submit_first(move || tx.send("rapido").unwrap());
+        drop(order_tx);
+
+        gate_tx.send(()).unwrap();
+
+        let served: Vec<&str> = order_rx.iter().collect();
+        assert_eq!(served.first(), Some(&"rapido"), "se sirvió {served:?}");
+        assert_eq!(served.len(), 4, "se perdió alguno: {served:?}");
+    }
+
+    /// Y el carril rápido no deja sin turno al lento: lo de abajo se
+    /// acaba sirviendo igual.
+    #[test]
+    fn the_slow_lane_is_not_starved() {
+        let pool = ThumbPool::with_workers(2);
+        let (tx, rx) = mpsc::channel();
+
+        for _ in 0..10 {
+            let tx = tx.clone();
+            pool.submit(move || tx.send(()).unwrap());
+        }
+        for _ in 0..10 {
+            let tx = tx.clone();
+            pool.submit_first(move || tx.send(()).unwrap());
+        }
+        drop(tx);
+
+        for _ in 0..20 {
+            rx.recv_timeout(PATIENCE).expect("alguien se quedó sin servir");
+        }
     }
 
     #[test]

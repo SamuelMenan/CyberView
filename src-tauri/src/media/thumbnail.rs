@@ -273,6 +273,27 @@ fn scaled_jpeg(bytes: &[u8], target: u32, shape: Shape) -> Option<DynamicImage> 
     Some(DynamicImage::ImageRgb8(buffer))
 }
 
+/// La vista previa del IFD1, servida a propósito y no como recurso.
+///
+/// La usa la primera pasada de la cuadrícula (`media/protocol.rs`), que
+/// pasa solo la **cabecera** del archivo: ni siquiera se ha leído la
+/// imagen principal, así que aquí no hay nada que decodificar salvo un
+/// JPEG de 160×120.
+///
+/// Sale borrosa en una celda de 256, y es correcto: o está eso, o está el
+/// hueco gris hasta que llegue la buena. Como imagen final no valdría —de
+/// eso va la nota de `embedded_preview`— pero como primer fotograma no
+/// compite con nada.
+pub fn generate_from_preview(
+    head: &[u8],
+    path: &Path,
+    target: u32,
+    shape: Shape,
+) -> CvResult<Vec<u8>> {
+    decode_preview(head, path, target, shape)
+        .ok_or_else(|| CvError::UnsupportedFormat { path: path.to_path_buf() })
+}
+
 /// La vista previa del IFD1, como último recurso.
 fn decode_preview(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> Option<Vec<u8>> {
     let preview = embedded_preview(bytes)?;

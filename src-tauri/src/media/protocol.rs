@@ -50,12 +50,28 @@ use crate::media::thumbnail::{self, Shape};
 
 pub const SCHEME: &str = "cvthumb";
 
+/// De dónde salen los píxeles.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    /// La imagen de verdad. Cuesta ~64 ms por foto de 16 Mpx.
+    Full,
+    /// La vista previa que la cámara dejó en el EXIF. Cuesta ~1 ms.
+    ///
+    /// Es la primera pasada de la cuadrícula: se lee la cabecera del
+    /// archivo —20-30 KB de 6 MB— y se saca el JPEG de 160×120 del IFD1,
+    /// **sin decodificar la imagen principal**. Ahí está el ahorro real:
+    /// no es la E/S, es que la decodificación de entropía del flujo
+    /// completo, que son 55 de los 64 ms, no llega a ocurrir.
+    Preview,
+}
+
 /// Lo que pide una URL, ya validado.
 struct ThumbRequest {
     path: PathBuf,
     target: u32,
     /// Cuadrada para la cuadrícula, entera para el visor. Ver `parse`.
     shape: Shape,
+    source: Source,
 }
 
 /// Devuelve lo que sigue a la autoridad, sea cual sea la forma.
@@ -102,6 +118,14 @@ fn after_authority(uri: &str) -> Option<&str> {
 fn parse(uri: &str) -> Option<ThumbRequest> {
     let rest = after_authority(uri)?;
 
+    /* `preview/` antes que `whole/`: el visor nunca pide vista previa, así
+     * que los dos segmentos no se combinan y el orden solo tiene que ser
+     * estable. */
+    let (source, rest) = match rest.strip_prefix("preview/") {
+        Some(rest) => (Source::Preview, rest),
+        None => (Source::Full, rest),
+    };
+
     let (shape, rest) = match rest.strip_prefix("whole/") {
         Some(rest) => (Shape::Whole, rest),
         None => (Shape::Square, rest),
@@ -131,7 +155,7 @@ fn parse(uri: &str) -> Option<ThumbRequest> {
         return None;
     }
 
-    Some(ThumbRequest { path, target, shape })
+    Some(ThumbRequest { path, target, shape, source })
 }
 
 fn reply(responder: UriSchemeResponder, status: StatusCode, body: Vec<u8>) {
@@ -170,6 +194,8 @@ pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeRe
         return;
     };
 
+    let parsed_source = parsed.source;
+
     let work = move || {
         match serve(&ThumbCache::new(&app_data), &parsed) {
             Ok(bytes) => reply(responder, StatusCode::OK, bytes),
@@ -187,7 +213,14 @@ pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeRe
      * antes de que exista una ventana que pueda pedir nada— se cae al
      * hilo suelto de antes. Sin pool la galería va peor; sin miniaturas
      * no va. */
+    /* La vista previa va por el carril rápido: cuesta un milisegundo y
+     * existe para tapar el hueco MIENTRAS se decodifica la buena. Detrás
+     * de once decodificaciones llegaría después que aquella, y entonces
+     * no taparía nada. */
     match app.try_state::<AppState>() {
+        Some(state) if parsed_source == Source::Preview => {
+            state.thumb_pool().submit_first(work)
+        }
         Some(state) => state.thumb_pool().submit(work),
         None => {
             tauri::async_runtime::spawn_blocking(work);
@@ -195,8 +228,47 @@ pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeRe
     }
 }
 
+/// Cuánto se lee del archivo para buscarle la vista previa.
+///
+/// El EXIF va al principio, siempre. En la Sony que se midió ocupa 21 KB
+/// de un archivo de 6 MB; un cuarto de mega deja sitio de sobra para
+/// cámaras que guardan vistas previas más grandes, y sigue siendo 25
+/// veces menos que leer la foto entera.
+///
+/// Si la vista previa no cabe en este trozo no se busca más lejos: se
+/// contesta 404 y la celda espera a la miniatura de verdad, que ya está
+/// en camino. Es una primera pasada, no una garantía.
+const PREVIEW_HEAD: usize = 256 * 1024;
+
+/// La primera pasada de la cuadrícula: la vista previa del EXIF.
+///
+/// **No pasa por la caché de disco**, y es deliberado: son 2-3 KB que se
+/// regeneran en un milisegundo, así que abrir el archivo de caché costaría
+/// más que rehacerla, y guardarlas metería cientos de archivos diminutos
+/// en un presupuesto de 512 MB pensado para otra cosa.
+fn serve_preview(request: &ThumbRequest) -> Result<Vec<u8>, CvError> {
+    use std::io::Read;
+
+    let file = std::fs::File::open(&request.path)
+        .map_err(|e| CvError::from_io(&request.path, &e))?;
+
+    /* Solo la cabecera. Aquí está el ahorro: no leer los 6 MB significa
+     * que la decodificación de entropía del flujo completo —55 de los 64
+     * ms de una miniatura normal— ni siquiera se plantea. */
+    let mut head = Vec::with_capacity(PREVIEW_HEAD);
+    file.take(PREVIEW_HEAD as u64)
+        .read_to_end(&mut head)
+        .map_err(|e| CvError::from_io(&request.path, &e))?;
+
+    thumbnail::generate_from_preview(&head, &request.path, request.target, request.shape)
+}
+
 /// Nivel 1 de la cascada (caché) y, si falla, el 2 o el 4 según qué sea.
 fn serve(cache: &ThumbCache, request: &ThumbRequest) -> Result<Vec<u8>, CvError> {
+    if request.source == Source::Preview {
+        return serve_preview(request);
+    }
+
     let metadata = std::fs::metadata(&request.path)
         .map_err(|e| CvError::from_io(&request.path, &e))?;
 

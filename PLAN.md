@@ -677,11 +677,28 @@ la miniatura.
 Cascada de cuatro niveles, de más barato a más caro:
 
 ```
+0. Primera pasada: JPEG embebido en EXIF → ~0,7 ms, borroso, no se cachea
 1. ¿Existe en caché en disco?            → servir, ~1 ms
 2. ¿Es video y tiene .THM hermano?       → escalar ese JPEG de 160×120
-4. Decodificar completo + redimensionar  → 40–150 ms
-3. ¿Falló? ¿Hay JPEG embebido en EXIF?   → la red, ~3 ms
+4. Decodificar a 1/8 + redimensionar     → ~64 ms
+3. ¿Falló? ¿Hay JPEG embebido en EXIF?   → la red
 ```
+
+**El nivel 0 es nuevo y es el que hace que la galería se sienta
+instantánea** — que es literalmente lo que esta sección prometía del nivel
+3 y no se cumplía. La cuadrícula pide dos cosas por celda: la vista previa
+del EXIF y la miniatura de verdad. La primera llega en 0,7 ms **porque no
+lee el archivo**: solo los primeros 256 KB, donde está el EXIF, así que la
+decodificación de entropía del flujo completo —55 de los 64 ms— no llega a
+plantearse. Las 356 fotos de la tarjeta medida son 253 ms en total.
+
+Sale borrosa en una celda de 256 y es lo que se pretende: no compite con
+una miniatura mejor, compite con el hueco gris. La definitiva se dibuja
+encima en cuanto llega, sin transición.
+
+No se cachea en disco: son 2-3 KB que se rehacen en un milisegundo, así
+que abrir el archivo de caché costaría más, y guardarlas metería cientos
+de archivos diminutos en un presupuesto pensado para otra cosa.
 
 **El nivel 3 acabó el último, y no el tercero.** Aquí ponía que era "el
 que hace que la galería se sienta instantánea": se serviría el JPEG de
@@ -746,13 +763,18 @@ El LIFO ya resuelve lo que el token pretendía: una petición vieja no se
 descarta, pierde contra todas las nuevas y se sirve cuando la pila se
 vacía, que es cuando ya no estorba.
 
-**Lo que sigue pendiente aquí**: el acierto de caché se resuelve dentro
-del trabajo, no antes de encolarlo. Un acierto es ~1 ms y puede esperar
-detrás de hasta `workers` decodificaciones de 150 ms. Se sabía al
-construirlo y se acepta: separar un carril rápido para los aciertos son
-dos pilas y dos juegos de trabajadores, y el LIFO ya hace que los
-aciertos nuevos adelanten a las decodificaciones viejas. Se mide en la
-Fase 11 con una tarjeta de verdad antes de complicarlo.
+**El carril rápido ya existe**, y no por los aciertos de caché sino por
+la vista previa del EXIF. Aquí ponía que dos pilas eran demasiada
+complicación para lo que se ganaba; con una tarjeta de verdad delante,
+una vista previa de 0,7 ms esperando detrás de once decodificaciones de
+64 llegaría **después** que la miniatura que venía a tapar, o sea que no
+taparía nada. `submit_first` empuja a la pila rápida y los trabajadores
+la vacían antes. No deja sin turno a la lenta: las vistas previas se
+piden una vez por celda y se acaban.
+
+**Lo que sigue pendiente**: el acierto de caché se resuelve dentro del
+trabajo, no antes de encolarlo, así que todavía puede esperar detrás de
+decodificaciones. Ahora que existe el carril, meterlo ahí es pequeño.
 
 **Redimensionado**: `image::imageops::resize` con Lanczos3, JPEG calidad
 90 (ver arriba).

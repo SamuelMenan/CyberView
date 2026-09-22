@@ -5,7 +5,7 @@ import "./LibraryView.css";
 
 import GalleryCell from "../components/GalleryCell";
 import { originalUrl } from "../services/media";
-import { pixelsFor, thumbUrl } from "../services/thumbs";
+import { pixelsFor, previewUrl, thumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
 import { useSettings } from "../store/settings";
@@ -136,8 +136,13 @@ export default function LibraryView() {
   });
 
   /* Una vez por render y no por celda: `pixelsFor` lee estilos
-   * computados, y hacerlo 4.000 veces fuerza otros tantos reflows. */
-  const pixels = pixelsFor(step);
+   * computados, y hacerlo 4.000 veces fuerza otros tantos reflows.
+   *
+   * Y memoizado, que es lo que faltaba: este componente se re-renderiza en
+   * CADA tick del virtualizador, o sea en cada fotograma de un scroll, y
+   * también en cada clic de selección. "Una vez por render" resultaban ser
+   * decenas de `getComputedStyle` por segundo sobre el elemento raíz. */
+  const pixels = useMemo(() => pixelsFor(step), [step]);
 
   if (items.length === 0) {
     /* Tres vacios distintos, y decir el equivocado manda a buscar un
@@ -210,6 +215,11 @@ export default function LibraryView() {
                        nivel, que es el original parado en un fotograma.
                        La cascada entera está en `VideoThumb`. */
                     src={thumbUrl(item.path, pixels)}
+                    /* La primera pasada: la vista previa del EXIF, que
+                       llega en un milisegundo y tapa el hueco mientras se
+                       decodifica la de arriba. Solo para fotos — un vídeo
+                       no lleva EXIF que leer, y su cascada es otra. */
+                    preview={item.kind === "image" ? previewUrl(item.path, pixels) : undefined}
                     poster={item.kind === "video" ? originalUrl(item.path) : undefined}
                   />
                 ))}

@@ -91,6 +91,30 @@ export function thumbUrl(path: string, size: number): string {
 }
 
 /**
+ * La vista previa que la cámara dejó dentro del archivo.
+ *
+ * Es la **primera pasada** de la cuadrícula. Rust lee solo la cabecera del
+ * JPEG —20-30 KB de seis megas— y saca el recuadro de 160×120 del EXIF,
+ * sin decodificar la imagen principal: 0,7 ms medidos contra los 64 de
+ * una miniatura de verdad.
+ *
+ * Sale borrosa en una celda de 256 y es lo que se pretende: lo que tapa no
+ * es una miniatura mejor, es el hueco. La definitiva se pide a la vez y se
+ * dibuja encima en cuanto llega.
+ *
+ * Responde 404 cuando el archivo no lleva vista previa —un PNG, un vídeo,
+ * una cámara que no la escribe— y entonces la celda simplemente espera.
+ */
+export function previewUrl(path: string, size: number): string {
+  if (isDemo()) return demoThumb(path);
+
+  const encoded = encodeURIComponent(path);
+  return IS_WINDOWS
+    ? `http://cvthumb.localhost/preview/${size}/${encoded}`
+    : `cvthumb://localhost/preview/${size}/${encoded}`;
+}
+
+/**
  * La misma miniatura pero **entera**, sin el recorte cuadrado.
  *
  * La cuadrícula dibuja cuadrados, así que su miniatura viene recortada al
