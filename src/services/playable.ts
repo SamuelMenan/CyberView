@@ -65,35 +65,72 @@ export async function cancelPlayable(jobId: string): Promise<void> {
   }
 }
 
+/** Lo que devuelve suscribirse: se ata al trabajo cuando se sabe cuál es. */
+export interface PlayableSubscription {
+  /** Ata la suscripción a un trabajo y entrega lo que llegó antes. */
+  attach: (jobId: string) => void;
+  unlisten: UnlistenFn;
+}
+
 /**
- * Escucha los tres eventos de un trabajo y devuelve **un** `unlisten` que
- * cierra los tres. Olvidarse de uno es la fuga clásica de esta API.
+ * Escucha los tres eventos y **luego** decide de qué trabajo son.
+ *
+ * # Por qué no recibe el `jobId`
+ *
+ * Porque todavía no existe, y esperar a tenerlo es llegar tarde.
+ * `prepare_playable` arranca la conversión **antes** de devolver el id, y
+ * los tres `listen()` son tres idas y vueltas por IPC. Con la galería
+ * generando miniaturas —que es justo cuando alguien abre un vídeo— esas
+ * idas y vueltas pueden tardar más que la conversión entera: un vídeo de
+ * 6 MB se convierte en poco más de un segundo. Entonces `playable:ready`
+ * se emite al vacío y el visor **se queda en PREPARING PICTURE 0 % para
+ * siempre**, ni un aviso de progreso.
+ *
+ * Es el mismo fallo que `services/scan.ts` ya tenía documentado y
+ * evitado, con la misma forma y la misma solución: primero se escucha,
+ * después se arranca, y lo que llegue mientras tanto se guarda hasta que
+ * `attach(jobId)` diga a quién pertenecía.
  */
-export async function subscribeToPlayable(
-  jobId: string,
-  handlers: PlayableHandlers,
-): Promise<UnlistenFn> {
-  const mine = <T extends { jobId: string }>(handle: (payload: T) => void) => {
-    return (event: { payload: T }) => {
-      if (event.payload.jobId !== jobId) return;
-      handle(event.payload);
+export function subscribeToPlayable(handlers: PlayableHandlers): Promise<PlayableSubscription> {
+  let jobId: string | null = null;
+  let pending: Array<() => void> = [];
+
+  /* Mientras no haya id, se encola. Cuando lo hay, se filtra. Lo de otro
+   * trabajo se descarta en silencio: no es un error, es correo ajeno. */
+  const route =
+    <T extends { jobId: string }>(handler: (payload: T) => void) =>
+    (payload: T) => {
+      if (jobId === null) {
+        pending.push(() => {
+          if (payload.jobId === jobId) handler(payload);
+        });
+        return;
+      }
+      if (payload.jobId !== jobId) return;
+      handler(payload);
     };
-  };
 
-  const unlisten = await Promise.all([
-    listen<{ jobId: string; fraction: number }>(
-      "playable:progress",
-      mine((payload) => handlers.onProgress(payload.fraction)),
+  return Promise.all([
+    listen<{ jobId: string; fraction: number }>("playable:progress", (e) =>
+      route<{ jobId: string; fraction: number }>((p) => handlers.onProgress(p.fraction))(e.payload),
     ),
-    listen<{ jobId: string; path: string }>(
-      "playable:ready",
-      mine((payload) => handlers.onReady(payload.path)),
+    listen<{ jobId: string; path: string }>("playable:ready", (e) =>
+      route<{ jobId: string; path: string }>((p) => handlers.onReady(p.path))(e.payload),
     ),
-    listen<{ jobId: string; code: string; detail: string | null }>(
-      "playable:error",
-      mine((payload) => handlers.onError(payload.detail ?? null)),
+    listen<{ jobId: string; code: string; detail: string | null }>("playable:error", (e) =>
+      route<{ jobId: string; code: string; detail: string | null }>((p) =>
+        handlers.onError(p.detail ?? null),
+      )(e.payload),
     ),
-  ]);
-
-  return () => unlisten.forEach((off) => off());
+  ]).then((unlisteners) => ({
+    attach: (id: string) => {
+      jobId = id;
+      const queued = pending;
+      pending = [];
+      for (const deliver of queued) deliver();
+    },
+    unlisten: () => {
+      for (const off of unlisteners) off();
+    },
+  }));
 }

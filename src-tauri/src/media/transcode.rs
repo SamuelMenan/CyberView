@@ -800,6 +800,7 @@ mod windows_impl {
 
 #[cfg(all(test, windows))]
 mod tests {
+
     use super::*;
 
     use std::sync::atomic::Ordering;

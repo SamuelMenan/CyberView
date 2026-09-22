@@ -119,8 +119,25 @@ export const usePlayable = create<PlayableState>((set, get) => ({
       },
     };
 
-    void preparePlayable(path)
-      .then(async (started) => {
+    /* Escuchar ANTES de pedir, y este orden es el arreglo.
+     *
+     * `prepare_playable` arranca la conversión y después devuelve el id,
+     * así que suscribirse con el id en la mano llega tarde: los tres
+     * `listen()` son tres idas y vueltas por IPC, y con la galería
+     * generando miniaturas pueden tardar más que la conversión entera.
+     * `playable:ready` se emitía al vacío y esto se quedaba en
+     * `preparing` con la barra a cero para siempre. */
+    void subscribeToPlayable(handlers)
+      .then(async (subscription) => {
+        /* Se cambió de vídeo mientras se montaban los oyentes. */
+        if (get().path !== path) {
+          subscription.unlisten();
+          return;
+        }
+        unlisten = subscription.unlisten;
+
+        const started = await preparePlayable(path);
+
         if (get().path !== path) {
           /* Se cambió de vídeo mientras se pedía: se para lo que se acaba
            * de arrancar en vez de dejarlo corriendo. */
@@ -129,12 +146,13 @@ export const usePlayable = create<PlayableState>((set, get) => ({
         }
 
         if (started.path !== null) {
+          /* Ya estaba hecha: no hay trabajo ni eventos que esperar. */
           set({ status: "ready", copy: started.path, fraction: 1 });
           return;
         }
 
         job = started.jobId;
-        unlisten = await subscribeToPlayable(started.jobId, handlers);
+        subscription.attach(started.jobId);
       })
       .catch((error: unknown) => {
         if (get().path !== path) return;
