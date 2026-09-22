@@ -5,6 +5,23 @@
  * ventana: no son dos números independientes que haya que mantener a
  * mano, uno es función del otro.
  *
+ * # "Texto grande", y por qué NO hizo falta separar dos variables
+ *
+ * `tokens.light.css` avisaba desde la sesión 4: `--cv-scale` es a la vez
+ * la escala de render y la perilla de accesibilidad, y "si algún día
+ * hacen falta las dos cosas a la vez habrá que separar `--cv-zoom` de
+ * `--cv-scale`".
+ *
+ * Al construirlo resultó que no. En este programa **todo** está en
+ * unidades de diseño, así que agrandar el texto es agrandar el aparato —
+ * no son dos efectos, es uno. Y el número final tiene que calcularse aquí
+ * de todas formas, porque el tope no lo pone el usuario sino el monitor,
+ * que solo conoce este módulo. Dos variables de CSS habrían sido dos
+ * sitios donde escribir un producto que se calcula en uno.
+ *
+ * Lo que sí cambió es que la escala deja de ser función solo del monitor:
+ * es función del monitor **y** del ajuste, con el monitor de árbitro.
+ *
  * # Por qué se deriva del monitor
  *
  * El modo mínimo es una skin de tamaño fijo, como las de WMP: no se
@@ -42,6 +59,19 @@ const MIN_SCALE = 1.75;
  * monitor 4K en vez de un programa. */
 const MAX_SCALE = 3.5;
 
+/* Lo que llega a caber, para cuando "texto grande" pide más de lo
+ * cómodo. No es 1.0: una ventana que toca los cuatro bordes del monitor
+ * no parece una ventana, y abajo está la barra de tareas. */
+const CEILING_FRACTION = 0.95;
+
+/* Cuánto crece el aparato con "texto grande" encendido.
+ *
+ * Un cuarto más. Se queda corto de lo que pide un ajuste de
+ * accesibilidad de verdad, y es lo que cabe sin que el chasis se salga de
+ * un monitor de 1080 — que es el caso normal. En un monitor grande se
+ * aplica entero; ver [`scaleForScreen`]. */
+export const LARGE_TEXT_FACTOR = 1.25;
+
 /* Se redondea a cuartos para que una unidad de diseño valga un número
  * previsible de píxeles y dos capturas del mismo diseño en pantallas
  * parecidas den lo mismo. */
@@ -56,14 +86,30 @@ const STEP = 0.25;
  * 1.75 —la escala con la que se diseñó todo— es además el suelo, así que
  * en pantallas pequeñas el aparato mide lo que siempre midió.
  */
-export function scaleForScreen(screenWidth: number, screenHeight: number): number {
+export function scaleForScreen(
+  screenWidth: number,
+  screenHeight: number,
+  textScale = 1,
+): number {
   if (!Number.isFinite(screenWidth) || !Number.isFinite(screenHeight)) return MIN_SCALE;
   if (screenWidth <= 0 || screenHeight <= 0) return MIN_SCALE;
+  if (!Number.isFinite(textScale) || textScale <= 0) textScale = 1;
 
-  const byWidth = (screenWidth * WIDTH_FRACTION) / CHASSIS_DU.width;
-  const byHeight = (screenHeight * HEIGHT_FRACTION) / CHASSIS_DU.height;
+  const comfortable = Math.min(
+    (screenWidth * WIDTH_FRACTION) / CHASSIS_DU.width,
+    (screenHeight * HEIGHT_FRACTION) / CHASSIS_DU.height,
+  );
 
-  const snapped = Math.round(Math.min(byWidth, byHeight) / STEP) * STEP;
+  /* Lo que llega a caber. Con el texto a tamaño normal esto no ata nunca
+   * —0.8 siempre es menos que 0.95— así que la fórmula de siempre sigue
+   * dando lo de siempre. Solo aparece cuando el texto grande pide más
+   * espacio del que hay. */
+  const ceiling = Math.min(
+    (screenWidth * CEILING_FRACTION) / CHASSIS_DU.width,
+    (screenHeight * CEILING_FRACTION) / CHASSIS_DU.height,
+  );
+
+  const snapped = Math.round(Math.min(comfortable * textScale, ceiling) / STEP) * STEP;
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, snapped));
 }
 

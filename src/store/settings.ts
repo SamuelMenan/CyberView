@@ -21,11 +21,13 @@ import {
   type Theme,
 } from "../services/settings";
 import type { ThumbStep } from "../services/thumbs";
+import { reapplyChassisScale } from "../startup";
 
 interface SettingsState extends Settings {
   setTheme: (theme: Theme) => void;
   setThumbStep: (thumbStep: ThumbStep) => void;
   setDestination: (destination: string) => void;
+  setLargeText: (largeText: boolean) => void;
   /** Re-evalúa el tema sin cambiarlo: para cuando Windows cambia el suyo. */
   refreshTheme: () => void;
 }
@@ -34,10 +36,15 @@ const initial = readSettings();
 
 export const useSettings = create<SettingsState>((set, get) => {
   /* Un solo sitio que persiste, en vez de repetir `writeSettings` en cada
-   * setter y olvidarse en el cuarto. */
+   * setter y olvidarse en el cuarto.
+   *
+   * Los campos se listan a mano porque el estado lleva además los
+   * setters, y `writeSettings(get())` guardaría funciones en el JSON. El
+   * tipo `Settings` es la red: añadir un campo y no ponerlo aquí no
+   * compila, que es exactamente lo que pasó al añadir `largeText`. */
   const commit = (patch: Partial<Settings>) => {
-    const { theme, thumbStep, destination } = { ...get(), ...patch };
-    writeSettings({ theme, thumbStep, destination });
+    const { theme, thumbStep, destination, largeText } = { ...get(), ...patch };
+    writeSettings({ theme, thumbStep, destination, largeText });
     set(patch);
   };
 
@@ -50,6 +57,15 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setThumbStep: (thumbStep) => commit({ thumbStep }),
     setDestination: (destination) => commit({ destination }),
+
+    /* Cambiarlo repinta el aparato entero: `--cv-u` decide todas las
+     * medidas. Se aplica ANTES de persistir por el mismo motivo por el
+     * que `setTheme` lo hace — lo que el usuario acaba de pedir tiene que
+     * verse, y guardar es lo de después. */
+    setLargeText: (largeText) => {
+      commit({ largeText });
+      reapplyChassisScale();
+    },
     refreshTheme: () => applyTheme(get().theme),
   };
 });

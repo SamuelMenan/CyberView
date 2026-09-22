@@ -45,6 +45,8 @@ export default function SettingsView() {
   const step = useSettings((s) => s.thumbStep);
   const setStep = useSettings((s) => s.setThumbStep);
   const destination = useSettings((s) => s.destination);
+  const largeText = useSettings((s) => s.largeText);
+  const setLargeText = useSettings((s) => s.setLargeText);
   const setDestination = useSettings((s) => s.setDestination);
 
   /* La sugerencia de Rust, solo para enseñarla mientras no haya elección.
@@ -118,6 +120,35 @@ export default function SettingsView() {
             </label>
           ))}
         </div>
+      </section>
+
+      {/* Accesibilidad. `SPEC.md` §31 pide no sacrificarla por nostalgia,
+          y este es el ajuste que `PLAN.md` §5.2 nombraba y no existía.
+
+          Dos opciones en un radiogroup y no una casilla: "ON/OFF" dice
+          qué está puesto ahora sin tener que interpretar una marca, y
+          deja sitio a un tercer paso el día que haga falta. */}
+      <section className="settings-group">
+        <h2 className="settings-key">{STRINGS.settings.largeText}</h2>
+        <div
+          className="settings-row cv-well"
+          role="radiogroup"
+          aria-label={STRINGS.settings.largeText}
+        >
+          {[false, true].map((value) => (
+            <label key={String(value)} className="cv-chk">
+              <input
+                type="radio"
+                name="cv-large-text"
+                checked={value === largeText}
+                onChange={() => setLargeText(value)}
+              />
+              <span className="cv-rad-box" aria-hidden="true" />
+              {value ? STRINGS.settings.largeTextOn : STRINGS.settings.largeTextOff}
+            </label>
+          ))}
+        </div>
+        <p className="settings-hint">{STRINGS.settings.largeTextHint}</p>
       </section>
 
       <section className="settings-group">

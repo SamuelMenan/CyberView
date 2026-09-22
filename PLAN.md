@@ -320,9 +320,35 @@ Tahoma está en todo Windows desde el 98, es *la* fuente de UI de esa época
 y a 11px es perfectamente legible hoy. Las lecturas numéricas van en
 monoespaciada alineadas a la derecha.
 
-Accesibilidad: ajuste de "Texto grande" en Settings que multiplica la
-`font-size` del `:root`. Todas las métricas están en `em` o `calc()` sobre
-tokens, así que el chasis entero escala sin romperse.
+Accesibilidad: ajuste de "Texto grande" en Settings. Todas las métricas
+están en `calc()` sobre `--cv-u`, así que el chasis entero escala sin
+romperse.
+
+**No multiplica la `font-size` del `:root` directamente**, y la diferencia
+importa. `--cv-scale` ya tenía dueño: lo calcula `utils/scale.ts` para
+encajar el chasis flotante en el monitor, y escribirle encima rompería
+`chassisSize()` en modo mínimo. `tokens.light.css` avisaba de esto desde
+la sesión 4 y proponía separar `--cv-zoom` (render) de `--cv-scale`
+(accesibilidad).
+
+Al construirlo resultó que **la separación no hacía falta**. Aquí todo
+está en unidades de diseño, así que agrandar el texto es agrandar el
+aparato: no son dos efectos que multiplicar, es uno. Y el número final
+tiene que salir de `scale.ts` igualmente, porque el tope no lo pone el
+usuario sino el monitor. Dos variables de CSS habrían sido dos sitios
+donde escribir un producto que se calcula en uno.
+
+Lo que sí cambió es que la escala dejó de ser función solo del monitor:
+ahora es función del monitor **y** del ajuste, con el monitor de árbitro.
+`scaleForScreen` pide el cuarto de más y lo recorta a lo que quepa al
+95 % de la pantalla, así que en un monitor de 1080 el aparato crece lo que
+puede y en uno de 1440 crece entero. Un chasis más alto que la pantalla no
+sería accesible, sería inservible.
+
+Con el texto normal la fórmula da exactamente lo de antes —el 80 % cómodo
+siempre es menos que el 95 % del tope— y hay un test que lo fija para
+cuatro resoluciones, porque un cambio silencioso ahí repintaría el aparato
+entero de todo el mundo.
 
 ### 5.3 Paleta
 

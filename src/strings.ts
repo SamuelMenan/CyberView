@@ -177,6 +177,13 @@ export const STRINGS = {
     destinationHint: "Where COPY writes. The card is never touched.",
     choose: "CHOOSE FOLDER",
     unset: "NOT SET — CYBERVIEW WILL SUGGEST ONE",
+    /* Accesibilidad, `PLAN.md` §5.2. Se llama "texto grande" y crece el
+     * aparato entero, así que la pista lo dice: un texto grande dentro de
+     * controles pequeños no se lee mejor, se lee apretado. */
+    largeText: "LARGE TEXT",
+    largeTextOn: "ON",
+    largeTextOff: "OFF",
+    largeTextHint: "Scales the whole device, not just the type.",
   },
 
   /* La ficha del archivo. Dos títulos: con datos de cámara es

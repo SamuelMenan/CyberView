@@ -8,7 +8,7 @@
 import { applyTheme, readSettings, watchSystemTheme } from "./services/settings";
 import { lockToChassis, maximizeWindow, showWindow } from "./services/window";
 import { readPreferredMode } from "./services/windowPreference";
-import { chassisSize, scaleForScreen } from "./utils/scale";
+import { chassisSize, LARGE_TEXT_FACTOR, scaleForScreen } from "./utils/scale";
 
 /* Atajo de revisión: `?scale=1.75`.
  *
@@ -22,6 +22,39 @@ import { chassisSize, scaleForScreen } from "./utils/scale";
 function forcedScale(): number | null {
   const asked = Number(new URLSearchParams(window.location.search).get("scale"));
   return Number.isFinite(asked) && asked >= 1 && asked <= 6 ? asked : null;
+}
+
+/** La escala que toca ahora mismo: este monitor y el ajuste de texto. */
+function currentScale(): number {
+  return (
+    forcedScale() ??
+    scaleForScreen(
+      window.screen.width,
+      window.screen.height,
+      readSettings().largeText ? LARGE_TEXT_FACTOR : 1,
+    )
+  );
+}
+
+/**
+ * Vuelve a calcular la escala y reajusta la ventana.
+ *
+ * Es lo que hace falta cuando el usuario enciende o apaga "texto grande",
+ * y es la misma cuenta que al arrancar — solo que ahora hay una ventana
+ * delante y el cambio se ve, que es justamente el punto.
+ *
+ * El chasis se repinta entero porque `--cv-u` decide todas las medidas.
+ * En modo mínimo además la ventana crece o encoge; en completo no, y ahí
+ * el efecto es que cabe menos contenido, que es el intercambio correcto.
+ */
+export function reapplyChassisScale(): void {
+  if (typeof window === "undefined") return;
+
+  const scale = currentScale();
+  document.documentElement.style.setProperty("--cv-scale", String(scale));
+
+  const { width, height } = chassisSize(scale);
+  void lockToChassis(width, height).catch(() => {});
 }
 
 /**
@@ -38,7 +71,7 @@ function forcedScale(): number | null {
 export function applyChassisScale(): void {
   if (typeof window === "undefined") return;
 
-  const scale = forcedScale() ?? scaleForScreen(window.screen.width, window.screen.height);
+  const scale = currentScale();
   document.documentElement.style.setProperty("--cv-scale", String(scale));
 
   /* El modo con el que abrir: completo salvo que el usuario lo dejara en

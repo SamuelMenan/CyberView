@@ -26,9 +26,19 @@
    * de PLAN §5.1 siguen expresadas en unidades de diseño sobre --cv-u; lo
    * único que cambia es cuántos píxeles mide una unidad.
    *
-   * Es también la perilla de "texto grande" de Settings. Si algún día hacen
-   * falta las dos cosas a la vez habrá que separar --cv-zoom (render) de
-   * --cv-scale (accesibilidad). Hoy no hace falta. */
+   * Es también la perilla de "texto grande" de Settings, y aquí ponía que
+   * si algún día hacían falta las dos cosas a la vez habría que separar
+   * --cv-zoom (render) de --cv-scale (accesibilidad).
+   *
+   * Llegó el día y NO hizo falta. En este programa todo está en unidades
+   * de diseño, así que agrandar el texto es agrandar el aparato: no son
+   * dos efectos que haya que multiplicar, es uno. Y el número final tiene
+   * que salir de `utils/scale.ts` de todas formas, porque el tope no lo
+   * pone el usuario sino el monitor. Dos variables habrían sido dos
+   * sitios donde escribir un producto que se calcula en uno.
+   *
+   * Lo que sí cambió: este valor ya no es función solo de la pantalla.
+   * Es función de la pantalla Y del ajuste, con la pantalla de árbitro. */
   --cv-scale: 1.75;
   font-size: calc(11px * var(--cv-scale));
   --cv-u: calc(1rem / 11);

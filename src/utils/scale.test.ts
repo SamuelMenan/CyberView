@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { chassisSize, scaleForScreen } from "./scale";
+import { CHASSIS_DU, chassisSize, scaleForScreen } from "./scale";
 
 describe("scaleForScreen", () => {
   /* La escala de diseño de la sesión 4 sigue siendo el suelo, así que el
@@ -81,5 +81,70 @@ describe("scaleForScreen", () => {
     const { width, height } = chassisSize(scaleForScreen(2560, 1440));
     expect(width).toBeLessThan(2560 * 0.85);
     expect(height).toBeLessThan(1440 * 0.9);
+  });
+});
+
+/* ── "Texto grande", y el monitor de árbitro ───────────────────────── */
+
+describe("scaleForScreen con texto grande", () => {
+  /* La cuenta de siempre no cambia: 0.8 siempre es menos que el 0.95 del
+   * tope, así que con el texto normal el tope no ata nunca. */
+  it("sin texto grande da exactamente lo de antes", () => {
+    for (const [w, h] of [
+      [1920, 1080],
+      [2560, 1440],
+      [1366, 768],
+      [3840, 2160],
+    ]) {
+      expect(scaleForScreen(w, h, 1)).toBe(scaleForScreen(w, h));
+    }
+  });
+
+  /* En un monitor con sitio, el aparato crece. */
+  it("agranda el aparato cuando la pantalla da de sí", () => {
+    const normal = scaleForScreen(2560, 1440);
+    const large = scaleForScreen(2560, 1440, 1.25);
+
+    expect(large).toBeGreaterThan(normal);
+  });
+
+  /* En 4K el techo ya está tocado sin texto grande, así que el ajuste no
+   * puede hacer nada — y eso está bien: a esa escala el problema que
+   * resuelve no existe. Se deja escrito para que no parezca un fallo. */
+  it("en 4K el techo ya estaba tocado y el ajuste no cambia nada", () => {
+    expect(scaleForScreen(3840, 2160)).toBe(3.5);
+    expect(scaleForScreen(3840, 2160, 1.25)).toBe(3.5);
+  });
+
+  /* Y en uno normal se aplica lo que quepa, no lo que se pida: un chasis
+   * más alto que la pantalla no es accesible, es inservible. */
+  it("nunca pide más de lo que cabe en la pantalla", () => {
+    const large = scaleForScreen(1920, 1080, 1.25);
+
+    expect(large * CHASSIS_DU.width).toBeLessThanOrEqual(1920);
+    expect(large * CHASSIS_DU.height).toBeLessThanOrEqual(1080);
+  });
+
+  it("sigue creciendo algo aunque el tope apriete", () => {
+    expect(scaleForScreen(1920, 1080, 1.25)).toBeGreaterThan(scaleForScreen(1920, 1080));
+  });
+
+  /* El suelo manda sobre todo lo demás: en una pantalla diminuta el
+   * aparato mide lo que siempre midió, con texto grande o sin él. */
+  it("respeta el suelo en una pantalla pequeña", () => {
+    expect(scaleForScreen(1024, 768, 1.25)).toBe(1.75);
+  });
+
+  /* Un factor absurdo no debe producir un chasis absurdo. */
+  it("no pasa del techo por mucho que se pida", () => {
+    expect(scaleForScreen(3840, 2160, 10)).toBeLessThanOrEqual(3.5);
+  });
+
+  it("un factor imposible se trata como 1", () => {
+    const normal = scaleForScreen(1920, 1080);
+
+    expect(scaleForScreen(1920, 1080, 0)).toBe(normal);
+    expect(scaleForScreen(1920, 1080, Number.NaN)).toBe(normal);
+    expect(scaleForScreen(1920, 1080, -2)).toBe(normal);
   });
 });

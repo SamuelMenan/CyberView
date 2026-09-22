@@ -38,12 +38,23 @@ export interface Settings {
   thumbStep: ThumbStep;
   /** `null` = todavía no elegida; la sugiere Rust con `default_destination`. */
   destination: string | null;
+  /**
+   * El aparato entero, un cuarto más grande. `PLAN.md` §5.2.
+   *
+   * Se llama "texto grande" y agranda mucho más que el texto, porque en
+   * este programa todo está en unidades de diseño: subir la unidad sube
+   * la tipografía, los biseles, las celdas y la ventana a la vez. Es lo
+   * correcto — un texto grande dentro de controles pequeños no se lee
+   * mejor, se lee apretado.
+   */
+  largeText: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   thumbStep: THUMB_STEPS[0],
   destination: null,
+  largeText: false,
 };
 
 const KEY = "cv.settings";
@@ -81,6 +92,7 @@ export function readSettings(): Settings {
         typeof bag.destination === "string" && bag.destination !== ""
           ? bag.destination
           : DEFAULT_SETTINGS.destination,
+      largeText: typeof bag.largeText === "boolean" ? bag.largeText : DEFAULT_SETTINGS.largeText,
     };
   } catch {
     return DEFAULT_SETTINGS;
