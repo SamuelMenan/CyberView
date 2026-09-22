@@ -126,7 +126,30 @@ así que la CSP lo habría bloqueado sin decir nada útil.
 | `scan:error` | `{scan_id, path, code}` | por entrada, sin abortar |
 
 La galería se llena con los primeros 200 archivos, no a los tres minutos.
-Los lotes se acumulan y se ordenan una vez al final.
+Los lotes se acumulan y se ordenan una vez al final, en `finishScan`
+(`store/library.ts`) con `utils/sort.ts`.
+
+Ese "al final" estuvo escrito aquí y en un comentario del store durante
+seis sesiones **sin existir en ninguna parte**: la cuadrícula salía en el
+orden en que `walkdir` pisaba las carpetas, y no por fecha como promete
+§1. Es el tipo de fallo que no se ve mirando el código —el comentario
+dice que se hace— y que un test del store habría cazado el primer día.
+`SPEC.md` §40 ya listaba "sorting" entre la lógica crítica que hay que
+probar.
+
+**Del más reciente al más antiguo**, porque la sesión empieza justo
+después de sacar la tarjeta y lo que se viene a ver es lo recién
+disparado. **El nombre desempata**, ascendente: una ráfaga cae dentro del
+mismo segundo y FAT32 guarda la hora con 2 segundos de resolución, así que
+sin desempate el orden de una ráfaga lo decidiría el motor de `sort` y
+podría cambiar entre escaneos.
+
+La fecha es el `mtime`, no el EXIF, y para esto son la misma: la cámara
+escribe el archivo al disparar, la tarjeta es de solo lectura por
+invariante y la importación restaura el `mtime` original justamente para
+que lo siga siendo en destino. Leer EXIF aquí triplicaría el escaneo (§6)
+para arreglar un caso —un archivo reescrito en un PC— que no es el de una
+tarjeta recién sacada de la cámara.
 
 `cancel_scan(scan_id)` marca un `AtomicBool` que el walker consulta cada N
 entradas.

@@ -11,6 +11,7 @@
 
 import { create } from "zustand";
 
+import { byCaptureDate } from "../utils/sort";
 import type { MediaItem, ScanTotals } from "../types/media";
 
 export type ScanStatus = "idle" | "scanning" | "complete" | "cancelled";
@@ -68,7 +69,8 @@ export const useLibrary = create<LibraryState>((set) => ({
     }),
 
   /* Los lotes se concatenan sin ordenar. `PLAN.md` §2.2: se ordena una
-   * vez al final, no 25 veces durante el escaneo. */
+   * vez al final, no 25 veces durante el escaneo. Ese final es
+   * `finishScan`, que es donde llevaba sin estar desde el principio. */
   addBatch: (items) => set((s) => ({ items: s.items.concat(items) })),
 
   setProgress: (progress) => set((s) => ({ totals: { ...s.totals, ...progress } })),
@@ -76,13 +78,18 @@ export const useLibrary = create<LibraryState>((set) => ({
   addSkipped: (entry) => set((s) => ({ skipped: s.skipped.concat(entry) })),
 
   /* El escaneo termina aunque lo hayan cancelado: los totales son
-   * válidos, son lo que se alcanzó a ver. */
+   * válidos, son lo que se alcanzó a ver.
+   *
+   * Y es aquí donde se ordena, la única vez. Un escaneo cancelado también:
+   * lo que se alcanzó a ver se enseña en su orden, no en el que quedó a
+   * medias. */
   finishScan: (totals) =>
-    set({
+    set((s) => ({
       status: totals.cancelled ? "cancelled" : "complete",
       scanId: null,
       totals,
-    }),
+      items: byCaptureDate(s.items),
+    })),
 
   reset: () =>
     set({
