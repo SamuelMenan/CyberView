@@ -631,12 +631,24 @@ Un solo punto de entrada que llama al mismo `open_source(path)` que el botón.
 Fuente única en `src-tauri/src/media/formats.rs`:
 
 ```rust
-pub const PHOTO_EXT: &[&str] = &["jpg","jpeg","png","webp","heic","heif",
-                                 "tif","tiff","bmp","mpo"];
-pub const VIDEO_EXT: &[&str] = &["mp4","mov","avi","m4v","mkv","mts","m2ts",
-                                 "3gp","mpg","mpeg","wmv","mod"];
-pub const SIDECAR_EXT: &[&str] = &["thm"];   // no se listan, se consumen
+const IMAGE_EXTENSIONS: &[&str] =
+    &["jpg","jpeg","png","webp","heic","tiff","tif","mpo","arw"];
+const VIDEO_EXTENSIONS: &[&str] =
+    &["mp4","mov","avi","m4v","mkv","mpg","mpeg","mts","m2ts","mod"];
+const SIDECAR_EXTENSIONS: &[&str] = &["thm","modd","moff"];  // se consumen
 ```
+
+Esas listas son las de verdad, copiadas del módulo. Aquí ponían otras
+—con `heif`, `bmp`, `3gp` y `wmv`, y sin `arw`— y llevaban desfasadas
+desde que el módulo se escribió. No es inocuo: este documento es lo que
+se lee para saber qué soporta el programa, y un `.3gp` prometido aquí y
+ausente allí es una foto que el usuario no ve y no sabe por qué.
+
+`arw` —el RAW de Sony— entró porque una Cyber-shot con modo RAW deja el
+archivo en la misma tarjeta, y no listarlo lo haría invisible. `bmp` está
+en la lista de lo decodificable pero no en la de lo que se lista: ninguna
+cámara escribe BMP, y aceptarlo solo servía para que una captura de
+pantalla suelta apareciera entre las fotos.
 
 El frontend la obtiene con `get_supported_formats()`. **No hay una segunda
 copia en TypeScript.** Añadir un formato es editar una línea de Rust.
@@ -777,6 +789,17 @@ placeholder no es una derrota: una celda con tira de película, etiqueta
 ```
 %LOCALAPPDATA%\com.cyberview.app\cache\thumbs\a3\a3f9c2...e1.jpg
 ```
+
+Esa carpeta es el `identifier` de `tauri.conf.json`, y hasta la sesión 6
+decía `samuel`: la caché no caía donde este documento afirmaba. Se
+corrigió antes de que hubiera usuarios, que es cuando invalidar una caché
+regenerable no le cuesta nada a nadie.
+
+Tauri avisa al construir de que un identificador terminado en `.app`
+choca con la extensión de bundle de macOS. Se deja igual y se anota aquí
+para que nadie lo "arregle" y mueva la carpeta otra vez: macOS no es
+objetivo —`CLAUDE.md` fija Windows 10/11— y esta ruta está escrita en
+este documento y en el módulo que la usa.
 
 Clave = `blake3(path ‖ mtime ‖ size ‖ target_size ‖ CACHE_VERSION)`,
 primeros 2 hex como directorio para no meter 5.000 archivos en una carpeta
@@ -1028,6 +1051,24 @@ se cae a la mitigación original, que sigue entera.
 **Objetivos**: instalador < 12 MB. Memoria residente con 3.000 archivos
 cargados < 250 MB.
 
+**Medido en la sesión 6**, primera vez que se construye de verdad:
+
+| Artefacto | Tamaño |
+|---|---|
+| `CyberView_0.1.0_x64-setup.exe` (NSIS) | **2,08 MB** |
+| `CyberView_0.1.0_x64_en-US.msi` | 2,99 MB |
+| `CyberView.exe` | 6,22 MB |
+
+Sobra margen: el objetivo era doce megas y el instalador son dos. Lo
+explican las decisiones de esta sección, y sobre todo no traer ffmpeg
+—habrían sido 80 MB sobre estos 2— y `image` con `default-features =
+false`. El binario pesa más que el instalador porque el instalador
+comprime.
+
+La memoria **sigue sin medirse** con biblioteca cargada: hace falta una
+tarjeta con miles de archivos. Lo único medido es el arranque en vacío,
+45 MB estables.
+
 ---
 
 ## 14. Decisiones acordadas
@@ -1115,3 +1156,31 @@ Cada fase deja el programa funcionando.
 | 12 | Pulido visual |
 | 13 | Accesibilidad |
 | 14 | Build de Windows |
+
+### Estado al cerrar los huecos del plan
+
+Las fases 1 a 10 y la 13 están construidas, incluidas las piezas que se
+habían dado por cerradas sin estar: la detección de unidades (Fase 1), el
+orden de la biblioteca (Fase 4), el modelo de cámara (Fase 7), el nivel 3
+de duplicados (Fase 9), la purga de caché (Fase 10) y el ajuste de texto
+grande (Fase 13).
+
+**La Fase 11 sigue abierta, y es la única que no se puede cerrar
+escribiendo código.** Necesita una tarjeta de verdad con miles de
+archivos, y de ella dependen tres cosas que hoy están razonadas pero no
+medidas:
+
+1. **El riesgo #8** —congelación con 5.000 archivos— solo está mitigado
+   por construcción: escaneo en stream, virtualización, protocolo URI y
+   ahora el pool acotado de `media/pool.rs`. Ninguna de las cuatro se ha
+   cronometrado junta.
+2. **El escalado DCT** de §8, que este documento deja explícitamente
+   condicionado a esta medición y que sigue sin decidirse.
+3. **El carril rápido para los aciertos de caché**, que el pool dejó
+   apuntado: un acierto de ~1 ms puede esperar detrás de hasta `workers`
+   decodificaciones de 150 ms.
+
+El objetivo de memoria de §13 —menos de 250 MB con 3.000 archivos
+cargados— tampoco se ha comprobado. Lo único medido hasta ahora es el
+arranque en vacío: 45 MB estables tras quince ciclos del sondeo de
+unidades, que descarta una fuga en el hilo pero no dice nada de la carga.

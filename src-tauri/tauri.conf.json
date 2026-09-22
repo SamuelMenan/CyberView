@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "cyberview",
+  "productName": "CyberView",
   "version": "0.1.0",
-  "identifier": "samuel",
+  "identifier": "com.cyberview.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "cyberview",
+        "title": "CyberView",
         "visible": false,
         "width": 1285,
         "height": 774,
@@ -31,6 +31,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "CyberView",
+    "copyright": "",
+    "category": "Photography",
+    "shortDescription": "View and import photos and videos from a camera card.",
+    "longDescription": "CyberView is a one-way bridge between a memory card and a hard drive. The card is read-only: the import operation is COPY, and COPY only.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
