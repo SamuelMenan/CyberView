@@ -75,6 +75,23 @@ type GeometryToken = (typeof GEOMETRY)[number];
 type Geometry = Record<GeometryToken, number>;
 type Frame = { w: number; h: number; geo: Geometry };
 
+/**
+ * Si dos medidas del chasis son la misma.
+ *
+ * Un `ResizeObserver` dispara también cuando el resultado no cambia, y
+ * recalcular la silueta entera —dos docenas de segmentos de `<path>` y un
+ * `SetWindowRgn`— para llegar al mismo dibujo es trabajo tirado en cada
+ * fotograma de un arrastre.
+ */
+function sameFrame(a: Frame | null, b: Frame): boolean {
+  if (a === null) return false;
+  if (a.w !== b.w || a.h !== b.h) return false;
+
+  /* Los tokens se comparan uno a uno: son los que cambian con el ajuste
+   * de texto grande sin que la ventana se mueva. */
+  return (Object.keys(b.geo) as (keyof Geometry)[]).every((key) => a.geo[key] === b.geo[key]);
+}
+
 /* Perfil de la silueta, en unidades de diseño. Vive aquí y no en tokens a
  * propósito: son puntos de una curva que solo dibuja este archivo, y que
  * ningún otro elemento tiene que igualar. Los tokens están reservados para
@@ -591,18 +608,47 @@ export default function ShellFrame({
     if (!el) return;
 
     /* La geometría se remide en cada callback en vez de una sola vez al
-     * montar. Hoy --cv-scale es constante y bastaría con medirla una vez,
-     * pero cuando Settings traiga el ajuste de texto grande los tokens
-     * cambiarán de valor sin que la ventana cambie de tamaño. */
+     * montar. Ya no es teoría: el ajuste de texto grande de Settings
+     * cambia --cv-scale, y con él todos los tokens, sin que la ventana
+     * cambie de tamaño. */
+    let pending = 0;
+
+    /* Fuera del callback del observer, y esto es el arreglo.
+     *
+     * Medir aquí dentro es lo que producía
+     * `ResizeObserver loop completed with undelivered notifications`:
+     * `measureGeometry` escribe y lee estilo doce veces seguidas —doce
+     * reflows forzados— y después `setFrame` cambia la silueta, o sea el
+     * tamaño de lo que el propio observer está mirando. Chromium se
+     * queda sin poder entregar las notificaciones dentro del fotograma y
+     * lo avisa con un evento `error` en `window`, que la pantalla de
+     * caída tomaba por una muerte.
+     *
+     * Con `requestAnimationFrame` el callback vuelve en el acto y la
+     * medición ocurre en el fotograma siguiente, que es cuando ya no hay
+     * nada que entregar. */
     const read = () => {
-      const box = el.getBoundingClientRect();
-      setFrame({ w: box.width, h: box.height, geo: measureGeometry() });
+      if (pending !== 0) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        const box = el.getBoundingClientRect();
+        const next = { w: box.width, h: box.height, geo: measureGeometry() };
+
+        /* Y si no ha cambiado nada, no se repinta. Un resize que devuelve
+         * las mismas medidas —y son la mayoría— no tiene por qué
+         * recalcular la silueta entera. */
+        setFrame((prev) => (sameFrame(prev, next) ? prev : next));
+      });
     };
 
     read();
     const observer = new ResizeObserver(read);
     observer.observe(el);
-    return () => observer.disconnect();
+
+    return () => {
+      observer.disconnect();
+      if (pending !== 0) cancelAnimationFrame(pending);
+    };
   }, []);
 
   const parts = frame ? (shaped ? shellPaths(frame) : rectPaths(frame)) : null;

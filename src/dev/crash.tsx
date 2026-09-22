@@ -19,6 +19,25 @@ import type { ErrorInfo, ReactNode } from "react";
  * aplicación que preguntar. Una captura de la ventana vuelve a ser una
  * prueba.
  *
+ * # Qué merece tapar la aplicación y qué no
+ *
+ * Esto empezó tapándolo todo, y con una tarjeta de 356 fotos apareció el
+ * fallo: Chromium avisa de `ResizeObserver loop completed with
+ * undelivered notifications` cuando el callback de un observer provoca
+ * otro cambio de tamaño en el mismo fotograma. **No es una excepción y no
+ * rompe nada** — pero llegaba como un evento `error` de `window`, se
+ * pintaba la pantalla negra, y no había forma de quitarla. Un aviso
+ * inofensivo mataba visualmente el programa.
+ *
+ * De ahí la separación:
+ *
+ * - **Benigno**: se ignora. Solo a la consola.
+ * - **No fatal** — un error de `window` o una promesa rechazada: por
+ *   definición la aplicación sigue viva y pintando, así que taparla sería
+ *   mentir. Va una tira al pie, que se cierra.
+ * - **Fatal** — lanzar en un render o al montar: ahí no queda aplicación
+ *   debajo y el panel a pantalla completa es lo único que queda.
+ *
  * # Por qué son dos mecanismos y no uno
  *
  * Un `ErrorBoundary` solo ve lo que lanza DENTRO de un render. No ve un
@@ -39,6 +58,27 @@ import type { ErrorInfo, ReactNode } from "react";
 
 const PANEL_ID = "cv-crash";
 
+/**
+ * Avisos del navegador que no son fallos.
+ *
+ * `ResizeObserver loop…` lo emite Chromium cuando un callback de
+ * `ResizeObserver` provoca otro cambio de tamaño antes de que termine el
+ * fotograma. Es una nota de rendimiento, no una excepción: nada ha
+ * lanzado, nada se ha desmontado, y el siguiente fotograma lo resuelve.
+ *
+ * Se filtran por mensaje y no por tipo porque el navegador no da otra
+ * cosa: llegan como un `ErrorEvent` **sin `error`**, que es justamente la
+ * señal de que nadie lanzó nada.
+ */
+const BENIGN = [
+  "ResizeObserver loop completed with undelivered notifications",
+  "ResizeObserver loop limit exceeded",
+];
+
+function isBenign(message: unknown): boolean {
+  return typeof message === "string" && BENIGN.some((known) => message.includes(known));
+}
+
 function lines(error: unknown): string[] {
   if (error instanceof Error) {
     /* El `stack` de V8 ya empieza por "Nombre: mensaje", así que ponerlo
@@ -55,7 +95,7 @@ function lines(error: unknown): string[] {
  * lo que interesa es la PRIMERA — la que las causó. Las siguientes se
  * añaden debajo en vez de pisarla.
  */
-export function reportCrash(error: unknown, where: string): void {
+export function reportCrash(error: unknown, where: string, fatal = true): void {
   if (typeof document === "undefined") return;
 
   let panel = document.getElementById(PANEL_ID);
@@ -64,7 +104,14 @@ export function reportCrash(error: unknown, where: string): void {
     panel.id = PANEL_ID;
     panel.style.cssText = [
       "position:fixed",
-      "inset:0",
+      "left:0",
+      "right:0",
+      /* Fatal: se come la ventana, porque debajo no queda nada.
+       * No fatal: una tira al pie, porque debajo sigue habiendo
+       * aplicación y taparla sería peor que el propio fallo. */
+      fatal ? "top:0" : "top:auto",
+      "bottom:0",
+      fatal ? "" : "max-height:40%",
       "z-index:2147483647",
       "margin:0",
       "padding:16px 18px",
@@ -74,16 +121,33 @@ export function reportCrash(error: unknown, where: string): void {
       "font:12px/1.5 Consolas,monospace",
       "white-space:pre-wrap",
       "word-break:break-word",
+      fatal ? "" : "border-top:1px solid #FFB13C",
       /* Se puede seleccionar y copiar: el chasis apaga la selección en
        * `body`, y aquí copiar el texto es medio arreglo. */
       "user-select:text",
       "-webkit-user-select:text",
-    ].join(";");
+    ]
+      .filter((rule) => rule !== "")
+      .join(";");
 
     const title = document.createElement("div");
-    title.textContent = "CYBERVIEW STOPPED";
+    title.textContent = fatal ? "CYBERVIEW STOPPED" : "CYBERVIEW HIT A PROBLEM";
     title.style.cssText = "color:#FFB13C;font-size:14px;margin-bottom:10px";
     panel.appendChild(title);
+
+    /* Cerrable cuando no es fatal. Antes no había forma de quitar esto, y
+     * con un aviso inofensivo detrás eso convertía una molestia en un
+     * reinicio. Si es fatal no se ofrece: no hay nada a lo que volver. */
+    if (!fatal) {
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "DISMISS";
+      close.style.cssText =
+        "position:absolute;top:12px;right:14px;background:#1B2138;color:#E8EDF7;" +
+        "border:1px solid #39415F;padding:2px 10px;font:12px/1.5 Consolas,monospace;cursor:pointer";
+      close.addEventListener("click", () => panel?.remove());
+      panel.appendChild(close);
+    }
 
     document.body.appendChild(panel);
   }
@@ -106,11 +170,21 @@ export function installCrashReport(): void {
   if (typeof window === "undefined") return;
 
   window.addEventListener("error", (event) => {
-    reportCrash(event.error ?? event.message, "window error");
+    /* Un aviso del navegador no es una caída. Ver `BENIGN`. */
+    if (isBenign(event.message)) {
+      console.warn(`[benign] ${event.message}`);
+      return;
+    }
+
+    /* No fatal: un error de `window` ocurre CON la aplicación viva —el
+     * árbol sigue montado y pintando— así que taparla entera sería
+     * afirmar algo falso. */
+    reportCrash(event.error ?? event.message, "window error", false);
   });
 
   window.addEventListener("unhandledrejection", (event) => {
-    reportCrash(event.reason, "unhandled rejection");
+    if (isBenign(event.reason)) return;
+    reportCrash(event.reason, "unhandled rejection", false);
   });
 }
 
