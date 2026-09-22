@@ -128,12 +128,40 @@ pub fn sidecar_for(path: &Path) -> Option<PathBuf> {
 }
 
 /// Decodifica, rota y redimensiona. Devuelve JPEG.
+///
+/// Aquí viven los niveles 4 y 3, **en ese orden**, y con el archivo leído
+/// una sola vez: la vista previa del IFD1 sale del mismo buffer que la
+/// imagen principal, así que no cuesta ni una lectura de disco.
+///
+/// El orden está invertido respecto a `PLAN.md` §8 a propósito. Ver
+/// [`embedded_preview`].
 pub fn generate(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
     if !formats::can_decode(path) {
         return Err(CvError::UnsupportedFormat { path: path.to_path_buf() });
     }
 
-    decode_and_fit(path, target, shape)
+    let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
+
+    match decode_and_fit_bytes(&bytes, path, target, shape) {
+        Ok(thumb) => Ok(thumb),
+
+        /* Nivel 3: la imagen principal no se pudo decodificar —truncada,
+         * con sectores malos— pero la cabecera sobrevivió. Hasta ahora
+         * esto era una celda rota. Ampliada se ve mal; se ve, que es toda
+         * la diferencia. */
+        Err(error) => match decode_preview(&bytes, path, target, shape) {
+            Some(thumb) => Ok(thumb),
+            None => Err(error),
+        },
+    }
+}
+
+/// La vista previa del IFD1, como último recurso.
+fn decode_preview(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> Option<Vec<u8>> {
+    let preview = embedded_preview(bytes)?;
+    let decoded = image::load_from_memory(&preview).ok()?;
+    let oriented = apply_orientation(decoded, read_orientation(bytes));
+    encode_jpeg(&fit(&oriented, target, shape), path).ok()
 }
 
 /// Lo mismo, pero sin el filtro de extensión.
@@ -198,16 +226,21 @@ fn resize_whole(image: &DynamicImage, target: u32) -> DynamicImage {
 
 fn decode_and_fit(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
     let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
+    decode_and_fit_bytes(&bytes, path, target, shape)
+}
 
+/// Lo mismo, con el archivo ya leído. `generate` lo necesita para no
+/// leerlo dos veces: el nivel 3 sale del mismo buffer.
+fn decode_and_fit_bytes(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
     /* Un archivo de 0 bytes o truncado no tumba nada: sale como
      * `unreadable` y la celda muestra miniatura de error (SPEC §8). El
      * `detail` guarda lo que dijo el decodificador, para el log. */
-    let decoded = image::load_from_memory(&bytes).map_err(|e| CvError::Unreadable {
+    let decoded = image::load_from_memory(bytes).map_err(|e| CvError::Unreadable {
         path: path.to_path_buf(),
         detail: Some(e.to_string()),
     })?;
 
-    let oriented = apply_orientation(decoded, read_orientation(&bytes));
+    let oriented = apply_orientation(decoded, read_orientation(bytes));
 
     encode_jpeg(&fit(&oriented, target, shape), path)
 }
@@ -256,6 +289,83 @@ fn resize_to_square(image: &DynamicImage, target: u32) -> DynamicImage {
     let x = (width - side) / 2;
     let y = (height - side) / 2;
     scaled.crop_imm(x, y, side, side)
+}
+
+/// El JPEG de vista previa que la cámara dejó en el IFD1 del EXIF.
+///
+/// Es el **nivel 3** de la cascada de `PLAN.md` §8: casi toda cámara de
+/// los 2000 escribe ahí una miniatura de 160×120 que se extrae sin
+/// decodificar la imagen principal — 3 ms contra 40-150.
+///
+/// # Por qué NO va antes del nivel 4, que es lo que decía el plan
+///
+/// El plan lo quería como vista previa instantánea que el nivel 4
+/// reemplaza después, y esa idea se cae por dos sitios distintos.
+///
+/// **El tamaño.** La escala mínima del chasis es 1,75, así que la celda
+/// más pequeña pide 224 px y las grandes pasan de 800. Un 160×120 habría
+/// que ampliarlo casi al doble: eso no es una vista previa, es una
+/// miniatura mala que además se cachearía.
+///
+/// **La calidad, incluso cuando el tamaño da.** Una cámara moderna puede
+/// dejar ahí un 320×240, que para una celda de 224 px "cabe". Pero ya es
+/// un JPEG, así que servirlo sería recomprimir lo comprimido y encima
+/// partiendo de una imagen que perdió casi todo su detalle. Este proyecto
+/// subió la calidad JPEG de 82 a 90 porque el 82 se llevaba por delante
+/// los bordes finos; cambiar eso por una doble compresión sería deshacer
+/// esa decisión sin decirlo.
+///
+/// # Dónde sí gana, y es donde está
+///
+/// Cuando decodificar el archivo entero **falla**. Hasta ahora eso dejaba
+/// una celda rota, y una tarjeta vieja con sectores malos conserva la
+/// cabecera mucho más a menudo que la imagen. 160×120 ampliados se ven
+/// mal; se ven, que es toda la diferencia. No compite con nada porque
+/// ahí no había nada.
+///
+/// Devuelve `None` sin ruido ante cualquier cosa rara: sin EXIF, sin
+/// IFD1, con desplazamientos fuera del buffer o con algo que no empieza
+/// por `FFD8`. Es una red, no puede romper nada.
+pub fn embedded_preview(bytes: &[u8]) -> Option<Vec<u8>> {
+    let exif = exif::Reader::new()
+        .read_from_container(&mut Cursor::new(bytes))
+        .ok()?;
+    preview_from_exif(&exif)
+}
+
+/// La parte que se puede probar sin fabricar un JPEG entero.
+fn preview_from_exif(exif: &exif::Exif) -> Option<Vec<u8>> {
+    let offset = exif
+        .get_field(exif::Tag::JPEGInterchangeFormat, exif::In::THUMBNAIL)?
+        .value
+        .get_uint(0)? as usize;
+
+    let length = exif
+        .get_field(exif::Tag::JPEGInterchangeFormatLength, exif::In::THUMBNAIL)?
+        .value
+        .get_uint(0)? as usize;
+
+    let buf = exif.buf();
+
+    /* `checked_add` y no `+`: los dos números vienen del archivo, o sea
+     * de fuera. Un EXIF malformado con un desplazamiento enorme desbordaría
+     * la suma y el recorte de abajo pasaría por bueno un rango absurdo. */
+    let end = offset.checked_add(length)?;
+    if length == 0 || end > buf.len() {
+        return None;
+    }
+
+    let slice = &buf[offset..end];
+
+    /* Que empiece por SOI. La etiqueta dice dónde, no qué: algunas
+     * cámaras dejan ahí una miniatura TIFF sin comprimir, y otras dejan
+     * los punteros apuntando a basura. Sin esta comprobación se le daría
+     * al decodificador algo que no es un JPEG. */
+    if !slice.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+
+    Some(slice.to_vec())
 }
 
 /// La etiqueta `Orientation` del EXIF, 1–8.
@@ -410,6 +520,157 @@ mod tests {
 
     /// Lo que arregla la borrosidad: sale exactamente el cuadrado que la
     /// celda va a pintar, sin que el navegador tenga que estirar nada.
+    /* ── El nivel 3: la vista previa del IFD1 ──────────────────────── */
+
+    /// Un TIFF con IFD0 vacío e IFD1 apuntando a `preview`.
+    ///
+    /// Se fabrica a mano, como el de `metadata/exif.rs`, porque lo que hay
+    /// que probar es el recorte del buffer por desplazamiento y longitud:
+    /// fabricar un JPEG de verdad con EXIF sería probar al crate `image`.
+    fn exif_with_preview(preview: &[u8]) -> exif::Exif {
+        // Cabecera little-endian, IFD0 en el byte 8.
+        let mut buf: Vec<u8> = vec![0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00];
+
+        let ifd1_at: u32 = 8 + 2 + 4; // IFD0 sin entradas + su puntero
+        buf.extend_from_slice(&0u16.to_le_bytes()); // IFD0: cero entradas
+        buf.extend_from_slice(&ifd1_at.to_le_bytes()); // y a continuacion, IFD1
+
+        // IFD1: dos entradas, y detras los bytes de la miniatura.
+        let data_at = ifd1_at + 2 + 12 * 2 + 4;
+
+        buf.extend_from_slice(&2u16.to_le_bytes());
+
+        buf.extend_from_slice(&0x0201u16.to_le_bytes()); // JPEGInterchangeFormat
+        buf.extend_from_slice(&4u16.to_le_bytes()); // LONG
+        buf.extend_from_slice(&1u32.to_le_bytes());
+        buf.extend_from_slice(&data_at.to_le_bytes());
+
+        buf.extend_from_slice(&0x0202u16.to_le_bytes()); // ...Length
+        buf.extend_from_slice(&4u16.to_le_bytes());
+        buf.extend_from_slice(&1u32.to_le_bytes());
+        buf.extend_from_slice(&(preview.len() as u32).to_le_bytes());
+
+        buf.extend_from_slice(&0u32.to_le_bytes()); // no hay IFD2
+        buf.extend_from_slice(preview);
+
+        exif::Reader::new().read_raw(buf).expect("TIFF de prueba")
+    }
+
+    /// Un JPEG de verdad, pequeño, para meterlo dentro del EXIF.
+    fn tiny_jpeg(side: u32) -> Vec<u8> {
+        let image = DynamicImage::ImageRgb8(RgbImage::from_pixel(side, side, Rgb([9, 80, 200])));
+        encode_jpeg(&image, Path::new("tiny.jpg")).unwrap()
+    }
+
+    /// Un archivo que se abre como JPEG, trae su EXIF con vista previa, y
+    /// tiene la imagen principal destrozada.
+    ///
+    /// Es la tarjeta vieja con sectores malos de `PLAN.md` §12: la
+    /// cabecera sobrevive mucho más a menudo que los datos.
+    fn truncated_jpeg_with_preview(preview: &[u8]) -> Vec<u8> {
+        let mut tiff: Vec<u8> = vec![0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00];
+        let ifd1_at: u32 = 8 + 2 + 4;
+        tiff.extend_from_slice(&0u16.to_le_bytes());
+        tiff.extend_from_slice(&ifd1_at.to_le_bytes());
+
+        let data_at = ifd1_at + 2 + 12 * 2 + 4;
+        tiff.extend_from_slice(&2u16.to_le_bytes());
+        tiff.extend_from_slice(&0x0201u16.to_le_bytes());
+        tiff.extend_from_slice(&4u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&data_at.to_le_bytes());
+        tiff.extend_from_slice(&0x0202u16.to_le_bytes());
+        tiff.extend_from_slice(&4u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&(preview.len() as u32).to_le_bytes());
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        tiff.extend_from_slice(preview);
+
+        let mut file: Vec<u8> = vec![0xFF, 0xD8];
+        let payload_len = (2 + 6 + tiff.len()) as u16;
+        file.extend_from_slice(&[0xFF, 0xE1]);
+        file.extend_from_slice(&payload_len.to_be_bytes());
+        file.extend_from_slice(b"Exif  ");
+        file.extend_from_slice(&tiff);
+        // Y aqui se acaba el archivo: no hay imagen que decodificar.
+        file.extend_from_slice(&[0xFF, 0xDB, 0x00, 0x01]);
+        file
+    }
+
+    /// Lo que este nivel existe para arreglar: antes, celda rota.
+    #[test]
+    fn a_broken_photo_falls_back_to_its_embedded_preview() {
+        let fx = TempRoot::new("fallback");
+        let path = fx.0.join("DSC01234.JPG");
+        std::fs::write(&path, truncated_jpeg_with_preview(&tiny_jpeg(48))).unwrap();
+
+        // Sin el nivel 3 esto es un Err: la imagen principal no existe.
+        let thumb = generate(&path, 64, Shape::Square).expect("no hubo recurso");
+
+        /* Sale a 48, que es el tamaño de la vista previa, y no a los 64
+         * pedidos: el redimensionador no amplía nunca. Es la regla que ya
+         * había y aquí acierta de pleno — inventar píxeles para llegar al
+         * tamaño pedido sería enseñar una foto que la cámara no tomó. La
+         * celda la estira con CSS, que es honesto y no se cachea. */
+        let decoded = image::load_from_memory(&thumb).unwrap();
+        assert_eq!(decoded.width(), 48);
+        assert_eq!(decoded.height(), 48);
+    }
+
+    /// Y si el archivo roto tampoco trae vista previa, se sigue fallando
+    /// como siempre: el nivel 3 es una red, no un tapador de errores.
+    #[test]
+    fn a_broken_photo_with_no_preview_still_fails() {
+        let fx = TempRoot::new("nofallback");
+        let path = fx.0.join("DSC09999.JPG");
+        std::fs::write(&path, [0xFF, 0xD8, 0xFF, 0xDB, 0x00, 0x01]).unwrap();
+
+        assert!(generate(&path, 64, Shape::Square).is_err());
+    }
+
+    #[test]
+    fn the_embedded_preview_comes_back_whole() {
+        let preview = [0xFF, 0xD8, 0x11, 0x22, 0x33, 0xFF, 0xD9];
+
+        assert_eq!(
+            preview_from_exif(&exif_with_preview(&preview)).as_deref(),
+            Some(&preview[..])
+        );
+    }
+
+    /// Sin IFD1 no hay nivel 3, y eso no es un fallo: se sigue a la
+    /// decodificacion completa.
+    #[test]
+    fn no_thumbnail_ifd_is_none_not_an_error() {
+        let exif = exif::Reader::new()
+            .read_raw(vec![0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+            .expect("TIFF vacio");
+
+        assert_eq!(preview_from_exif(&exif), None);
+    }
+
+    /// Lo que no empieza por SOI no es un JPEG. Algunas camaras dejan ahi
+    /// una miniatura TIFF sin comprimir, y darsela al decodificador seria
+    /// pedirle que adivine.
+    #[test]
+    fn something_that_is_not_a_jpeg_is_refused() {
+        let not_jpeg = [0x49, 0x49, 0x2A, 0x00, 0x11];
+
+        assert_eq!(preview_from_exif(&exif_with_preview(&not_jpeg)), None);
+    }
+
+    #[test]
+    fn a_zero_length_preview_is_refused() {
+        assert_eq!(preview_from_exif(&exif_with_preview(&[])), None);
+    }
+
+    /// Un archivo cualquiera sin EXIF no entra en panico ni cuesta nada.
+    #[test]
+    fn bytes_without_exif_have_no_preview() {
+        assert_eq!(embedded_preview(b"no soy un JPEG"), None);
+    }
+
+    #[test]
     #[test]
     fn produces_an_exact_square_whatever_the_aspect() {
         for (w, h) in [(1200, 600), (600, 1200), (1000, 1000), (4000, 2250)] {

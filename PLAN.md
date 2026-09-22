@@ -618,14 +618,42 @@ Cascada de cuatro niveles, de más barato a más caro:
 ```
 1. ¿Existe en caché en disco?            → servir, ~1 ms
 2. ¿Es video y tiene .THM hermano?       → escalar ese JPEG de 160×120
-3. ¿Tiene JPEG embebido en EXIF (IFD1)?  → preview instantánea, ~3 ms
 4. Decodificar completo + redimensionar  → 40–150 ms
+3. ¿Falló? ¿Hay JPEG embebido en EXIF?   → la red, ~3 ms
 ```
 
-El nivel 3 es el que hace que la galería se sienta instantánea. Casi toda
-cámara de los 2000 embebe un JPEG de 160×120 en el IFD1 del EXIF,
-extraíble sin decodificar la imagen principal. Se sirve como preview
-borrosa inmediata y el nivel 4 la reemplaza en segundo plano.
+**El nivel 3 acabó el último, y no el tercero.** Aquí ponía que era "el
+que hace que la galería se sienta instantánea": se serviría el JPEG de
+160×120 del IFD1 como preview borrosa y el nivel 4 lo reemplazaría en
+segundo plano. Construyéndolo, esa idea se cayó por dos sitios y los dos
+se quedan escritos, porque el razonamiento de partida sonaba impecable.
+
+**El tamaño.** La escala mínima del chasis es 1,75 (`utils/scale.ts`), así
+que la celda más pequeña —128 unidades de diseño— pide **224 px**, y las
+grandes pasan de 800. El 160×120 de la cámara habría que ampliarlo casi al
+doble. Eso no es una vista previa: es una miniatura mala, y encima
+cacheada.
+
+**La calidad, incluso cuando el tamaño diera.** Una cámara moderna puede
+dejar ahí un 320×240, que para 224 px "cabe". Pero ya es un JPEG, así que
+servirlo es recomprimir lo comprimido partiendo de una imagen que ya
+perdió casi todo el detalle. Este proyecto subió la calidad JPEG de 82 a
+90 porque el 82 se llevaba por delante los bordes finos; cambiar eso por
+una doble compresión sería deshacer esa decisión sin decirlo.
+
+**Y el sitio donde sí gana**, que es donde está: cuando la decodificación
+completa **falla**. Hasta ahora eso dejaba una celda rota, y una tarjeta
+vieja con sectores malos (§12, riesgo 5) conserva la cabecera EXIF mucho
+más a menudo que los datos de imagen. Ahí el nivel 3 no compite con nada,
+porque no había nada. Sale al tamaño de la vista previa y no al pedido
+—el redimensionador no amplía nunca— y la celda la estira con CSS, que es
+honesto y no se cachea.
+
+**`CACHE_VERSION` no se sube.** La regla de `cache/key.rs` es subirla
+cuando cambie algo que altere el resultado, y aquí no cambia: el nivel 3
+solo produce bytes donde antes no se producía ninguno. Tirar la caché de
+todo el mundo por una rama que solo se alcanza con archivos rotos sería
+cobrar a todos por el caso de unos pocos.
 
 **Pool**: `available_parallelism() - 1` trabajadores sobre una pila
 **LIFO**, no una cola FIFO: lo último que pidió el usuario es lo que está
