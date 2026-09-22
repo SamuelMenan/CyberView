@@ -28,6 +28,9 @@ export interface ShellMenuActions {
   onRescan: () => void;
   onImport: () => void;
   onSettings: () => void;
+  /** Tools → Cache y Tools → Diagnostics. `SPEC.md` §21. */
+  onCache: () => void;
+  onDiagnostics: () => void;
   /** Solo lo usa el menú del orbe: ver `ShellChrome`. */
   onFullSize: () => void;
   onExit: () => void;
@@ -117,6 +120,8 @@ export default function ShellMenu({
                 escaneado, así que recién abierto este es el único camino
                 a SETTINGS. */}
             <Item label={STRINGS.menu.settings} onSelect={actions.onSettings} />
+            <Item label={STRINGS.menu.cache} onSelect={actions.onCache} />
+            <Item label={STRINGS.menu.diagnostics} onSelect={actions.onDiagnostics} />
           </Menubar.Content>
         </Menubar.Portal>
       </Menubar.Menu>

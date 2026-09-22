@@ -46,6 +46,8 @@ export function useShellMenu(): ShellMenuActions {
       onRescan: () => void pickAndScan(),
       onImport: () => setView("import"),
       onSettings: () => setView("settings"),
+      onCache: () => setView("cache"),
+      onDiagnostics: () => setView("diagnostics"),
       /* `maximizeWindow` y no `toggleMaximize`: esta entrada solo se
        * enseña a tamaño mínimo, así que solo puede ir en una dirección.
        * Para volver está el botón de la franja de título. */

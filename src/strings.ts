@@ -40,6 +40,8 @@ export const STRINGS = {
     tools: "Tools",
     rescan: "Rescan Folder",
     settings: "Settings",
+    cache: "Cache",
+    diagnostics: "Diagnostics",
     /* Solo en el menú del orbe, y solo a tamaño mínimo: ahí no hay botón
      * de maximizar, así que este es el único camino al modo completo. */
     fullSize: "Full Size",
@@ -87,6 +89,11 @@ export const STRINGS = {
     cancelled: "SCAN CANCELLED",
     cancel: "CANCEL",
     empty: "NO MEDIA FOUND",
+    /* El "3 folders skipped" de `PLAN.md` §6. Va detrás del número, así
+     * que es plural siempre: con uno solo diría "1 folders", y arreglarlo
+     * pide una regla de plural que el español y el inglés no comparten.
+     * Cuando llegue la traducción, ahí se decide. */
+    skipped: "FOLDERS SKIPPED",
   },
 
   library: {
@@ -192,6 +199,32 @@ export const STRINGS = {
     size: "SIZE",
     date: "DATE",
     time: "TIME",
+  },
+
+  /* Tools → Diagnostics. `SPEC.md` §28 lo llama "technical diagnostics
+   * may exist separately": es el sitio donde vive el detalle que el
+   * mensaje amable esconde, no un segundo mensaje de error. */
+  diagnostics: {
+    title: "DIAGNOSTICS",
+    source: "SOURCE",
+    scanned: "FILES SCANNED",
+    skipped: "ENTRIES SKIPPED",
+    camera: "CAMERA",
+    none: "NOTHING TO REPORT",
+    noneHint: "Diagnostics fill in after a scan.",
+    /* Los códigos que llegan por `scan:error`. La frase humana se queda
+     * en Rust; aquí va el código, que es lo que sirve para buscar. */
+    entries: "SKIPPED ENTRIES",
+  },
+
+  /* Tools → Cache. `SPEC.md` §21 y §26. */
+  cache: {
+    title: "CACHE",
+    thumbs: "THUMBNAILS",
+    budget: "BUDGET",
+    clear: "EMPTY CACHE",
+    clearing: "EMPTYING…",
+    hint: "Thumbnails are regenerated as needed. Emptying frees space and costs nothing but time.",
   },
 
   /* La importación. Fase 1: se enseña lo que VA a pasar, y solo

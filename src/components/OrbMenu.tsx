@@ -108,6 +108,15 @@ export default function OrbMenu({
           <Dropdown.Item className="menu-item" onSelect={actions.onSettings}>
             {STRINGS.menu.settings}
           </Dropdown.Item>
+          {/* Las dos superficies dicen lo mismo. Que el orbe se quedara
+              sin Cache y Diagnostics es como se empieza a tener dos
+              menús distintos que hay que mantener por separado. */}
+          <Dropdown.Item className="menu-item" onSelect={actions.onCache}>
+            {STRINGS.menu.cache}
+          </Dropdown.Item>
+          <Dropdown.Item className="menu-item" onSelect={actions.onDiagnostics}>
+            {STRINGS.menu.diagnostics}
+          </Dropdown.Item>
           <Dropdown.Item className="menu-item" onSelect={actions.onExit}>
             {STRINGS.menu.exit}
           </Dropdown.Item>

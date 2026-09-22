@@ -352,6 +352,19 @@ export function seedDemo(): void {
   const library = useLibrary.getState();
   library.startScan("demo-scan", ROOT);
   library.addBatch(ITEMS);
+
+  /* Dos entradas ilegibles, con sus códigos.
+   *
+   * El contador de saltados ya se sembraba, pero las entradas no, y sin
+   * ellas Tools → Diagnostics sale vacío justo en la pantalla que existe
+   * para enseñarlas. Dos códigos distintos a propósito: la lista tiene
+   * que leerse bien con más de uno. */
+  library.addSkipped({ path: String.raw`E:\DCIM\101MSDCF`, code: "access-denied" });
+  library.addSkipped({ path: String.raw`E:\DCIM\100MSDCF\DSC00042.JPG`, code: "unreadable" });
+
+  /* Y la cámara, que normalmente llega por `scan:camera` después del
+   * final del escaneo. */
+  library.setCameraModel("SONY DSC-H70");
   library.finishScan({
     dirs: 3,
     files: ITEMS.length,

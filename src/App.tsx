@@ -1,6 +1,8 @@
 import "./App.css";
 
 import Shell from "./components/Shell";
+import CacheView from "./views/CacheView";
+import DiagnosticsView from "./views/DiagnosticsView";
 import HomeView from "./views/HomeView";
 import ImportView from "./views/ImportView";
 import LibraryView from "./views/LibraryView";
@@ -27,6 +29,8 @@ const VIEWS = {
   import: ImportView,
   settings: SettingsView,
   viewer: ViewerView,
+  cache: CacheView,
+  diagnostics: DiagnosticsView,
 } as const;
 
 export default function App() {

@@ -8,7 +8,7 @@
 import { useCallback, useMemo } from "react";
 
 import type { RailTab } from "../components/LibraryRail";
-import { useUi } from "../store/ui";
+import { useUi, type View } from "../store/ui";
 import { STRINGS } from "../strings";
 
 export type RailId = "all" | "image" | "video" | "import" | "settings";
@@ -37,6 +37,9 @@ function tabsFor(hasMedia: boolean): RailTab<RailId>[] {
   ];
 }
 
+/** Vistas que no encienden ninguna pestaña del riel. */
+const OFF_RAIL = new Set<View>(["home", "cache", "diagnostics"]);
+
 export function useShellRail(hasMedia: boolean): {
   tabs: RailTab<RailId>[];
   active: RailId | null;
@@ -64,15 +67,20 @@ export function useShellRail(hasMedia: boolean): {
   return useMemo(
     () => ({
       tabs: tabsFor(hasMedia),
-      /* Ninguna activa en la pantalla de origen: no es una pestaña, es lo
-       * que hay antes de elegir. Marcar ALL MEDIA ahí diría que estás
-       * viendo todo cuando no estás viendo nada. */
-      active:
-        view === "home"
-          ? null
-          : view === "import" || view === "settings"
-            ? view
-            : filter,
+      /* Ninguna activa donde no hay pestaña que encender.
+       *
+       * La pantalla de origen no es una pestaña, es lo que hay antes de
+       * elegir; Cache y Diagnostics viven en el menú, no en el riel.
+       * Encender ALL MEDIA en cualquiera de las tres diría que estás
+       * viendo la galería cuando estás mirando otra cosa.
+       *
+       * El visor SÍ enciende el filtro, y es correcto: lo que se está
+       * viendo salió de esa lista y volver lleva ahí. */
+      active: OFF_RAIL.has(view)
+        ? null
+        : view === "import" || view === "settings"
+          ? view
+          : filter,
       select,
     }),
     [filter, hasMedia, select, view],

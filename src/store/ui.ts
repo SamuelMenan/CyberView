@@ -11,7 +11,14 @@ import { create } from "zustand";
 import { setWindowFullscreen } from "../services/window";
 
 /** `PLAN.md` §3 las llama `views/`, no `pages/`, por esa misma razón. */
-export type View = "home" | "library" | "import" | "settings" | "viewer";
+export type View =
+  | "home"
+  | "library"
+  | "import"
+  | "settings"
+  | "viewer"
+  | "cache"
+  | "diagnostics";
 
 /* Qué enseña la biblioteca. Vive aquí y no en `library.ts` porque es una
  * preferencia de pantalla: cambiar de filtro no toca los archivos

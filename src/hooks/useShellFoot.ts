@@ -118,12 +118,27 @@ export function useShellFoot(): ShellFoot {
     const videos = items.filter((item) => item.kind === "video").length;
     const running = state === "scanning";
 
-    const status =
+    const base =
       state === "scanning"
         ? STRINGS.scan.scanning
         : state === "cancelled"
           ? STRINGS.scan.cancelled
           : STRINGS.scan.complete;
+
+    /* "SCAN COMPLETE — 3 folders skipped".
+     *
+     * `PLAN.md` §6 lo promete literalmente y la franja no lo decía: el
+     * número se contaba, se guardaba y solo se veía en la pantalla de
+     * origen, que a estas alturas ya no está. Un escaneo que se saltó
+     * carpetas y no lo dice es un escaneo que miente por omisión — el
+     * usuario importaría creyendo que lo tiene todo.
+     *
+     * Mientras escanea no se añade: el número aún sube, y verlo cambiar
+     * al lado de SCANNING no informa de nada. */
+    const status =
+      !running && totals.skipped > 0
+        ? `${base} — ${totals.skipped} ${STRINGS.scan.skipped}`
+        : base;
 
     /* Mientras escanea no se sabe el total, así que no hay fracción que
      * enseñar: la barra se queda al 100 % en marcha, que es el gesto de

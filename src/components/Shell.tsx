@@ -151,10 +151,16 @@ export default function Shell({ children }: { children: ReactNode }) {
           />
         }
         stageHeader={
-          /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS no
-             encabeza nada: se leía como si los ajustes fueran de esa
-             tarjeta. */
-          root !== null && view !== "settings" ? <StageHeader path={root} /> : undefined
+          /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS
+             no encabeza nada: se leía como si los ajustes fueran de esa
+             tarjeta. Y lo mismo vale para CACHE, que es del programa
+             entero.
+
+             DIAGNOSTICS sí la lleva, y ahí es al revés de útil: lo que
+             enseña es justamente qué pasó al escanear ESA carpeta. */
+          root !== null && view !== "settings" && view !== "cache" ? (
+            <StageHeader path={root} />
+          ) : undefined
         }
         stage={children}
         side={<CardInfo />}

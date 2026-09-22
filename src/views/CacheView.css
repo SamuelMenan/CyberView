@@ -1,0 +1,38 @@
+/* CyberView — Tools → Cache.
+ *
+ * Sobre el escenario negro, o sea INTERIOR: bisel duro de 1px vía
+ * chrome.css, esquinas cuadradas, tinta de escenario.
+ */
+
+.cache {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cv-grid-3);
+  height: 100%;
+  padding: var(--cv-grid-4);
+  background: var(--cv-stage);
+}
+
+.cache-title {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.cache-well {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--cv-grid) var(--cv-grid-3);
+  min-width: calc(200 * var(--cv-u));
+}
+
+/* La explicación de qué se pierde al vaciar: nada que no se regenere.
+ * Acotada para que no se lea como un párrafo de página web. */
+.cache-hint {
+  max-width: calc(280 * var(--cv-u));
+  text-align: center;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd-dim);
+}

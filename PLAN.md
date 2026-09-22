@@ -1015,6 +1015,53 @@ cargados < 250 MB.
   siempre. La reproducción interna depende de los códecs del sistema, con
   salida limpia a reproductor externo.
 
+## 14.1 Los menús, y lo que no se construyó de ellos
+
+`SPEC.md` §21 lista cinco grupos. Lo que hay, y lo que falta con su
+motivo, porque un menú incompleto sin explicación invita a completarlo
+sin pensar:
+
+| SPEC §21 | Estado |
+|---|---|
+| File → Open Folder | hecho |
+| File → Open Camera | hecho (Fase de la tarjeta) |
+| File → Import Selected | **no se puede**: no hay selección múltiple |
+| File → Import All | es el `Import…` que ya existe |
+| File → Exit | hecho |
+| View → All / Photos / Videos | hecho |
+| View → Details | no hay vista de detalle; el panel derecho ya la hace |
+| Camera → Scan Again | es `Tools → Rescan Folder` |
+| Camera → Camera Information | lo enseña el panel derecho y Diagnostics |
+| Tools → Settings · Cache · Diagnostics | hecho |
+| Help → About CyberView | **pendiente**, deshabilitado a propósito |
+
+**`Import Selected` no es una entrada que falte, es una función que no
+existe.** Pide selección múltiple en la galería, que nunca se construyó
+—`VISUAL.md` §5 ya lo anotaba al descartar la barra de acción con
+"3 ITEMS SELECTED"—. Ponerla ahora sería añadir una entrada de menú que
+no puede hacer nada, o construir la selección múltiple de refilón dentro
+de una fase de menús.
+
+**El grupo `Camera` no se crea** porque sus dos entradas ya existen en
+otro sitio: `Scan Again` es `Rescan Folder`, y la información de la
+cámara la enseñan el panel derecho y Diagnostics. Un grupo entero para
+duplicar dos comandos es exactamente lo que §21 avisa: *do not add
+unnecessary features just to populate menus*.
+
+**`About` sigue deshabilitado**, que es lo que estaba. Se apaga en vez de
+fingir que abre algo. Cuesta poco y no se ha hecho porque una pantalla
+"acerca de" sin versión ni licencia decididas sería inventarlas.
+
+**`tauri-plugin-log` tampoco se añade**, aunque §4 lo apruebe. Un plugin
+de log sin nada que escriba en él es dependencia por ceremonia.
+Diagnostics enseña lo que el programa ya sabe —las entradas saltadas con
+su código, los totales, la cámara— y eso no necesitaba un archivo de log.
+El día que haga falta guardar el `detail` de `CvError`, que es lo único
+que hoy no cruza el IPC, el sitio es un log y entonces el plugin tendrá
+su motivo.
+
+---
+
 ## 15. Abierto
 
 - **Zoom en el visor** (SPEC §12). Razonable y pequeño, pero roza la regla

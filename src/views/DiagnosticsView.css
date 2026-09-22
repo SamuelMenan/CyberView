@@ -1,0 +1,70 @@
+/* CyberView — Tools → Diagnostics.
+ *
+ * Vive sobre el escenario negro, así que es INTERIOR: bisel duro de 1px
+ * vía chrome.css, esquinas cuadradas, tinta de escenario.
+ */
+
+.diag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid-2);
+  height: 100%;
+  padding: var(--cv-grid-4);
+  overflow-y: auto;
+  background: var(--cv-stage);
+}
+
+.diag-title,
+.diag-sub {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.diag-sub {
+  margin-top: var(--cv-grid-2);
+  color: var(--cv-osd-dim);
+}
+
+/* Rótulo a la izquierda, valor a la derecha: el mismo pozo de clave/valor
+ * que la pantalla de origen y el plan de importación. */
+.diag-well {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--cv-grid) var(--cv-grid-3);
+}
+
+/* Las rutas se truncan por la IZQUIERDA. El final de una ruta —la carpeta
+ * y el archivo— dice qué falló; el principio es la unidad, que ya se sabe.
+ * Mismo criterio que `.home-root`. */
+.diag-path {
+  overflow: hidden;
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid);
+}
+
+.diag-entry {
+  display: grid;
+  grid-template-columns: calc(120 * var(--cv-u)) 1fr;
+  gap: var(--cv-grid-2);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+}
+
+/* El código, en rojo de escenario. Es un fallo, y sobre el pozo negro
+ * `--cv-red` sí contrasta — `--cv-red-ink` es para el chasis pálido. */
+.diag-code {
+  color: var(--cv-red);
+}
+
+.diag-entry .diag-path {
+  color: var(--cv-osd-dim);
+}
