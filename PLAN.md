@@ -228,7 +228,20 @@ basta), ni `num_cpus` (`available_parallelism()` existe), ni `rusqlite`
 `@radix-ui/react-dropdown-menu`, `@radix-ui/react-dialog`, `lucide-react`,
 `@tauri-apps/api`.
 Dev: `vite`, `typescript`, `@vitejs/plugin-react`, `vitest`,
-`@testing-library/react`.
+`@testing-library/react` (con `@testing-library/dom`, que exige como peer)
+y `jsdom`.
+
+`jsdom` no estaba en esta lista y se añade con su motivo. Hasta la sesión
+6 todas las pruebas eran de lógica pura y corrían en el entorno `node` de
+vitest; la primera que hizo falta de otro tipo fue la del hook que corta
+el escaneo anterior antes de arrancar otro, que es secuencia dentro de un
+hook y no se puede observar sin renderizarlo.
+
+Se pide **por archivo**, con `/* @vitest-environment jsdom */`, y no en la
+configuración. La diferencia no es de estilo: montar jsdom cuesta unos
+segundos por ejecución, y ponerlo para todos haría pagar ese arranque a
+los trece archivos que no lo necesitan. La suite pasó de 0,5 s a 18 s solo
+por el archivo que sí lo usa.
 
 **Sin Tailwind.** Su vocabulario empuja hacia una escala de espaciado de
 2020 (`p-4`, `rounded-lg`, `shadow-md`). Sería pelear contra la herramienta
