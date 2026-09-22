@@ -779,8 +779,8 @@ porque es técnicamente posible.
 
 | # | Riesgo | Severidad | Mitigación |
 |---|---|---|---|
-| 1 | **Códecs de WebView2.** Reproduce MP4/H.264 y WebM. No AVI/MJPEG, MKV, MTS ni muchos MOV — precisamente lo que graban las cámaras de los 2000 | **Alta** | El reproductor detecta el fallo y muestra `THIS FORMAT CANNOT BE PLAYED INSIDE CYBERVIEW` + `[ OPEN IN DEFAULT PLAYER ]` vía `tauri-plugin-opener`. La **importación de esos archivos funciona perfectamente**; solo la reproducción interna depende del SO |
-| 2 | Miniaturas de video sin ffmpeg | Media | Cascada `.THM` → frame en webview → placeholder |
+| 1 | **Códecs de WebView2.** Reproduce MP4/H.264 y WebM. No AVI/MJPEG, MKV, MTS ni muchos MOV — precisamente lo que graban las cámaras de los 2000 | **Alta** | **Resuelto de otra manera, ver abajo.** La mitigación original —aviso + `[ PLAY IN WINDOWS ]` vía `tauri-plugin-opener`— sigue puesta como red, pero ya no es lo primero que pasa |
+| 2 | Miniaturas de video sin ffmpeg | Media | Cascada `.THM` → **miniatura del Shell** → frame en webview → tira de película |
 | 3 | **Barra de título propia.** `decorations: false` es necesario para la identidad, pero puede degradar snap (Win+flechas) y bordes de resize | Media | Arrastre con `data-tauri-drag-region` + doble clic para maximizar. **Verificar en Fase 1, no en Fase 14.** Plan B: `decorations: true` con strip interno propio |
 | 4 | Decodificar HEIC | Baja | Se lista e importa siempre; preview opcional vía WIC |
 | 5 | Tarjeta retirada a media operación | Media | Copia atómica; error de IO invalida la biblioteca y muestra `THE MEMORY CARD WAS REMOVED` |
@@ -791,6 +791,25 @@ porque es técnicamente posible.
 | 10 | CSP y protocolos propios | Baja | Declarados desde el primer commit |
 | 11 | Fotos rotadas | Baja | Orientación EXIF en miniatura y visor |
 | 12 | Archivos `._*` de macOS | Baja | Excluidos en el escáner |
+
+### Sobre el riesgo 1: lo que se descubrió usándolo
+
+La mitigación de arriba se construyó y funciona, y durante un rato fue
+todo lo que había. Después apareció un dato que aquí no se tenía:
+**Windows sí decodifica esos archivos**. Se vio por casualidad — la
+miniatura del Shell de un `.MP4` que WebView2 daba por imposible existe y
+se ve, y la pinta un descodificador del sistema.
+
+De ahí sale `media/transcode.rs`: Media Foundation lee con esos
+descodificadores y escribe una copia en H.264, que el visor reproduce por
+`cvmedia://` como cualquier otra cosa. Se prepara **al abrir el vídeo**,
+solo ese archivo, y se guarda en `cache/playable` con presupuesto y purga.
+
+No contradice la decisión de no traer ffmpeg (§13.2): no añade ni un byte
+al instalador ni una dependencia: el crate `windows` ya estaba para
+`SetWindowRgn` y solo se habilita otro módulo suyo. Y si algo falla —un
+Windows N sin Media Feature Pack, un códec que el sistema tampoco tenga—
+se cae a la mitigación original, que sigue entera.
 
 ---
 

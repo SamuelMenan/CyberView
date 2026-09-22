@@ -182,7 +182,7 @@ dónde vive hoy cada receta, y cuál no llegó.
 | 2 | Relieve | `chrome.css` |
 | 3 | Botón | `chrome.css` (`.cv-btn`) |
 | 4 | Pozo hundido | `chrome.css` (`.cv-well`) |
-| 5 | Barra de progreso | `TransportBar.css`; la de importación, sin construir |
+| 5 | Barra de progreso | `chrome.css` (`.cv-progress`); la usan el transporte, la importación y el mando del volumen |
 | 6 | Tipografía | `styles/fonts.css` + tokens |
 | 7 | Métricas | nada que portar: era la muestra midiéndose a sí misma |
 | 8 | Celda de galería | `GalleryCell` |
@@ -337,6 +337,28 @@ Lo que funcionó, en orden de utilidad:
    para entonces ya es tarde para arreglar la barra.
 6. **Robustez del trazado**: redimensionar hasta 110×90 y exigir que el
    `d` siga sin `NaN` ni coordenadas negativas.
+7. **Que una caída se vea.** `dev/crash.tsx` pinta el error y su pila
+   encima de todo, y se instala antes que nada en `main.tsx`.
+
+   Hace falta porque una ventana sin marco de sistema **no sabe decir que
+   se ha roto**: cuando el árbol de React lanza, React lo desmonta y lo
+   que queda es el fondo del `body` recortado por la silueta — una mancha
+   uniforme del color del chasis, sin una sola pista. Pasó: una captura
+   de esa mancha medía `#070C1C`, que es `--cv-shell-edge` en oscuro y no
+   `--cv-stage` (`#000000`), y ese único píxel fue lo que distinguió "la
+   página no pintó nada" de "una capa negra tapó el chasis". Son dos
+   fallos sin nada en común y la captura no decía cuál.
+
+   Son tres mecanismos porque un `ErrorBoundary` solo ve los fallos de
+   render: los oyentes de `error` y `unhandledrejection` cogen el módulo
+   que revienta al cargarse, que es justo el que deja la ventana negra
+   desde el primer segundo.
+
+   Se amortizó en la primera captura. El panel señaló `formatAperture` y
+   el fallo era `null.toFixed(1)`: un `Option::None` de Rust cruza serde
+   como **`null`** y `types/metadata.ts` prometía `undefined`, así que la
+   comprobación lo dejaba pasar. Dos horas de mirar una mancha negra
+   contra una línea de pila.
 
 ---
 
@@ -350,9 +372,92 @@ Lo que funcionó, en orden de utilidad:
   orbe, la barra de menús y el desplegable de vista comparten
   `react-dropdown-menu` / `react-menubar` y `ShellMenu.css`.
 - **Miniaturas reales** en la celda y en el pozo del panel.
-- ~~**Controles propios para el vídeo** (`SPEC.md` §13).~~ El pomo y la
-  barra del pie mandan sobre el `<video>`, que ya no lleva `controls`.
-  Falta de esa lista el **volumen** y la **pantalla completa**.
+- ~~**La pantallita del vídeo.**~~ `VideoThumb`, con los tres niveles que
+  `PLAN.md` §8 había decidido:
+
+  1. **el `.THM` hermano** — el JPEG de 160×120 que la cámara dejó al
+     lado del vídeo. Lo sirve `cvthumb://` como cualquier miniatura, con
+     su caché (`thumbnail::sidecar_for`).
+  1b. **la miniatura del Shell** — la que enseña el Explorador, pedida con
+     `IShellItemImageFactory` (`media/shell_thumb.rs`). Este nivel no
+     estaba en el plan y lo puso el aparato de verdad: la sonda
+     `Ctrl+Shift+M` enseñó un `.MP4` de la tarjeta **reproduciéndose con
+     sonido**, en `HAVE_ENOUGH_DATA`, sin error y con `videoWidth: 0`. O
+     sea, WebView2 abre el contenedor y el audio y no sabe decodificar la
+     imagen —MPEG-4 Part 2, lo que escribían muchas compactas— y por ahí
+     no hay truco que valga. Windows sí tiene ese descodificador. No
+     añade dependencia: el crate `windows` ya estaba para `SetWindowRgn`.
+
+     Dos trampas con nombre: se pide con `SIIGBF_THUMBNAILONLY` o el Shell
+     devuelve el ICONO del tipo de archivo tan contento, y el `biHeight`
+     del DIB va **negativo** o la miniatura sale boca abajo sin avisar de
+     nada. Las dos tienen test.
+
+     Y la miniatura tiene **dos formas**, porque son dos consumidores con
+     necesidades opuestas: la cuadrícula dibuja cuadrados —recortar aquí
+     hace bien una vez lo que iba a pasar igual— y el visor enseña ese
+     fotograma a tamaño completo, donde el recorte se lleva media imagen
+     de un 16:9. La entera se pide con el segmento `whole` en la URL, y
+     **la forma entra en la clave de caché**: sin eso, la primera que se
+     generase se serviría a las dos.
+  2. **un fotograma** — el original por `cvmedia://`, parado en el
+     segundo 1. No pasa por un `<canvas>`: `cvmedia://` es otro origen y
+     dibujarlo ahí **contamina** el canvas, así que `toDataURL()`
+     lanzaría `SecurityError` y arreglarlo pediría CORS en el protocolo.
+     El precio es un decodificador por celda visible, que la
+     virtualización deja en unas catorce.
+  3. **tira de película** — con la extensión escrita debajo. No es una
+     derrota: es lo que enseñaba PictureGear en 2004, y además dice POR
+     QUÉ no hay miniatura.
+
+  **La tira no es el tercer paso: es el fondo.** Primero esto fue una
+  máquina de estados que bajaba de nivel al recibir un `error`, y tenía un
+  agujero que solo se ve usando el programa: cada bajada depende de que
+  llegue un aviso de fallo, y una petición que se queda colgada no avisa
+  nunca. El pozo se quedaba vacío para siempre, que es justo el síntoma
+  que no distingue una causa de otra. Ahora la tira está pintada siempre,
+  debajo, y la miniatura se dibuja encima si llega: lo que se ve es lo
+  peor que puede pasar, no lo que pasa cuando todo va bien.
+
+  El orden importa y el motivo es el aparato: este programa mira tarjetas
+  de 2000–2006, donde el vídeo es MPEG-1 (`.MPG`) o AVI con MJPEG, y
+  **WebView2 no decodifica ninguno de los dos**. O sea que el nivel que
+  parece moderno —sacar un fotograma— es justo el que no sirve para el
+  objetivo, y el que lo resuelve es el que no decodifica nada.
+
+  El plazo de 4 s del nivel 2 no es un detalle: hay formatos que ni fallan
+  ni pintan, y sin él "no se ve nada" sería un estado final en vez de un
+  paso de la cascada.
+- ~~**Controles propios para el vídeo** (`SPEC.md` §13).~~ La lista
+  entera, ya. El pomo y la barra del pie mandan sobre el `<video>`, que no
+  lleva `controls`; el **volumen** es `VolumeControl` —altavoz y barra, al
+  final del transporte, como en la referencia— y la **pantalla completa**
+  es de ventana, no de CSS.
+
+  La pantalla completa está repartida a propósito y conviene saber dónde
+  mirar: `store/ui.ts` levanta la bandera y se lo pide a la ventana,
+  `ShellFrame` publica `data-fullscreen` y **quita el recorte de la
+  silueta**, `ShellBody.css` saca el escenario a `fixed` por encima de
+  todo el chasis, y `useWindowMode` deja de sondear mientras dura.
+
+  Las tres trampas, que no son evidentes ninguna:
+
+  1. **La región de Win32 no se entera de que la ventana ha crecido.**
+     Sin quitarla, el vídeo sale a pantalla completa recortado con la
+     forma de la skin, platillo y saliente incluidos.
+  2. **Una ventana a pantalla completa NO está maximizada.** El sondeo de
+     `useWindowMode` concluiría "mínimo" y respondería fijando el chasis a
+     734×442 — o sea, encogiendo el vídeo a una skin en mitad del salto.
+     Por eso la bandera se levanta ANTES de pedir el cambio: para que el
+     evento de redimensionado la encuentre puesta.
+  3. **El escenario se MUEVE, no se duplica.** Montar una capa aparte
+     cambia al `<video>` de sitio en el árbol, y React lo remonta:
+     Chromium lo recarga desde cero y la reproducción se reinicia. Se
+     mueve la caja que ya lo contiene y dentro no se mueve nada.
+
+  Hace falta `core:window:allow-set-fullscreen` en
+  `capabilities/default.json`: no viene en `core:window:default`, y las
+  capabilities se compilan dentro del binario.
 - **Zoom** en el visor. `PLAN.md` §15 lo dejó abierto a propósito.
 - ~~**Progreso de importación**.~~ Hecho. La barra segmentada subió al
   kit como `.cv-progress` —la tenía `TransportBar` en privado y la copia
