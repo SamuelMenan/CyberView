@@ -67,3 +67,26 @@
   background: none;
   color: var(--cv-osd-dim);
 }
+
+/* El medidor de la tarjeta, al pie del panel.
+ *
+ * `margin-top: auto` lo empuja abajo: con el pozo de la miniatura arriba
+ * y esto al fondo, el panel tiene los dos extremos ocupados y el hueco
+ * queda en medio, que es donde la referencia lo deja. Pegado bajo la
+ * fila de selección parecería parte de ella.
+ */
+.side-space {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid);
+  margin-top: auto;
+  padding: var(--cv-pad-panel);
+}
+
+/* Dos columnas, como el pozo de la pantalla de origen: rótulo a la
+ * izquierda, valor a la derecha. */
+.side-space-well {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--cv-grid) var(--cv-grid-2);
+}

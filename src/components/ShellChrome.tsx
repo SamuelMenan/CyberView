@@ -82,10 +82,12 @@ const windowButtons = (
 export default function ShellChrome({
   menu,
   hasMedia,
+  hasCard,
   mode,
 }: {
   menu: ShellMenuActions;
   hasMedia: boolean;
+  hasCard: boolean;
   mode: WindowMode;
 }) {
   /* A tamaño mínimo no hay ni franja de título ni barra de menús: el
@@ -119,7 +121,7 @@ export default function ShellChrome({
       {/* Banda propia. Compartirla con cualquier otra cosa es lo que
           rompe la lectura de aplicación clásica. */}
       <div className="shell-menubar">
-        <ShellMenu actions={menu} hasMedia={hasMedia} />
+        <ShellMenu actions={menu} hasMedia={hasMedia} hasCard={hasCard} />
       </div>
     </>
   );

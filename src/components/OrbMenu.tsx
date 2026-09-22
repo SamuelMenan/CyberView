@@ -25,9 +25,11 @@ import { STRINGS } from "../strings";
 export default function OrbMenu({
   actions,
   hasMedia,
+  hasCard,
 }: {
   actions: ShellMenuActions;
   hasMedia: boolean;
+  hasCard: boolean;
 }) {
   return (
     <Dropdown.Root>
@@ -44,6 +46,16 @@ export default function OrbMenu({
         <Dropdown.Content className="menu-pop" align="start" sideOffset={4}>
           <Dropdown.Item className="menu-item" onSelect={actions.onOpenFolder}>
             {STRINGS.menu.open}
+          </Dropdown.Item>
+          {/* Las dos superficies de menú dicen lo mismo. Que el orbe se
+              quedara sin una entrada que la barra sí tiene es como se
+              empieza a tener dos menús distintos. */}
+          <Dropdown.Item
+            className="menu-item"
+            disabled={!hasCard}
+            onSelect={actions.onOpenCamera}
+          >
+            {STRINGS.menu.openCamera}
           </Dropdown.Item>
           <Dropdown.Item
             className="menu-item"

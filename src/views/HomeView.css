@@ -75,3 +75,12 @@
   display: flex;
   gap: var(--cv-grid-2);
 }
+
+/* Las tarjetas detectadas. En columna porque son pocas —lo normal es
+ * una— y porque en fila el medidor de cada una se estrecharía hasta
+ * dejar de medir nada. */
+.home-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid-3);
+}

@@ -25,7 +25,18 @@ pub fn run() {
             |ctx, request, responder| media::original::handle(ctx.app_handle(), request, responder),
         )
         .manage(state::AppState::default())
+        /* Lo que tiene que estar en marcha antes de que se vea nada.
+         *
+         * Hoy solo el latido de las unidades: el programa se abre
+         * *justo despues* de sacar la tarjeta de la camara (`PLAN.md`
+         * §1), asi que enterarse de que hay una puesta no es una
+         * funcion que el usuario pida, es lo primero que hace. */
+        .setup(|app| {
+            commands::drives::watch(app.handle().clone());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
+            commands::drives::list_drives,
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
             commands::scan::cancel_scan,

@@ -38,3 +38,22 @@ export interface SupportedFormats {
   images: string[];
   videos: string[];
 }
+
+/**
+ * Una unidad montada. Espejo de `filesystem/drives.rs`.
+ *
+ * `hasDcim` es lo único que distingue una tarjeta de un pendrive, y solo
+ * se mira en lo extraíble — `SPEC.md` §27: *do not assume every removable
+ * drive is a camera*. El modelo de la cámara no está aquí porque no se
+ * sabe todavía: sale del EXIF después de escanear, o no sale.
+ */
+export interface Drive {
+  /** La raíz montada, `E:\`. Es también el identificador. */
+  mount: string;
+  /** La etiqueta del volumen, o `null` si está vacía. */
+  label: string | null;
+  total: number;
+  available: number;
+  removable: boolean;
+  hasDcim: boolean;
+}

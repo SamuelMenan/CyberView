@@ -11,10 +11,13 @@ import StageHeader from "./StageHeader";
 import StatusStrip from "./StatusStrip";
 import TransportBar from "./TransportBar";
 import { maximizeWindow } from "../services/window";
+import { useDriveWatch } from "../hooks/useDriveWatch";
 import { useShellFoot } from "../hooks/useShellFoot";
 import { useShellMenu } from "../hooks/useShellMenu";
 import { useShellRail } from "../hooks/useShellRail";
 import { useWindowMode } from "../hooks/useWindowMode";
+import { cameraCards } from "../services/drives";
+import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
@@ -40,6 +43,15 @@ export default function Shell({ children }: { children: ReactNode }) {
   const menu = useShellMenu();
   const mode = useWindowMode();
   const foot = useShellFoot();
+
+  /* El latido de las unidades, montado aquí y no en la pantalla de
+   * origen: el menú `Open Camera` también lo lee, y ese sigue existiendo
+   * cuando aquella ya no está. */
+  useDriveWatch();
+
+  /* Si hay una tarjeta puesta. Lo leen las dos superficies de menú para
+   * apagar `Open Camera` cuando no hay nada que abrir. */
+  const hasCard = useDrives((s) => cameraCards(s.drives).length > 0);
 
   /* El chasis está ENTERO desde el primer segundo.
    *
@@ -84,13 +96,13 @@ export default function Shell({ children }: { children: ReactNode }) {
         onDoubleClick={mode === "min" ? () => void maximizeWindow() : undefined}
       />
 
-      <ShellChrome menu={menu} hasMedia={hasMedia} mode={mode} />
+      <ShellChrome menu={menu} hasMedia={hasMedia} hasCard={hasCard} mode={mode} />
 
       {/* A tamaño mínimo el orbe es el único acceso al menú; a tamaño
           completo la barra ya está y vuelve a ser la identidad de la
           esquina, de ahí el `span` inerte. */}
       {mode === "min" ? (
-        <OrbMenu actions={menu} hasMedia={hasMedia} />
+        <OrbMenu actions={menu} hasMedia={hasMedia} hasCard={hasCard} />
       ) : (
         <span className="app-orb" aria-hidden="true" />
       )}

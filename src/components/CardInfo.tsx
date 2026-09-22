@@ -3,11 +3,14 @@ import "./CardInfo.css";
 import MetaPanel from "./MetaPanel";
 import VideoThumb from "./VideoThumb";
 import { useMetadata } from "../hooks/useMetadata";
+import { cameraCards } from "../services/drives";
 import { originalUrl } from "../services/media";
 import { pixelsFor, thumbUrl } from "../services/thumbs";
+import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
 import { formatSize, STRINGS } from "../strings";
+import type { Drive } from "../types/media";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * CardInfo — el panel derecho, como en la referencia.
@@ -36,12 +39,53 @@ function extensionOf(fileName: string): string | undefined {
     : fileName.slice(dot + 1).toUpperCase();
 }
 
+/* El espacio de la tarjeta.
+ *
+ * Deliberadamente NO usa el patrón de MetaPanel, que apila valores que se
+ * describen solos —`ISO 100`, `F3.5`— porque eso es una pantalla de
+ * cámara. Esto es una medida con rótulo, y el patrón para eso es el pozo
+ * de clave/valor de `chrome.css`, el mismo de la pantalla de origen y del
+ * plan de importación.
+ */
+function CardSpace({ drive }: { drive: Drive }) {
+  const used = Math.max(0, drive.total - drive.available);
+  const fraction = drive.total > 0 ? used / drive.total : 0;
+  const percent = Math.round(fraction * 100);
+
+  return (
+    <div className="side-space">
+      <div className="cv-well cv-in side-space-well">
+        <span className="cv-well-key">{STRINGS.card.title}</span>
+        <span className="cv-well-val">{drive.mount}</span>
+
+        <span className="cv-well-key">{STRINGS.card.free}</span>
+        <span className="cv-well-val">{formatSize(drive.available)}</span>
+      </div>
+
+      <div
+        className="cv-progress cv-in"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label={STRINGS.card.space}
+      >
+        <div className="cv-progress-fill" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
 export default function CardInfo() {
   const items = useLibrary((s) => s.items);
   const selectedId = useSelection((s) => s.selectedId);
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const { meta, labels } = useMetadata(selected);
+
+  /* La tarjeta puesta, si la hay. Casi siempre cero o una. */
+  const drives = useDrives((s) => s.drives);
+  const card = cameraCards(drives)[0] ?? null;
 
   return (
     <div className="card">
@@ -95,6 +139,21 @@ export default function CardInfo() {
           rótulos sueltos, y su propio mensaje de "sin datos" hablaría de
           una foto que no existe. */}
       {selected !== null && <MetaPanel meta={meta} labels={labels} />}
+
+      {/* El medidor de la tarjeta, solo SIN archivo elegido.
+
+          `VISUAL.md` §9 lo lleva pendiente desde la sesión 4, y no por
+          estilo: pedía `sysinfo` en Rust, que ya existe.
+
+          Va aquí y no en el riel izquierdo porque el riel mide 73du y
+          "1.42 GB / 3.80 GB" no cabe. `SPEC.md` §18 lo dibujaba en un
+          panel izquierdo de 176px que `tokens.light.css` declaró
+          abandonado — el riel se quedó con ese hueco.
+
+          Y cede el sitio a la ficha en vez de apilarse encima: el panel
+          responde a "qué estoy mirando", y con una foto elegida la
+          respuesta es la foto, no cuánto queda en la tarjeta. */}
+      {selected === null && card !== null && <CardSpace drive={card} />}
     </div>
   );
 }

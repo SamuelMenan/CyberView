@@ -28,6 +28,7 @@ export const STRINGS = {
   menu: {
     file: "File",
     open: "Open Folder…",
+    openCamera: "Open Camera",
     importMedia: "Import…",
     exit: "Exit",
 
@@ -62,6 +63,22 @@ export const STRINGS = {
     title: "NO SOURCE SELECTED",
     hint: "Choose a folder or drive to scan.",
     choose: "CHOOSE FOLDER",
+  },
+
+  /* La tarjeta detectada, SPEC §27.
+   *
+   * `unknown` es el que más importa: cuando no se sabe qué cámara es
+   * —porque el modelo sale del EXIF y todavía no se ha escaneado nada—
+   * el SPEC manda decir `SD CARD` y no inventarse un fabricante.
+   */
+  card: {
+    title: "CAMERA STORAGE",
+    unknown: "SD CARD",
+    open: "OPEN",
+    /* El medidor. `of` separa los dos números: "1.42 GB / 3.80 GB". */
+    space: "SPACE",
+    of: "/",
+    free: "FREE",
   },
 
   scan: {

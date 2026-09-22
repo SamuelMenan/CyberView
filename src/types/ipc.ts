@@ -1,11 +1,12 @@
-/* Los cinco eventos del escaneo y el error que devuelve un comando.
+/* Lo que cruza el IPC: los eventos, y el error que devuelve un comando.
  *
- * El contrato está en `PLAN.md` §2.2 y lo emite
- * `src-tauri/src/commands/scan.rs`. Si cambia un payload, se cambia en
- * los dos sitios a la vez: no hay forma de que el compilador lo note.
+ * El contrato del escaneo está en `PLAN.md` §2.2 y lo emite
+ * `src-tauri/src/commands/scan.rs`; el de las unidades, en §6. Si cambia
+ * un payload, se cambia en los dos sitios a la vez: no hay forma de que
+ * el compilador lo note.
  */
 
-import type { MediaItem, ScanTotals } from "./media";
+import type { Drive, MediaItem, ScanTotals } from "./media";
 
 /** Los nombres de evento, en un solo sitio para no escribirlos a mano. */
 export const SCAN_EVENTS = {
@@ -62,4 +63,18 @@ export interface ScanError {
 export interface CvErrorPayload {
   code: string;
   message: string;
+}
+
+/* ── Las unidades ───────────────────────────────────────────────────────
+ * Un solo evento, y lo emite `src-tauri/src/commands/drives.rs` solo
+ * cuando el conjunto cambia (`PLAN.md` §6). Misma advertencia que arriba:
+ * si cambia el payload, se cambia en los dos sitios.
+ */
+
+export const DRIVE_EVENTS = {
+  changed: "drives:changed",
+} as const;
+
+export interface DrivesChanged {
+  drives: Drive[];
 }

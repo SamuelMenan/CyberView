@@ -1,8 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import "./HomeView.css";
 
+import CameraCard from "../components/CameraCard";
 import { useScan } from "../hooks/useScan";
+import { cameraCards } from "../services/drives";
+import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
@@ -25,8 +28,21 @@ export default function HomeView() {
   const [error, setError] = useState<CvErrorPayload | null>(null);
 
   const handleError = useCallback((next: CvErrorPayload) => setError(next), []);
-  const { pickAndScan, cancel } = useScan(handleError);
+  const { openSource, pickAndScan, cancel } = useScan(handleError);
   const setView = useUi((s) => s.setView);
+
+  /* Las tarjetas detectadas. El store lo llena `useDriveWatch`, montado
+   * en el chasis: esta pantalla solo lee. */
+  const drives = useDrives((s) => s.drives);
+  const cards = useMemo(() => cameraCards(drives), [drives]);
+
+  const open = useCallback(
+    (path: string) => {
+      setError(null);
+      void openSource(path);
+    },
+    [openSource],
+  );
 
   const scanning = status === "scanning";
 
@@ -48,8 +64,21 @@ export default function HomeView() {
     <div className="home">
       {status === "idle" ? (
         <>
-          <p className="home-title">{STRINGS.home.title}</p>
-          <p className="home-hint">{STRINGS.home.hint}</p>
+          {/* La tarjeta manda sobre el mensaje vacío: si hay una puesta,
+              decir NO SOURCE SELECTED encima sería el programa ignorando
+              lo que tiene delante. Sin tarjeta, el mensaje de siempre. */}
+          {cards.length > 0 ? (
+            <div className="home-cards">
+              {cards.map((drive) => (
+                <CameraCard key={drive.mount} drive={drive} onOpen={open} />
+              ))}
+            </div>
+          ) : (
+            <>
+              <p className="home-title">{STRINGS.home.title}</p>
+              <p className="home-hint">{STRINGS.home.hint}</p>
+            </>
+          )}
         </>
       ) : (
         <>

@@ -1,0 +1,66 @@
+/* CyberView — la tarjeta detectada.
+ *
+ * Vive sobre el escenario negro, así que es INTERIOR: bisel duro de 1px
+ * vía chrome.css, esquinas cuadradas, tinta de escenario. La carcasa no
+ * se toca desde aquí.
+ *
+ * Las clases `.meter*` / `.storage*` que `VISUAL.md` §5 dejó sin portar
+ * —"piden `sysinfo` en Rust y un comando nuevo: es una dependencia, no
+ * un estilo"— son estas. Se escriben ahora, que es cuando la dependencia
+ * existe.
+ */
+
+.camcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+/* El rótulo. Va fuera del pozo, como el `CARD INFO` del panel derecho va
+ * serigrafiado sobre el chasis y no dentro del panel. */
+.camcard-title {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd-dim);
+}
+
+/* El pozo. El fondo, el padding y los colores los pone `.cv-well`; aquí
+ * solo lo propio de esta pantalla. El ancho mínimo es el del pozo de
+ * lecturas de al lado, para que las dos cajas de la pantalla de origen
+ * midan lo mismo y no se vea un escalón. */
+.camcard-well {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid);
+  min-width: calc(200 * var(--cv-u));
+}
+
+/* El modelo, o `SD CARD`. Es el sujeto de la caja: va en tipografía de
+ * interfaz y en blanco, no en monoespaciada — no es una lectura técnica,
+ * es un nombre. */
+.camcard-name {
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd);
+}
+
+/* La letra de unidad y el espacio sí son lecturas: monoespaciada, y
+ * alineadas a la derecha como manda CLAUDE.md para los valores. */
+.camcard-mount,
+.camcard-space {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  text-align: right;
+  color: var(--cv-osd-dim);
+}
+
+/* El espacio ocupado es el dato, no el contexto: en blanco. */
+.camcard-space {
+  color: var(--cv-osd);
+}
+
+/* El medidor. `.cv-progress` trae alto, fondo y relleno; aquí solo el
+ * hueco de arriba, para que no se pegue al número que mide. */
+.camcard-meter {
+  margin-top: var(--cv-grid);
+}

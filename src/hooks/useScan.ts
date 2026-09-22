@@ -17,6 +17,8 @@ import { useLibrary } from "../store/library";
 import type { CvErrorPayload } from "../types/ipc";
 
 interface UseScan {
+  /** Escanea una ruta concreta. El punto de entrada único. */
+  openSource: (path: string) => Promise<void>;
   /** Abre el selector y escanea lo elegido. */
   pickAndScan: () => Promise<void>;
   /** Corta el escaneo vivo, si lo hay. */
@@ -37,6 +39,49 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
    * vivos escribiendo en un store que ya nadie mira. */
   useEffect(() => stopListening, [stopListening]);
 
+  /* El único punto de entrada, como pide `PLAN.md` §6.
+   *
+   * Lo comparten el botón de elegir carpeta, el OPEN de la tarjeta
+   * detectada y —cuando exista— lo que se suelte sobre la ventana. Tres
+   * gestos distintos que significan lo mismo: "mira aquí". Tenerlo tres
+   * veces sería tres sitios donde arreglar el mismo fallo. */
+  const openSource = useCallback(
+    async (folder: string) => {
+      stopListening();
+
+      /* Escuchar ANTES de arrancar. `scan_folder` lanza el recorrido y
+       * luego devuelve el id, así que suscribirse después llega tarde: una
+       * carpeta pequeña termina antes de que los oyentes existan y la
+       * pantalla se queda en SCANNING para siempre. */
+      const subscription = await subscribeToScan({
+        onBatch: ({ items }) => useLibrary.getState().addBatch(items),
+        onProgress: ({ dirs, files, bytes }) =>
+          useLibrary.getState().setProgress({ dirs, files, bytes }),
+        onError: ({ path, code }) => useLibrary.getState().addSkipped({ path, code }),
+        onFinished: ({ totals }) => {
+          useLibrary.getState().finishScan(totals);
+          stopListening();
+        },
+      });
+      unlisten.current = subscription.unlisten;
+
+      let scanId: string;
+      try {
+        scanId = await scanFolder(folder);
+      } catch (error) {
+        /* Si arrancar falla no hay escaneo al que atarse, y unos oyentes
+         * sin dueño se quedarían guardando eventos ajenos para siempre. */
+        stopListening();
+        onError(error as CvErrorPayload);
+        return;
+      }
+
+      useLibrary.getState().startScan(scanId, folder);
+      subscription.attach(scanId);
+    },
+    [onError, stopListening],
+  );
+
   const pickAndScan = useCallback(async () => {
     const folder = await chooseFolder().catch((error: CvErrorPayload) => {
       onError(error);
@@ -45,38 +90,8 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
     /* `null` es "el usuario canceló el diálogo", no un fallo. */
     if (folder === null) return;
 
-    stopListening();
-
-    /* Escuchar ANTES de arrancar. `scan_folder` lanza el recorrido y
-     * luego devuelve el id, así que suscribirse después llega tarde: una
-     * carpeta pequeña termina antes de que los oyentes existan y la
-     * pantalla se queda en SCANNING para siempre. */
-    const subscription = await subscribeToScan({
-      onBatch: ({ items }) => useLibrary.getState().addBatch(items),
-      onProgress: ({ dirs, files, bytes }) =>
-        useLibrary.getState().setProgress({ dirs, files, bytes }),
-      onError: ({ path, code }) => useLibrary.getState().addSkipped({ path, code }),
-      onFinished: ({ totals }) => {
-        useLibrary.getState().finishScan(totals);
-        stopListening();
-      },
-    });
-    unlisten.current = subscription.unlisten;
-
-    let scanId: string;
-    try {
-      scanId = await scanFolder(folder);
-    } catch (error) {
-      /* Si arrancar falla no hay escaneo al que atarse, y unos oyentes
-       * sin dueño se quedarían guardando eventos ajenos para siempre. */
-      stopListening();
-      onError(error as CvErrorPayload);
-      return;
-    }
-
-    useLibrary.getState().startScan(scanId, folder);
-    subscription.attach(scanId);
-  }, [onError, stopListening]);
+    await openSource(folder);
+  }, [onError, openSource]);
 
   const cancel = useCallback(async () => {
     const { scanId } = useLibrary.getState();
@@ -84,5 +99,5 @@ export function useScan(onError: (error: CvErrorPayload) => void): UseScan {
     await cancelScan(scanId).catch((error: CvErrorPayload) => onError(error));
   }, [onError]);
 
-  return { pickAndScan, cancel };
+  return { openSource, pickAndScan, cancel };
 }

@@ -33,6 +33,15 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 kamadak-exif = "0.6"
 urlencoding = "2"
 
+# Discos, espacio y el flag de extraíble, sin escribir Win32 a mano.
+# `PLAN.md` §4 la aprobó para esto, y es la única dependencia nueva de
+# todo el trabajo de cerrar los huecos del plan.
+#
+# default-features = false: por defecto trae además procesos, memoria,
+# red, usuarios y sensores de temperatura. Un programa que solo pregunta
+# qué unidades hay montadas no justifica ni uno de esos.
+sysinfo = { version = "0.39", default-features = false, features = ["disk"] }
+
 # Recortar la ventana a la silueta con SetWindowRgn, y pedirle a Windows
 # la miniatura de un vídeo que WebView2 no sabe decodificar. Ya venía en
 # el Cargo.lock porque lo usa Tauri, así que esto solo habilita módulos:

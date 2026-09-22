@@ -23,6 +23,8 @@ import { STRINGS } from "../strings";
 
 export interface ShellMenuActions {
   onOpenFolder: () => void;
+  /** Escanea la tarjeta detectada. SPEC §21. */
+  onOpenCamera: () => void;
   onRescan: () => void;
   onImport: () => void;
   onSettings: () => void;
@@ -52,9 +54,11 @@ function Item({
 export default function ShellMenu({
   actions,
   hasMedia,
+  hasCard,
 }: {
   actions: ShellMenuActions;
   hasMedia: boolean;
+  hasCard: boolean;
 }) {
   return (
     <Menubar.Root className="menubar">
@@ -63,6 +67,15 @@ export default function ShellMenu({
         <Menubar.Portal>
           <Menubar.Content className="menu-pop" align="start" sideOffset={2}>
             <Item label={STRINGS.menu.open} onSelect={actions.onOpenFolder} />
+            {/* SPEC §21. Se apaga cuando no hay ninguna tarjeta puesta, en
+                vez de esconderse: una entrada que aparece y desaparece
+                del menú según lo que haya enchufado es un menú que no se
+                puede aprender. */}
+            <Item
+              label={STRINGS.menu.openCamera}
+              onSelect={actions.onOpenCamera}
+              disabled={!hasCard}
+            />
             <Item
               label={STRINGS.menu.importMedia}
               onSelect={actions.onImport}

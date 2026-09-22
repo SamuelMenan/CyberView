@@ -18,13 +18,16 @@
  * store, así que no puede afectar a la aplicación de verdad.
  *
  * Se combina con `?mode=min` / `?mode=full`, que ya existía, con
- * `?copying=1`, que deja una importación a medias, y con `?edge=1`,
- * que pinta body de magenta y saca por consola las métricas del canto.
+ * `?copying=1`, que deja una importación a medias, con `?source=1`, que
+ * se queda en la pantalla de origen con una tarjeta enchufada, y con
+ * `?edge=1`, que pinta body de magenta y saca por consola las métricas
+ * del canto.
  */
 
 import { lastPolygonBounds } from "../services/shape";
 import { clientOffset, windowOuterSize, windowPhysicalSize } from "../services/window";
 import { useImportRun } from "../store/importRun";
+import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
 import { useUi } from "../store/ui";
@@ -336,6 +339,16 @@ const ITEMS: MediaItem[] = [
 export function seedDemo(): void {
   if (!isDemo()) return;
 
+  seedDrive();
+
+  /* `?demo=1&source=1` se queda en la pantalla de origen.
+   *
+   * Sin esto el panel CAMERA STORAGE no se puede mirar: la siembra normal
+   * salta a la biblioteca, y desde la biblioteca no se vuelve al origen.
+   * Es el mismo truco que `?copying=1`, y por el mismo motivo — un estado
+   * que de otro modo solo existe con hardware delante. */
+  if (new URLSearchParams(window.location.search).get("source") === "1") return;
+
   const library = useLibrary.getState();
   library.startScan("demo-scan", ROOT);
   library.addBatch(ITEMS);
@@ -359,6 +372,34 @@ export function seedDemo(): void {
   useUi.getState().setView("library");
 
   seedCopying();
+}
+
+/* Una tarjeta enchufada, para poder mirar el panel CAMERA STORAGE.
+ *
+ * En Chrome no hay Tauri, así que `list_drives` no responde y el panel no
+ * se pinta nunca — o sea que la única pantalla nueva de la sesión sería
+ * justo la que no se puede revisar. Con esto se ve.
+ *
+ * Los números son los de una tarjeta de verdad, no redondos: 3,73 GiB es
+ * lo que trae una SD de "4 GB", y a dos tercios llena el medidor enseña
+ * algo que medir. Un 50 % exacto esconde un error de redondeo.
+ */
+function seedDrive(): void {
+  const total = 4_005_527_552;
+
+  useDrives.getState().setDrives([
+    {
+      mount: "E:\\",
+      /* Sin etiqueta a propósito: es el caso que cae a `SD CARD`, que es
+       * lo que el SPEC §27 manda enseñar cuando no se sabe qué cámara es,
+       * y el que hay que mirar para comprobar que no queda un hueco. */
+      label: null,
+      total,
+      available: Math.round(total * 0.34),
+      removable: true,
+      hasDcim: true,
+    },
+  ]);
 }
 
 /* Una copia a medias, con `?demo=1&copying=1`.
