@@ -9,7 +9,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-import type { ImportPlan } from "../types/import";
+import type { ImportPlan, Verification } from "../types/import";
 import {
   IMPORT_EVENTS,
   type ImportError,
@@ -19,6 +19,28 @@ import {
   type Resolution,
 } from "../types/importRun";
 import { toCvError } from "./errors";
+
+/**
+ * El nivel 3 de duplicados: mira el contenido, no el reloj.
+ *
+ * `PLAN.md` §11. Solo para los conflictos que el nivel 2 no pudo cerrar
+ * —mismo tamaño, distinto mtime— y solo cuando el usuario lo pide, porque
+ * verificar treinta vídeos puede ser un minuto de lectura.
+ *
+ * Una entrada que no se pudo leer no vuelve en la lista. No es un fallo
+ * de la operación: la tarjeta pudo retirarse entre el plan y ahora, y las
+ * demás sí tienen respuesta.
+ */
+export async function verifyEntries(
+  planId: string,
+  ids: string[],
+): Promise<Verification[]> {
+  try {
+    return await invoke<Verification[]>("verify_entries", { planId, ids });
+  } catch (rejection) {
+    throw toCvError(rejection);
+  }
+}
 
 /** `Pictures/CyberView`. Es una sugerencia; el usuario elige. */
 export async function defaultDestination(): Promise<string> {

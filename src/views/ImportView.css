@@ -226,3 +226,28 @@
 .plan-row.is-conflict {
   grid-template-columns: minmax(0, 12em) minmax(0, 1fr) auto auto;
 }
+
+/* El botón y el veredicto del nivel 3 de duplicados.
+ *
+ * Comparten sitio en la fila —uno sustituye al otro— para que verificar
+ * no mueva las columnas de al lado. Una fila que se ensancha al pulsar
+ * empuja las demás y hace perder de vista la que se estaba mirando. */
+.plan-verify,
+.plan-verdict {
+  min-width: calc(96 * var(--cv-u));
+  text-align: center;
+}
+
+.plan-verdict {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd-dim);
+}
+
+/* Verde de confirmación: es un dato contrastado, no una advertencia.
+ * `SAME (QUICK CHECK)` lleva el mismo verde porque también es un sí — lo
+ * que matiza es la palabra, no el color, y dos verdes distintos para dos
+ * grados de certeza serían un código que nadie puede leer. */
+.plan-verdict.is-same {
+  color: var(--cv-phosphor);
+}

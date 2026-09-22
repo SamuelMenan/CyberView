@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use tauri::{Manager, State};
 
 use crate::error::{CvError, CvResult};
+use crate::import::duplicates;
 use crate::import::layout;
 use crate::import::planner::{self, ImportPlan};
 use crate::state::AppState;
@@ -65,7 +66,7 @@ pub fn plan_import(
  * Fase 3: ejecutar.
  * ───────────────────────────────────────────────────────────────────── */
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -181,6 +182,63 @@ pub fn execute_import(
     });
 
     Ok(plan_id)
+}
+
+/// Lo que se sabe de una entrada después de mirarle el contenido.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Verification {
+    pub id: String,
+    pub identical: bool,
+    /// Solo se miraron las puntas. La interfaz tiene que decirlo.
+    pub sampled: bool,
+}
+
+/// El nivel 3 de `PLAN.md` §11, a petición del usuario.
+///
+/// Compara byte a byte el origen contra lo que ya hay en el destino, para
+/// los conflictos que el nivel 2 no pudo resolver — mismo tamaño, distinto
+/// mtime, que es lo que deja una copia hecha por otro programa.
+///
+/// # Por qué es un comando y no parte del plan
+///
+/// Porque cuesta. Verificar treinta conflictos de vídeo puede ser un
+/// minuto de lectura, y `plan_import` tiene que contestar en el acto para
+/// que la pantalla pueda enseñar totales. Aquí lo pide quien está mirando
+/// una fila concreta y ha decidido que quiere saberlo.
+///
+/// # No aborta por una entrada
+///
+/// Un archivo que desapareció entre el plan y ahora —la tarjeta se
+/// retiró— sale sin veredicto y los demás siguen. Misma regla que todo lo
+/// demás: un fallo por entrada nunca se lleva la operación entera.
+#[tauri::command]
+pub fn verify_entries(
+    state: State<'_, AppState>,
+    plan_id: String,
+    ids: Vec<String>,
+) -> CvResult<Vec<Verification>> {
+    let plan = state.get_plan(&plan_id).ok_or_else(|| CvError::Unexpected {
+        detail: Some(format!("plan {plan_id} desconocido")),
+    })?;
+
+    let wanted: HashSet<&str> = ids.iter().map(String::as_str).collect();
+
+    let verdicts = plan
+        .entries
+        .iter()
+        .filter(|entry| wanted.contains(entry.id.as_str()))
+        .filter_map(|entry| {
+            let verdict = duplicates::compare(&entry.source, &entry.destination).ok()?;
+            Some(Verification {
+                id: entry.id.clone(),
+                identical: verdict.identical,
+                sampled: verdict.confidence == duplicates::Confidence::Sampled,
+            })
+        })
+        .collect();
+
+    Ok(verdicts)
 }
 
 /// Corta una importación en curso.

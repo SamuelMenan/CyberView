@@ -911,6 +911,26 @@ o si el usuario pulsa "Verify". Fotos: blake3 completo (4 MB ≈ 4 ms).
 Videos > 256 MB: hash de `size ‖ primer MB ‖ último MB`, marcado en la UI
 como verificación rápida para no mentir sobre la garantía.
 
+Vive en `import/duplicates.rs` —el módulo que §3 listaba y no existía— y
+se pide con el comando `verify_entries`, no desde el plan: verificar
+treinta conflictos de vídeo puede ser un minuto de lectura, y
+`plan_import` tiene que contestar en el acto para poder enseñar totales.
+
+El veredicto viaja con su **confianza**, y eso es lo que hace honesta la
+función. `Exact` es que se leyeron los dos archivos enteros; `Sampled`,
+que solo se miraron el tamaño y las dos puntas. La pantalla dice
+`SAME FILE` o `SAME (QUICK CHECK)` según cuál sea, porque el usuario está
+decidiendo si sobreescribe una foto suya y llamar idénticos a dos
+archivos de los que se han mirado dos megas de ochocientos sería mentir
+sobre lo único que este programa promete.
+
+Un tamaño distinto zanja la pregunta sin abrir nada, y la zanja `Exact`:
+dos archivos de distinto tamaño no son el mismo, y eso se sabe seguro sin
+leer un byte.
+
+Un veredicto de "idénticos" preselecciona SKIP, igual que hace el nivel 2
+cuando puede decidir solo. Preselecciona, no impone.
+
 **KEEP BOTH** genera `DSC01234 (2).JPG`, convención de Windows.
 
 **No se deduplica dentro de la tarjeta.** Hashear 5.000 archivos al escanear

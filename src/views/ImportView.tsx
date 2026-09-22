@@ -3,13 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import "./ImportView.css";
 
 import { chooseFolder } from "../services/dialog";
-import { defaultDestination, planImport } from "../services/import";
+import { defaultDestination, planImport, verifyEntries } from "../services/import";
 import { useImportRun } from "../store/importRun";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import type { CvErrorPayload } from "../types/ipc";
-import type { ImportEntry, ImportPlan, ImportStatus } from "../types/import";
+import type { ImportEntry, ImportPlan, ImportStatus, Verification } from "../types/import";
 import type { Resolution } from "../types/importRun";
 
 /* Lo que va a pasar, y la decisión sobre cada conflicto.
@@ -53,12 +53,18 @@ function Row({
   root,
   resolution,
   onResolve,
+  onVerify,
+  verdict,
+  verifying,
   disabled,
 }: {
   entry: ImportEntry;
   root: string;
   resolution: Resolution | undefined;
   onResolve: (id: string, value: Resolution) => void;
+  onVerify: (id: string) => void;
+  verdict: Verification | undefined;
+  verifying: boolean;
   disabled: boolean;
 }) {
   const needsChoice = entry.status === "conflict";
@@ -88,6 +94,30 @@ function Row({
               {option.label}
             </label>
           ))}
+
+          {/* El nivel 3, a petición. Aquí el nivel 2 ya se ha rendido:
+              el tamaño coincide y el mtime no, que es lo que deja una
+              copia hecha por otro programa. Mirar el contenido es la
+              única forma de salir de la duda, y cuesta, así que lo pide
+              quien está mirando esta fila. */}
+          {verdict === undefined ? (
+            <button
+              type="button"
+              className="cv-btn cv-out plan-verify"
+              disabled={disabled || verifying}
+              onClick={() => onVerify(entry.id)}
+            >
+              {verifying ? STRINGS.import.verifying : STRINGS.import.verify}
+            </button>
+          ) : (
+            <span className={verdict.identical ? "plan-verdict is-same" : "plan-verdict"}>
+              {verdict.identical
+                ? verdict.sampled
+                  ? STRINGS.import.sameQuick
+                  : STRINGS.import.same
+                : STRINGS.import.different}
+            </span>
+          )}
         </span>
       ) : (
         <span className="plan-status">{statusLabel(entry.status)}</span>
@@ -104,6 +134,14 @@ export default function ImportView() {
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [error, setError] = useState<CvErrorPayload | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, Resolution>>({});
+
+  /* Los veredictos del nivel 3, por id, y cuáles se están mirando.
+   *
+   * Estado de pantalla y no del store: no sobrevive a salir de aquí a
+   * propósito, porque el plan tampoco — al volver se recalcula, y un
+   * veredicto sobre un plan viejo hablaría de otros archivos. */
+  const [verdicts, setVerdicts] = useState<Record<string, Verification>>({});
+  const [verifying, setVerifying] = useState<Set<string>>(new Set());
 
   /* El avance vive en el store y no aquí: la copia sigue aunque se salga
    * de esta pantalla, y la franja de estado del chasis tiene que poder
@@ -161,6 +199,40 @@ export default function ImportView() {
 
   const conflicts = useMemo(
     () => plan?.entries.filter((entry) => entry.status === "conflict") ?? [],
+    [plan],
+  );
+
+  const verify = useCallback(
+    (id: string) => {
+      if (plan === null) return;
+
+      setVerifying((prev) => new Set(prev).add(id));
+
+      void verifyEntries(plan.id, [id])
+        .then((results) => {
+          const found = results.find((r) => r.id === id);
+          if (found === undefined) return;
+
+          setVerdicts((prev) => ({ ...prev, [id]: found }));
+
+          /* Idénticos: se preselecciona SKIP, que es lo que hace el nivel
+           * 2 cuando puede decidir solo. Copiar otra vez lo que ya está
+           * no es lo que nadie quiere, y dejar la fila sin tocar
+           * obligaría a elegir a mano lo obvio. Se preselecciona, no se
+           * impone: el usuario puede cambiarlo. */
+          if (found.identical) {
+            setResolutions((prev) => ({ ...prev, [id]: "skip" }));
+          }
+        })
+        .catch((rejection: CvErrorPayload) => setError(rejection))
+        .finally(() =>
+          setVerifying((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          }),
+        );
+    },
     [plan],
   );
 
@@ -272,6 +344,9 @@ export default function ImportView() {
               root={plan.destinationRoot}
               resolution={resolutions[entry.id]}
               onResolve={resolve}
+              onVerify={verify}
+              verdict={verdicts[entry.id]}
+              verifying={verifying.has(entry.id)}
               disabled={busy}
             />
           ))}

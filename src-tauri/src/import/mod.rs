@@ -16,6 +16,7 @@
 //! el disco. Copiar es cosa de `copier`, que llega después.
 
 pub mod copier;
+pub mod duplicates;
 pub mod layout;
 pub mod planner;
 pub mod runner;

@@ -216,6 +216,16 @@ export const STRINGS = {
     skip: "SKIP",
     replace: "REPLACE",
     keepBoth: "KEEP BOTH",
+    /* El nivel 3 de duplicados, `PLAN.md` §11.
+     *
+     * `sameQuick` es el que más cuidado pide: para un vídeo grande solo
+     * se leen las dos puntas, y llamarlo "idéntico" a secas sería
+     * prometer lo que no se ha mirado. */
+    verify: "VERIFY",
+    verifying: "CHECKING…",
+    same: "SAME FILE",
+    sameQuick: "SAME (QUICK CHECK)",
+    different: "DIFFERENT",
     applyAll: "APPLY TO ALL CONFLICTS",
     copied: "COPIED",
     failed: "FAILED",

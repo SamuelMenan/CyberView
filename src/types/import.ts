@@ -41,3 +41,18 @@ export interface ImportPlan {
   entries: ImportEntry[];
   totals: ImportTotals;
 }
+
+/**
+ * El veredicto del nivel 3: lo que dice mirar el contenido.
+ *
+ * `sampled` es lo importante y por eso viaja: para un vídeo de más de
+ * 256 MB solo se leen el tamaño y las dos puntas (`PLAN.md` §11), y eso
+ * es un indicio muy fuerte, no una prueba. La pantalla lo dice tal cual.
+ * Llamar "idénticos" a dos archivos de los que se han mirado dos megas de
+ * ochocientos sería mentir sobre lo único que este programa promete.
+ */
+export interface Verification {
+  id: string;
+  identical: boolean;
+  sampled: boolean;
+}
