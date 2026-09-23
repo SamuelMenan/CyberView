@@ -291,6 +291,17 @@ export const STRINGS = {
     play: "PLAY",
     pause: "PAUSE",
     seek: "SEEK",
+    /* Paro, que no es pausa: vuelve al principio. Dos rótulos para dos
+     * botones, porque son dos cosas distintas. */
+    stop: "STOP",
+    /* Anterior y siguiente son de ARCHIVO, no de pista: no hay lista de
+     * reproducción, hay una tarjeta. El rótulo lo dice para que no se
+     * confundan con los saltos de aquí abajo, que sí son dentro del
+     * vídeo — son lo único que un lector de pantalla va a encontrar. */
+    previousFile: "PREVIOUS FILE",
+    nextFile: "NEXT FILE",
+    rewind: "BACK 10 SECONDS",
+    forward: "FORWARD 10 SECONDS",
     /* El mando del volumen. El del altavoz dice lo que VA a hacer, no en
      * qué estado está: un botón rotulado PAUSE mientras está en pausa es
      * el error clásico de esta fila. */

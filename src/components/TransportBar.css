@@ -50,6 +50,63 @@
   border-left: calc(7 * var(--cv-u)) solid var(--cv-ink);
 }
 
+/* Las teclas pequeñas: paro, anterior, siguiente y los dos saltos.
+ *
+ * Misma carcasa que el pomo —redondas, brillo blando, sin bisel duro— y
+ * a 18du contra los 28 del pomo, que es la proporción que tienen en
+ * `Windows-Media-Player-9.png` (16 contra 24 sobre una ventana de 659px).
+ *
+ * Son la excepción del `border-radius: 0` ampliada a la fila entera, y
+ * está escrita en CLAUDE.md y en VISUAL.md §6. No es un rectángulo
+ * redondeado: es un disco, y la forma es lo que dice que esto son las
+ * teclas de un aparato y no los botones de un diálogo.
+ *
+ * No reutilizan `.cv-out` a propósito, y no es saltarse la regla del
+ * relieve: `.cv-out` es INTERIOR —bisel duro de 1px y esquina cuadrada— y
+ * estas piezas pertenecen al mismo sistema que el pomo que tienen al
+ * lado, que es CARCASA. Mezclar los dos en una misma fila es exactamente
+ * lo que CLAUDE.md llama convertir esto en un diálogo de Windows 2000. */
+.transport-key {
+  flex: 0 0 auto;
+  width: calc(18 * var(--cv-u));
+  height: calc(18 * var(--cv-u));
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shadow);
+  background: var(--cv-gloss), var(--cv-knob-grad);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+/* El glifo ocupa poco más de la mitad del disco: con el dibujo a ras del
+ * borde, cinco discos en fila se leen como una mancha. */
+.transport-key svg {
+  width: calc(10 * var(--cv-u));
+  height: calc(10 * var(--cv-u));
+  display: block;
+}
+
+.transport-key:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.transport-key:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+/* Apagada, el glifo se apaga con ella: hereda `currentColor`, así que
+ * basta cambiar el color del botón. */
+.transport-key:disabled {
+  color: var(--cv-ink-dim);
+}
+
+.transport-key:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(2 * var(--cv-u));
+}
+
 /* La barra en sí es `.cv-progress` del kit: la misma que usa la
  * importación. Aquí ya no hay copia que se desincronice. */
 

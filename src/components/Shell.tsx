@@ -13,6 +13,7 @@ import TransportBar from "./TransportBar";
 import { maximizeWindow } from "../services/window";
 import { useDriveWatch } from "../hooks/useDriveWatch";
 import { useDropTarget } from "../hooks/useDropTarget";
+import { usePicturePrefetch } from "../hooks/usePicture";
 import { useShellFoot } from "../hooks/useShellFoot";
 import { useShellMenu } from "../hooks/useShellMenu";
 import { useScan } from "../hooks/useScan";
@@ -50,6 +51,14 @@ export default function Shell({ children }: { children: ReactNode }) {
    * origen: el menú `Open Camera` también lo lee, y ese sigue existiendo
    * cuando aquella ya no está. */
   useDriveWatch();
+
+  /* La copia de un vídeo, adelantada al momento de SELECCIONARLO.
+   *
+   * Se monta en el chasis y no en la cuadrícula porque la selección
+   * también se mueve desde el visor y desde los botones del pie, y
+   * porque la cuadrícula está virtualizada: un efecto en una celda se
+   * va con la celda en cuanto se hace scroll. */
+  usePicturePrefetch();
 
   /* Si hay una tarjeta puesta. Lo leen las dos superficies de menú para
    * apagar `Open Camera` cuando no hay nada que abrir. */
@@ -180,12 +189,22 @@ export default function Shell({ children }: { children: ReactNode }) {
             readout={foot.readout}
             playing={foot.playing}
             onPlay={foot.onPlay}
+            onStop={foot.onStop}
+            onPrevious={foot.onPrevious}
+            onNext={foot.onNext}
+            onRewind={foot.onRewind}
+            onForward={foot.onForward}
             onSeek={foot.onSeek}
             volume={foot.volume}
             muted={foot.muted}
             onVolume={foot.onVolume}
             onToggleMute={foot.onToggleMute}
             playLabel={foot.playing === true ? STRINGS.foot.pause : STRINGS.foot.play}
+            stopLabel={STRINGS.foot.stop}
+            previousLabel={STRINGS.foot.previousFile}
+            nextLabel={STRINGS.foot.nextFile}
+            rewindLabel={STRINGS.foot.rewind}
+            forwardLabel={STRINGS.foot.forward}
             seekLabel={STRINGS.foot.seek}
             volumeLabel={STRINGS.foot.volume}
             muteLabel={STRINGS.foot.mute}

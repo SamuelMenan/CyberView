@@ -4,15 +4,15 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import "./LibraryView.css";
 
 import GalleryCell from "../components/GalleryCell";
+import { useReel } from "../hooks/useReel";
 import { originalUrl } from "../services/media";
-import { pixelsFor, previewUrl, thumbUrl } from "../services/thumbs";
+import { pixelsFor, previewUrl, wholeThumbUrl } from "../services/thumbs";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
 import { useSettings } from "../store/settings";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import { du } from "../utils/metrics";
-import { searchItems } from "../utils/search";
 import type { MediaItem } from "../types/media";
 
 /* La cuadrícula, virtualizada.
@@ -53,7 +53,7 @@ const LABEL_DU = 12; // --cv-lh-tech
  * su padding. Es una estimación; el virtualizador la corrige midiendo la
  * fila real con `measureElement`. */
 function cellHeightDu(step: number): number {
-  return step + 3 + LABEL_DU + 3 * 2;
+  return (step * 0.75) + 3 + LABEL_DU + 3 * 2;
 }
 
 /* Qué token de tamaño le toca a cada paso. `GalleryCell` compone
@@ -66,22 +66,17 @@ function cellMeta(item: MediaItem): string {
 }
 
 export default function LibraryView() {
-  const all = useLibrary((s) => s.items);
-  const cameraModel = useLibrary((s) => s.cameraModel);
   const root = useLibrary((s) => s.root);
-  const filter = useUi((s) => s.filter);
   const query = useUi((s) => s.search);
   const step = useSettings((s) => s.thumbStep);
 
-  /* El filtro del riel. Se aplica aquí y no en el store porque la lista
-   * escaneada no cambia: lo que cambia es qué parte se enseña.
+  /* La lista que se pinta es EL CARRETE, y ya no se compone aquí.
    *
-   * La búsqueda va después del filtro y no al revés: teclear con VIDEOS
-   * activo busca entre los vídeos, que es lo que dice la pantalla. */
-  const items = useMemo(() => {
-    const kind = filter === "all" ? all : all.filter((item) => item.kind === filter);
-    return searchItems(kind, query, cameraModel);
-  }, [all, cameraModel, filter, query]);
+   * Es la misma que recorren las flechas del visor y los botones de
+   * anterior/siguiente del pie, y tenerla en tres sitios era garantizar
+   * que un día se separaran: la cuadrícula filtraba por riel y por
+   * búsqueda, y el visor solo por riel. Ver `hooks/useReel.ts`. */
+  const { items } = useReel();
   const selectedId = useSelection((s) => s.selectedId);
   const select = useSelection((s) => s.select);
   const setView = useUi((s) => s.setView);
@@ -224,7 +219,7 @@ export default function LibraryView() {
                        no lo hay responde 404 y la celda baja al siguiente
                        nivel, que es el original parado en un fotograma.
                        La cascada entera está en `VideoThumb`. */
-                    src={thumbUrl(item.path, pixels)}
+                    src={wholeThumbUrl(item.path, pixels)}
                     /* La primera pasada: la vista previa del EXIF, que
                        llega en un milisegundo y tapa el hueco mientras se
                        decodifica la de arriba. Solo para fotos — un vídeo

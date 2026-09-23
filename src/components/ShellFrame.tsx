@@ -128,7 +128,7 @@ const PROFILE = {
   taperTo: 290,
   /* Donde el canto inferior deja de ser canto y empieza la esquina.
    * Tiene que coincidir con sweepX o aparece un escalón. */
-  capFrom: 62,
+  capFrom: 74,
 
   /* ── Esquina inferior izquierda ──────────────────────────────────
    * Son DOS cantos —el de la silueta y, por encima, el de la placa
@@ -147,8 +147,10 @@ const PROFILE = {
    * tangente horizontal corta de abajo y la vertical larga de arriba —
    * lo probé y se desviaba 15du a media curva. Van dos, empalmados en la
    * rodilla con tangente común, que es lo que quita el codo. */
-  sweepX: 62,
-  sweepTopY: 349,
+  sweepX: 74,
+  sweepOffsetX: 0,
+  sweepOffsetY: 22,
+  sweepTopY: 365,
   kneeX: 20,
   kneeY: 390,
   /* Dirección de la tangente en la rodilla, tomada de los puntos
@@ -167,7 +169,7 @@ const PROFILE = {
   /* Canto de la placa superior en esa esquina. Los dos controles van
    * bajos porque la curva medida va muy por encima de su cuerda: recta,
    * a body 55 daría 412; medida da 395. */
-  plateFootX: 71,
+  plateFootX: 74,
   plateFootY: 426,
   plateC1X: 68,
   plateC1Y: 407,
@@ -376,20 +378,15 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
   /* Remate izquierdo del tramo grueso. Solo lo usan la silueta y la placa:
    * la barra no llega tan a la izquierda — termina antes, en su casquete
    * redondo— así que para ella el tramo grueso sigue plano hasta el final. */
-  const capRun = (drop: number) => {
-    const f = flat - drop;
-    const d = deep - drop;
+  const capRun = (dropD: number, dropF: number) => {
+    const f = flat - dropF;
+    const d = deep - dropD;
     return [
       `L${n(bx(PROFILE.deepFrom))} ${n(d)}`,
-      /* Asimétrico a propósito: el primer control se queda MUY abajo
-       * (0.55) y el segundo sube de golpe cerca del final (0.15). La
-       * referencia todavía está a 436 en body 81 y a 422 en body 53, así
-       * que la curva se pega al fondo casi todo el recorrido y rompe al
-       * final. Con los dos controles al 45% salía una S simétrica que
-       * llegaba 7du demasiado arriba en body 81. */
+      /* Curva simetrica para evitar el codo brusco bajo el reproductor */
       cubic(
-        bx(PROFILE.deepFrom - (PROFILE.deepFrom - PROFILE.capFrom) * 0.55), d,
-        bx(PROFILE.capFrom + (PROFILE.deepFrom - PROFILE.capFrom) * 0.15), f,
+        bx(PROFILE.deepFrom - (PROFILE.deepFrom - PROFILE.capFrom) * 0.45), d,
+        bx(PROFILE.capFrom + (PROFILE.deepFrom - PROFILE.capFrom) * 0.45), f,
         bx(PROFILE.capFrom), f,
       ),
     ].join("");
@@ -409,29 +406,19 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
   const sweepTop = clamp(by(PROFILE.sweepTopY), wingBottom + blendB, flat);
 
   const sweep = () => {
-    const from = bx(PROFILE.sweepX);
-    const kx = bx(PROFILE.kneeX);
-    const ky = by(PROFILE.kneeY);
     const top = sweepTop;
-    /* Tangente compartida en la rodilla: el control que entra y el que
-     * sale son el mismo vector, uno a cada lado. */
-    const tx = PROFILE.kneeDX * u * PROFILE.kneeK;
-    const ty = PROFILE.kneeDY * u * PROFILE.kneeK;
+    const innerX = x0 + PROFILE.sweepOffsetX * u;
+    const innerY = flat - PROFILE.sweepOffsetY * u;
+
     return [
-      `L${n(from)} ${n(flat)}`,
-      cubic(
-        from - (from - kx) * PROFILE.sweepC1, flat,
-        kx + tx, ky + ty,
-        kx, ky,
-      ),
-      cubic(
-        kx - tx, ky - ty,
-        x0, top + (ky - top) * PROFILE.sweepC2,
-        x0, top,
-      ),
-      /* Esta recta hace falta: leftEdge arranca con la S del saliente, que
-       * espera venir de (x0, wingBottom + blendB). Sin ella recibía como
-       * origen el final del barrido y salía un lóbulo por la izquierda. */
+      /* Segmento plano horizontal conectando capRun con la curva */
+      `L${n(innerX + 11 * u)} ${n(innerY)}`,
+      /* Curva circular perfecta de 11px (identica a la de la placa superior) */
+      arc(11 * u, 11 * u, 1, innerX, innerY - 11 * u),
+      /* Subimos hasta topar con la altura de la pieza superior */
+      `L${n(innerX)} ${n(top)}`,
+      `L${n(x0 + 11 * u)} ${n(top)}`,
+      arc(11 * u, 11 * u, 1, x0, top - 11 * u),
       `L${n(x0)} ${n(wingBottom + blendB)}`,
     ].join("");
   };
@@ -444,7 +431,7 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
     `L${n(W)} ${n(flat - rBr)}`,
     arc(rBr, rBr, 1, W - rBr, flat),
     taperRun(0),
-    capRun(0),
+    capRun(0, PROFILE.sweepOffsetY * u),
     sweep(),
     leftEdge,
     "Z",
@@ -454,44 +441,20 @@ export function shellPaths({ w, h, geo }: Frame): Parts {
    * Comparte todo con la silueta menos la esquina inferior izquierda,
    * donde se queda arriba y deja ver la placa base por debajo. */
   const footX = bx(PROFILE.plateFootX);
-  const footY = by(PROFILE.plateFootY);
-  const plateC1x = bx(PROFILE.plateC1X);
-  const plateC1y = by(PROFILE.plateC1Y);
 
   const upper = [
     `M${n(x0 + rTl)} ${n(scoop * 0.55)}`,
     topEdge,
     arc(rTr, rTr, 1, W, rTr),
-    `L${n(W)} ${n(flat)}`,
+    `L${n(W)} ${n(flat - rBr)}`,
+    arc(rBr, rBr, 1, W - rBr, flat),
     taperRun(0),
-    /* Hasta el pie va pegada a la silueta: aquí todavía no hay cuña.
-     *
-     * El control de entrada al pie NO se elige a ojo: es el reflejo del
-     * control de salida, escalado. Dos cúbicos que se encuentran en un
-     * punto solo empalman sin codo si sus controles a cada lado son
-     * colineales con él, y aquí se encuentran en mitad de una curva muy
-     * cerrada — era el codo que se veía en la esquina. */
-    `L${n(bx(PROFILE.deepFrom))} ${n(deep)}`,
-    cubic(
-      bx(PROFILE.deepFrom - 10), deep,
-      footX + (footX - plateC1x) * 0.32, footY + (footY - plateC1y) * 0.32,
-      footX, footY,
-    ),
-    /* Y aquí se separa: sube de golpe y luego corre tendida. */
-    cubic(
-      plateC1x, plateC1y,
-      bx(PROFILE.plateC2X), by(PROFILE.plateC2Y),
-      bx(PROFILE.plateRiseX), by(PROFILE.plateRiseY),
-    ),
-    /* Y muere en el MISMO punto que la silueta, no en uno propio.
-     *
-     * Aqui habia un `plateEdgeY` de 379du. La cuna de placa base tiene
-     * que asomar por DEBAJO de esta placa, o sea que esta va siempre por
-     * encima; con 379 contra los 349 de la silueta iba por debajo, que es
-     * ir por fuera. Las dos convergen ahora en `sweepTop` y la cuna sale
-     * de la separacion entre las dos curvas, que es de donde tiene que
-     * salir — no de dos numeros que se contradicen. */
-    `L${n(x0)} ${n(sweepTop)}`,
+    capRun(0, 0),
+    /* Forma contraria perfectamente redonda y consistente. */
+    `L${n(footX)} ${n(sweepTop + rBr)}`,
+    arc(rBr, rBr, 0, footX - rBr, sweepTop),
+    `L${n(x0 + 11 * u)} ${n(sweepTop)}`,
+    arc(11 * u, 11 * u, 1, x0, sweepTop - 11 * u),
     `L${n(x0)} ${n(wingBottom + blendB)}`,
     leftEdge,
     "Z",

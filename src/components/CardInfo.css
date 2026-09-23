@@ -16,8 +16,8 @@
 /* El pozo de la miniatura. Alto fijo: el panel no puede cambiar de
  * geometría según la foto que se elija. */
 .side-art {
-  flex: 0 0 auto;
-  height: calc(87 * var(--cv-u));
+  flex: 1 1 auto;
+  min-height: calc(87 * var(--cv-u));
   margin: 0 calc(6 * var(--cv-u));
   background: var(--cv-well);
   overflow: hidden;
@@ -90,3 +90,4 @@
   grid-template-columns: auto auto;
   gap: var(--cv-grid) var(--cv-grid-2);
 }
+

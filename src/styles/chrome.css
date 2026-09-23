@@ -84,39 +84,29 @@
  * (.cv-out), el canal se hunde (.cv-in) — pero escritos a mano, porque un
  * pseudo-elemento no puede llevar clase. */
 ::-webkit-scrollbar {
-  width: calc(16 * var(--cv-u));
-  height: calc(16 * var(--cv-u));
+  width: calc(4 * var(--cv-u));
+  height: calc(4 * var(--cv-u));
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--cv-well);
-  box-shadow:
-    inset 1px 1px 0 var(--cv-shadow),
-    inset -1px -1px 0 var(--cv-light);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--cv-face);
-  border: var(--cv-hairline) solid;
-  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
-  box-shadow:
-    inset 1px 1px 0 var(--cv-light),
-    inset -1px -1px 0 var(--cv-shadow);
+  background: var(--cv-osd-dim);
+  border: none;
+  border-radius: 0;
 }
 
+::-webkit-scrollbar-thumb:hover,
 ::-webkit-scrollbar-thumb:active {
-  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
-  box-shadow:
-    inset 1px 1px 0 var(--cv-shadow),
-    inset -1px -1px 0 var(--cv-light);
+  background: var(--cv-phosphor);
+  box-shadow: 0 0 calc(4 * var(--cv-u)) var(--cv-phosphor);
 }
 
-/* La esquina donde se cruzan las dos barras. Sin esto el motor la deja
- * en blanco y se ve un cuadrado luminoso sobre el chasis. */
 ::-webkit-scrollbar-corner {
-  background: var(--cv-face);
+  background: transparent;
 }
-
 /* ── La barra, dentro del escenario ──────────────────────────────────
  * Las reglas de arriba están calibradas para el chasis pálido: pista
  * hundida y pulgar en --cv-face. Sobre el negro del escenario ese pulgar
@@ -129,21 +119,11 @@
  * o sea que el relieve saldría del revés. El filete de --cv-osd-dim no es
  * una costura decorativa: es el borde del propio control, y es lo que le
  * da los 3:1 que un control necesita contra su fondo. */
-.body-stage ::-webkit-scrollbar-track {
-  background: var(--cv-stage);
-  box-shadow: none;
-}
 
-.body-stage ::-webkit-scrollbar-thumb {
-  background: var(--cv-panel);
-  border: var(--cv-hairline) solid var(--cv-osd-dim);
-  box-shadow: none;
-}
 
-.body-stage ::-webkit-scrollbar-thumb:active {
-  background: var(--cv-select);
-  box-shadow: none;
-}
+
+
+
 
 /* ═══════════════════════════════════════════════════════════════════════
  * El kit de interior: botón, pozo y campo.
@@ -449,3 +429,10 @@
     transparent calc(4 * var(--cv-u))
   );
 }
+
+
+
+
+
+
+

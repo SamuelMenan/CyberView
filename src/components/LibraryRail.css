@@ -85,6 +85,7 @@
  * escenario— y terminaba en el labio, o sea corriendo por detrás de la
  * franja de estado y del transporte. */
 .rail {
+  border-bottom-left-radius: var(--cv-radius-chrome);
   position: absolute;
   z-index: 1;
   left: calc(var(--cv-wing-out) + var(--cv-x-rail));
@@ -96,8 +97,8 @@
   background: var(--cv-rail-grad);
   /* Excepción 2 de 3 al border-radius: redondeado solo por la derecha,
    * contra el escenario. */
-  border-radius: 0 var(--cv-radius-tab) var(--cv-radius-tab) 0;
-}
+  border-radius: 0 var(--cv-radius-tab) var(--cv-radius-tab) var(--cv-radius-chrome);
+  }
 
 .rail-tab {
   display: flex;
@@ -216,8 +217,15 @@
  * por accidente. Depender de que una regla sea inválida es una trampa
  * para el que la lea dentro de seis meses. */
 .shell[data-mode="min"] .rail {
+  border-bottom-left-radius: var(--cv-radius-chrome);
   padding-top: calc(
     var(--cv-wing-top) + var(--cv-wing-lip) - var(--body-top) -
       (var(--cv-tab-pitch) - var(--cv-tile)) / 2
   );
-}
+  }
+
+
+
+
+
+

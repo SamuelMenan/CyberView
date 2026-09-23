@@ -60,7 +60,7 @@
 
 .cell-well {
   position: relative;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   background: var(--cv-well);
   overflow: hidden;
 }
@@ -72,7 +72,7 @@
 .cell-well video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 /* Banda del vídeo: va sobre la miniatura, que puede ser cualquier foto,

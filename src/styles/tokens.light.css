@@ -468,7 +468,7 @@
    * CUERPO (no desde el del saliente). ShellFrame las lee para trazar la
    * figura y el layout las usa para colocar el contenido: es el mismo
    * número leído desde los dos lados, así no pueden desalinearse. */
-  --cv-x-rail: calc(7 * var(--cv-u));
+  --cv-x-rail: calc(11 * var(--cv-u));
 
   /* --cv-x-stage vivía aquí, con los 85du escritos a mano, y ahora se
    * DERIVA en `.shell` (components/ShellBody.css): canal + riel + canal.
@@ -504,3 +504,4 @@
   --cv-chrome-lift: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
     rgb(12 20 44 / 45%);
 }
+

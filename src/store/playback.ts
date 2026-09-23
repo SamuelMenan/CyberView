@@ -41,6 +41,16 @@
 
 import { create } from "zustand";
 
+/**
+ * Lo que saltan `◀◀` y `▶▶`, en segundos.
+ *
+ * Diez es el salto de cualquier reproductor y el que la mano ya tiene
+ * aprendido. Vive aquí —al lado de `skip`, que es quien lo aplica— y no
+ * en el pie, para que no acabe habiendo un botón que salta 10 y un atajo
+ * de teclado que salta 5.
+ */
+export const SKIP_SECONDS = 10;
+
 interface PlaybackState {
   /** Hay un vídeo montado y listo para mandarle algo. */
   active: boolean;
@@ -59,8 +69,12 @@ interface PlaybackState {
   report: (patch: { playing?: boolean; position?: number; duration?: number }) => void;
 
   toggle: () => void;
+  /** Para y vuelve al principio, que es lo que distingue paro de pausa. */
+  stop: () => void;
   /** Salta a una fracción 0–1 de la duración. */
   seekTo: (fraction: number) => void;
+  /** Adelanta o retrasa tantos segundos, sin salirse del vídeo. */
+  skip: (seconds: number) => void;
   /** Pone el mando en 0–1. Mover el mando quita el silencio. */
   setVolume: (value: number) => void;
   toggleMute: () => void;
@@ -110,6 +124,19 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
     element.pause();
   },
 
+  /* Paro no es pausa: vuelve al principio. La diferencia es justo lo que
+   * justifica que haya dos botones, y en la referencia hay dos.
+   *
+   * La posición se adelanta aquí en vez de esperar al evento, igual que
+   * en `seekTo`: un archivo grande tarda en buscar, y la barra se
+   * quedaría unos fotogramas donde estaba después de pulsar PARAR. */
+  stop: () => {
+    if (element === null) return;
+    element.pause();
+    element.currentTime = 0;
+    set({ position: 0 });
+  },
+
   seekTo: (fraction) => {
     const { duration } = get();
     if (element === null || duration === 0) return;
@@ -120,6 +147,24 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
      * archivo grande tarda lo bastante como para que la barra pegue un
      * tirón hacia atrás justo después de soltarla. */
     set({ position: clamped * duration });
+  },
+
+  /* El salto va por SEGUNDOS y no por fracción, al revés que la barra.
+   *
+   * Un 5 % de un clip de seis segundos son tres décimas —no se nota— y de
+   * uno de cuatro minutos son doce segundos. Lo que quien pulsa ◀◀ espera
+   * es siempre el mismo salto, y por eso el mando de la referencia está
+   * separado de la barra: son dos gestos distintos. */
+  skip: (seconds) => {
+    const { duration, position } = get();
+    if (element === null || duration === 0) return;
+
+    /* Recortado a los dos extremos: pasarse del final hace que Chromium
+     * dispare `ended` y el vídeo se quede parado en negro, que no es lo
+     * que pide un botón de avanzar. */
+    const at = Math.min(duration, Math.max(0, position + seconds));
+    element.currentTime = at;
+    set({ position: at });
   },
 
   setVolume: (value) => {
