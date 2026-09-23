@@ -65,7 +65,19 @@ pub fn cache_path(root: &Path, key: &str) -> PathBuf {
 ///
 /// Se sube cuando cambie algo que altere el **resultado**: el perfil de
 /// codificación, el tamaño máximo, el caudal.
-pub const PLAYABLE_VERSION: u32 = 1;
+///
+/// # 1 → 2
+///
+/// El arreglo de la ardilla. La versión 1 escribía el audio de la tarjeta
+/// —24 kHz mono— reetiquetado como 48 kHz estéreo, así que sonaba cuatro
+/// veces más rápido (`media/transcode.rs`, `setup_audio`).
+///
+/// Subirlo aquí es lo que hace que el arreglo LLEGUE: sin esto,
+/// `prepare_playable` encuentra la copia vieja, la da por buena y la
+/// sirve al instante, y el usuario sigue oyendo la ardilla con el código
+/// ya corregido. Las copias malas se quedan huérfanas y la purga se las
+/// lleva por presupuesto.
+pub const PLAYABLE_VERSION: u32 = 2;
 
 /// La clave de la copia reproducible de un vídeo.
 ///

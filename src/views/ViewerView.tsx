@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import "./ViewerView.css";
 
-import VolumeControl from "../components/VolumeControl";
+import { useVideoPicture } from "../hooks/usePicture";
+import { useReel } from "../hooks/useReel";
 import { openInSystemPlayer, originalUrl } from "../services/media";
 import { pixelsForUnits, wholeThumbUrl } from "../services/thumbs";
-import { useLibrary } from "../store/library";
 import { usePlayback } from "../store/playback";
 import { usePlayable } from "../store/playable";
-import { useSelection } from "../store/selection";
 import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
 import { VOLUME_STEP } from "../utils/track";
@@ -61,39 +60,68 @@ import { VOLUME_STEP } from "../utils/track";
  * píxel estirado. */
 const STILL_STEP = 420;
 
+/* Los dos glifos del visor, dibujados y no escritos: la «×» de una fuente
+ * cualquiera no está centrada ni mide lo mismo en dos equipos. Mismo
+ * criterio y misma rejilla de 16 que `LibraryRail` y `TransportBar`. */
+function CloseGlyph() {
+    return (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+                d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+            />
+        </svg>
+    );
+}
+
+/* Cuatro escuadras. Hacia fuera para entrar a pantalla completa y hacia
+ * dentro para salir: el icono dice A DÓNDE lleva, igual que hacían los dos
+ * rótulos que sustituye. */
+function FullscreenGlyph({ on }: { on: boolean }) {
+    return (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+                d={
+                    on
+                        ? "M7 1.6v5.4H1.6M9 14.4V9h5.4"
+                        : "M1.6 5.6V1.6H6M14.4 10.4v4H10"
+                }
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+            />
+        </svg>
+    );
+}
+
 export default function ViewerView() {
-  const items = useLibrary((s) => s.items);
-  const filter = useUi((s) => s.filter);
   const setView = useUi((s) => s.setView);
-  const selectedId = useSelection((s) => s.selectedId);
-  const select = useSelection((s) => s.select);
 
   /* Se pasa por lo que la galería estaba enseñando, no por la biblioteca
    * entera: entrar desde PHOTOS y que la flecha derecha saque un vídeo
-   * sería pasar a otra lista sin avisar. */
-  const reel = useMemo(
-    () => (filter === "all" ? items : items.filter((item) => item.kind === filter)),
-    [filter, items],
-  );
-
-  const index = reel.findIndex((item) => item.id === selectedId);
-  const current = index === -1 ? undefined : reel[index];
+   * sería pasar a otra lista sin avisar. Y es el MISMO carrete que
+   * recorren los botones de anterior y siguiente del pie del chasis: dos
+   * formas de pasar de foto acaban desincronizándose. */
+  const { items: reel, index, current, step } = useReel();
 
   const attach = usePlayback((s) => s.attach);
   const report = usePlayback((s) => s.report);
   const toggle = usePlayback((s) => s.toggle);
   const volume = usePlayback((s) => s.volume);
-  const muted = usePlayback((s) => s.muted);
   const setVolume = usePlayback((s) => s.setVolume);
   const toggleMute = usePlayback((s) => s.toggleMute);
   const video = useRef<HTMLVideoElement>(null);
 
-  /* La ruta del archivo que abrió sin pista de imagen, o `null`.
+  /* Si este vídeo tiene imagen que WebView2 sepa enseñar.
    *
-   * Se guarda la RUTA y no un booleano para que se reinicie sola al pasar
-   * de vídeo: comparándola con la actual, el aviso desaparece sin que
-   * haya que acordarse de apagarlo en ningún sitio. */
-  const [noPicture, setNoPicture] = useState<string | null>(null);
+   * Se pregunta SIN reproducir: un elemento suelto, con `metadata`,
+   * `muted` y sin `autoPlay`. Antes se preguntaba cargando el original en
+   * el `<video>` de abajo, que lleva `autoPlay`, y de ahí salían los tres
+   * síntomas del vídeo que sonaba antes de verse y luego iba
+   * desincronizado. Todo el razonamiento está en `hooks/usePicture.ts`. */
+  const picture = useVideoPicture(current?.path, current?.kind);
 
   /* La copia reproducible, cuando WebView2 no puede con el original. */
   const copyFor = usePlayable((s) => s.path);
@@ -103,10 +131,29 @@ export default function ViewerView() {
   const ensureCopy = usePlayable((s) => s.ensure);
   const resetCopy = usePlayable((s) => s.reset);
 
-  /* El segundo por el que iba el original, para no volver al principio al
-   * cambiar al archivo convertido. Un ref y no estado: cambia treinta
-   * veces por segundo y no lo pinta nadie. */
-  const resumeAt = useRef(0);
+  /* Con copia lista se reproduce LA COPIA. Es un `.mp4` corriente en la
+   * caché, así que `cvmedia://` lo sirve igual que cualquier otra cosa —
+   * con sus rangos— y el transporte, el volumen y la pantalla completa
+   * siguen funcionando sin enterarse de nada. */
+  const ready =
+    current !== undefined &&
+    copyStatus === "ready" &&
+    copyFor === current.path &&
+    copyPath !== null;
+  const source = ready && copyPath !== null ? copyPath : current?.path;
+  const src = source === undefined ? undefined : originalUrl(source);
+
+  /* Sondear y reproducir, que antes eran lo mismo, ahora son dos pasos.
+   *
+   * El reproductor no se monta hasta saber QUÉ fuente es la buena: el
+   * original si tiene imagen, la copia si no. Montarlo antes es lo que
+   * hacía que el original empezara a sonar mientras se convertía, y que
+   * al llegar la copia el elemento se rehiciera desde cero con medio
+   * vídeo ya oído — el desfase «como una ardilla».
+   *
+   * Una foto no tiene nada que sondear y se monta igual que siempre. */
+  const playable =
+    current !== undefined && (current.kind !== "video" || picture === "ok" || ready);
 
   const fullscreen = useUi((s) => s.fullscreen);
   const setFullscreen = useUi((s) => s.setFullscreen);
@@ -123,18 +170,7 @@ export default function ViewerView() {
   useEffect(() => {
     attach(video.current);
     return () => attach(null);
-  }, [attach, current?.path]);
-
-  const step = useCallback(
-    (delta: number) => {
-      if (reel.length === 0 || index === -1) return;
-      /* Da la vuelta. En un carrete de cámara la última lleva a la
-       * primera; parar en seco al final parece que se ha roto. */
-      const next = (index + delta + reel.length) % reel.length;
-      select(reel[next].id);
-    },
-    [index, reel, select],
-  );
+  }, [attach, playable, src]);
 
   /* El teclado va al documento y no al contenedor: la foto no es
    * enfocable y exigir que lo fuera solo para poder pasar de imagen sería
@@ -223,18 +259,20 @@ export default function ViewerView() {
     return () => document.removeEventListener("keydown", onKey);
   }, [close, fullscreen, setFullscreen, setVolume, step, toggle, toggleMute, volume]);
 
-  /* Cuando se sabe que la imagen no se puede decodificar, se pide la
-   * copia. No antes: convertir un vídeo que sí se ve sería gastar disco y
-   * ventilador para nada. */
+  /* Cuando el sondeo dice que la imagen no se puede decodificar, se pide
+   * la copia. No antes: convertir un vídeo que sí se ve sería gastar
+   * disco y ventilador para nada.
+   *
+   * Y ahora se pide SIN que suene nada, que es lo que cambia: antes esta
+   * misma condición llegaba con el original ya reproduciéndose. */
   useEffect(() => {
-    if (current !== undefined && noPicture === current.path) ensureCopy(current.path);
-  }, [current, ensureCopy, noPicture]);
+    if (current !== undefined && picture === "none") ensureCopy(current.path);
+  }, [current, ensureCopy, picture]);
 
   /* Al pasar de archivo —o al cerrar— se suelta lo que hubiera: una
    * conversión en marcha para un vídeo que ya nadie mira es ventilador
    * por nada. `resetCopy` cancela el trabajo en Rust. */
   useEffect(() => {
-    resumeAt.current = 0;
     return () => resetCopy();
   }, [current?.path, resetCopy]);
 
@@ -244,29 +282,24 @@ export default function ViewerView() {
     if (current === undefined) setView("library");
   }, [current, setView]);
 
-  if (current === undefined) return null;
-
-  /* Con copia lista se reproduce LA COPIA. Es un `.mp4` corriente en la
-   * caché, así que `cvmedia://` lo sirve igual que cualquier otra cosa —
-   * con sus rangos— y el transporte, el volumen y la pantalla completa
-   * siguen funcionando sin enterarse de nada. */
-  const ready = copyStatus === "ready" && copyFor === current.path && copyPath !== null;
-  const src = ready ? originalUrl(copyPath) : originalUrl(current.path);
+  if (current === undefined || src === undefined) return null;
 
   return (
     <div className="viewer">
       <div className="viewer-frame">
-        {/* Sin pista de imagen que decodificar, el escenario no tiene por
-            qué quedarse en negro: la misma miniatura que sale en la
+        {/* Mientras no haya reproductor, el escenario no tiene por qué
+            quedarse en negro: la misma miniatura que sale en la
             cuadrícula —la que Windows sabe sacar aunque WebView2 no—
-            sirve de fotograma fijo mientras suena el audio. Ver
-            `media/shell_thumb.rs`.
+            sirve de fotograma fijo. Ver `media/shell_thumb.rs`.
 
-            Va ANTES del `<video>` en el árbol, o sea DEBAJO. Si el vídeo
-            acaba pintando —hay formatos que tardan en decir su tamaño—
-            lo tapa, que es el orden correcto: el archivo manda sobre su
-            sustituto. */}
-        {noPicture === current.path && !ready && (
+            Sale también durante el SONDEO, que dura lo que tarda el
+            archivo en decir sus metadatos. Antes ese hueco era negro con
+            audio, que es indistinguible de un programa roto; ahora es el
+            fotograma del vídeo, quieto, que es lo que pasa de verdad.
+
+            Va ANTES del `<video>` en el árbol, o sea DEBAJO: cuando el
+            reproductor llega, lo tapa. */}
+        {current.kind === "video" && !playable && (
           <img
             className="viewer-still"
             src={wholeThumbUrl(current.path, pixelsForUnits(STILL_STEP))}
@@ -274,7 +307,9 @@ export default function ViewerView() {
           />
         )}
 
-        {current.kind === "video" ? (
+        {current.kind !== "video" ? (
+          <img key={current.path} className="viewer-media" src={src} alt={current.fileName} />
+        ) : playable ? (
           /* Sin `controls`: los mandos son el pomo y la barra del pie del
            * chasis, que es donde los pone la referencia. Los del
            * navegador son una capa ajena encima del aparato.
@@ -300,146 +335,96 @@ export default function ViewerView() {
             onPlay={() => report({ playing: true })}
             onPause={() => report({ playing: false })}
             onEnded={() => report({ playing: false })}
-            onTimeUpdate={(event) => {
-              const at = event.currentTarget.currentTime;
-              resumeAt.current = at;
-              report({ position: at });
-            }}
-            onLoadedMetadata={(event) => {
-              const el = event.currentTarget;
-              report({ duration: el.duration, position: 0 });
-
-              /* `videoWidth` a cero con el archivo ya abierto: WebView2
-               * entendió el contenedor y no el códec de imagen. Suele
-               * pasar con los MP4 que escribían las compactas en MPEG-4
-               * Part 2 — el audio sí suena, y el elemento **no da
-               * error**, así que sin esto el escenario se queda en negro
-               * sonando y parece que el programa se ha roto. */
-              setNoPicture(el.videoWidth === 0 ? current.path : null);
-
-              /* Si esto es la copia, se sigue por donde iba el original.
-                 Volver al segundo cero después de esperar la conversión
-                 sería castigar al que esperó. */
-              if (ready && resumeAt.current > 0 && resumeAt.current < el.duration) {
-                el.currentTime = resumeAt.current;
-              }
-            }}
-            /* Y se vuelve a mirar cuando el elemento dice su tamaño.
-             *
-             * `videoWidth` en `loadedmetadata` no es la última palabra:
-             * hay formatos que no llevan el tamaño en el contenedor y lo
-             * sueltan al decodificar el primer fotograma, y entonces
-             * llega por `resize`. Sin esto, un vídeo que SÍ se ve se
-             * quedaría con el aviso puesto y con el fotograma fijo
-             * encima — o sea, el programa tapando el vídeo. */
-            onResize={(event) => {
-              if (event.currentTarget.videoWidth > 0) setNoPicture(null);
-            }}
+            onTimeUpdate={(event) => report({ position: event.currentTarget.currentTime })}
+            /* Ya no se comprueba aquí si hay imagen, y ese es el arreglo.
+               Cuando este elemento existe, la pregunta ya está contestada
+               —la contestó el sondeo de `usePicture`, sin sonar— y la
+               fuente es la buena. Tampoco hay nada que reanudar: el
+               original no llegó a reproducirse, así que empezar en cero
+               es empezar donde toca. */
+            onLoadedMetadata={(event) =>
+              report({ duration: event.currentTarget.duration, position: 0 })
+            }
             /* Un clic en la imagen reproduce y pausa: es lo que hace todo
                el mundo sin pensarlo, y el pomo está lejos, al pie. */
             onClick={toggle}
           />
-        ) : (
-          <img key={current.path} className="viewer-media" src={src} alt={current.fileName} />
-        )}
+        ) : null}
       </div>
 
-      {/* Qué está pasando con la imagen. Un escenario negro con sonido es
-          indistinguible de un fallo del programa, y no lo es: o se está
-          preparando la copia, o Windows tampoco puede. */}
-      {noPicture === current.path && !ready && (
-        <p className="viewer-notice">
-          {copyStatus === "preparing"
-            ? `${STRINGS.viewer.preparing} ${Math.round(copyFraction * 100)}%`
-            : STRINGS.viewer.noPicture}
-        </p>
+      {/* Qué está pasando con la imagen. Un escenario quieto sin
+          explicación es indistinguible de un fallo del programa, y no lo
+          es: o se está preparando la copia, o Windows tampoco puede.
+
+          Durante el sondeo no dice nada, y es deliberado: dura lo que
+          tarda el archivo en decir sus metadatos —décimas— y un rótulo
+          que aparece y desaparece en ese tiempo es un parpadeo, no una
+          explicación. */}
+      {current.kind === "video" && picture === "none" && !ready && (
+        <div className="viewer-notice">
+          <p className="viewer-notice-text">
+            {copyStatus === "preparing"
+              ? `${STRINGS.viewer.preparing} ${Math.round(copyFraction * 100)}%`
+              : STRINGS.viewer.noPicture}
+          </p>
+
+          {/* Baja aquí desde la barra de mandos, y no se borra con ella:
+              no es un "abrir con" genérico que sobre, es la ÚNICA salida
+              que le queda a ese archivo. Su sitio estaba al lado del
+              aviso que explica por qué hace falta — ahí dice qué pasa y
+              qué se puede hacer, en vez de repartirlo por la pantalla. */}
+          {copyStatus === "failed" && (
+            <button
+              type="button"
+              className="cv-btn cv-out viewer-escape"
+              onClick={() => {
+                /* Si Windows no puede abrirlo tampoco, no se interrumpe a
+                   nadie: el aviso de encima ya explica la situación. */
+                void openInSystemPlayer(current.path).catch(() => {});
+              }}
+            >
+              {STRINGS.viewer.playInWindows}
+            </button>
+          )}
+        </div>
       )}
 
-      {/* Los controles flotan SOBRE el escenario, no en una barra aparte:
-          la barra le quitaría alto a la foto, que es lo único que esta
-          pantalla tiene que enseñar. */}
+      {/* Dos mandos y nada más, uno en cada esquina de la derecha.
+
+          Lo que había aquí era una barra flotante con cinco botones
+          rotulados, y cuatro de ellos sobraban: ANTERIOR y SIGUIENTE los
+          hacen ya las flechas del teclado y los botones del transporte
+          del chasis, y el volumen lo mueven las flechas arriba y abajo.
+          Sobre una fotografía, cada mando de más es un trozo de foto
+          menos. */}
+      <button
+        type="button"
+        className="viewer-key cv-out"
+        title={STRINGS.viewer.close}
+        aria-label={STRINGS.viewer.close}
+        onClick={close}
+      >
+        <CloseGlyph />
+      </button>
+
+      <button
+        type="button"
+        className="viewer-key is-foot cv-out"
+        title={fullscreen ? STRINGS.viewer.exitFullscreen : STRINGS.viewer.fullscreen}
+        aria-label={fullscreen ? STRINGS.viewer.exitFullscreen : STRINGS.viewer.fullscreen}
+        aria-pressed={fullscreen}
+        onClick={() => setFullscreen(!fullscreen)}
+      >
+        <FullscreenGlyph on={fullscreen} />
+      </button>
+
+      {/* El rótulo no es un mando: dice qué se está mirando y por dónde
+          se va del carrete, que es lo que pide `SPEC.md` §12. Se queda. */}
       <div className="viewer-bar">
-        {/* Dos filas, y no una.
-
-            En una sola fila el nombre del archivo es lo único que encoge,
-            así que con cuatro rótulos largos se quedaba en cero píxeles y
-            salía como "M..". Separadas, cada fila manda sobre lo suyo: el
-            rótulo se lee entero y los mandos no se aplastan. */}
-        <div className="viewer-caption">
-          <span className="viewer-name">{current.fileName}</span>
-          <span className="viewer-count">
-            {index + 1} / {reel.length}
-          </span>
-        </div>
-
-        <div className="viewer-actions">
-        <button
-          type="button"
-          className="cv-btn cv-out"
-          onClick={() => step(-1)}
-          disabled={reel.length < 2}
-        >
-          {STRINGS.viewer.previous}
-        </button>
-
-        <button
-          type="button"
-          className="cv-btn cv-out"
-          onClick={() => step(1)}
-          disabled={reel.length < 2}
-        >
-          {STRINGS.viewer.next}
-        </button>
-
-        {/* El mando del volumen, SOLO a pantalla completa y solo con
-            vídeo. Su sitio es el pie del chasis, que es donde lo pone la
-            referencia; aquí aparece porque a pantalla completa ese pie
-            está debajo del propio vídeo. Es la misma pieza, no una copia.
-
-            Con una foto no sale: un mando de volumen sobre una fotografía
-            no controla nada. */}
-        {fullscreen && current.kind === "video" && (
-          <VolumeControl
-            volume={volume}
-            muted={muted}
-            onVolume={setVolume}
-            onToggleMute={toggleMute}
-            volumeLabel={STRINGS.foot.volume}
-            muteLabel={STRINGS.foot.mute}
-            unmuteLabel={STRINGS.foot.unmute}
-          />
-        )}
-
-        {/* Solo cuando el visor ya ha dicho que no puede con la imagen.
-            No es un "abrir con" genérico: es la única salida que queda
-            para ese archivo, y sale únicamente en ese caso. */}
-        {noPicture === current.path && copyStatus === "failed" && (
-          <button
-            type="button"
-            className="cv-btn cv-out"
-            onClick={() => {
-              /* Si Windows no puede abrirlo tampoco, no se interrumpe a
-                 nadie: el aviso que hay encima ya explica la situación. */
-              void openInSystemPlayer(current.path).catch(() => {});
-            }}
-          >
-            {STRINGS.viewer.playInWindows}
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="cv-btn cv-out"
-          aria-pressed={fullscreen}
-          onClick={() => setFullscreen(!fullscreen)}
-        >
-          {fullscreen ? STRINGS.viewer.exitFullscreen : STRINGS.viewer.fullscreen}
-        </button>
-
-        <button type="button" className="cv-btn cv-out" onClick={close}>
-          {STRINGS.viewer.close}
-        </button>
-        </div>
+        <span className="viewer-name">{current.fileName}</span>
+        <span className="viewer-count">
+          {index + 1} / {reel.length}
+        </span>
       </div>
     </div>
   );

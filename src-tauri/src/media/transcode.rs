@@ -491,23 +491,95 @@ mod windows_impl {
         Ok((stream, index))
     }
 
+    /// Las dos frecuencias que acepta el codificador AAC de Windows.
+    ///
+    /// No es una preferencia: fuera de estas dos no codifica, y por eso
+    /// hay que remuestrear lo que graban las compactas de los 2000 —la
+    /// tarjeta de referencia va a 24 kHz.
+    const AAC_RATES: [u32; 2] = [44_100, 48_000];
+
+    /// A qué frecuencia pedirle el PCM al lector.
+    ///
+    /// La del archivo cuando el AAC la acepta —convertir de 48 a 48 no es
+    /// convertir, y cada remuestreo cuesta calidad— y 48 kHz cuando no.
+    pub(super) fn aac_rate_for(native: u32) -> u32 {
+        if AAC_RATES.contains(&native) {
+            native
+        } else {
+            48_000
+        }
+    }
+
     /// La pista de audio, si la hay. Que falte no rompe nada: un vídeo
     /// mudo se ve igual.
+    ///
+    /// # La ardilla
+    ///
+    /// Aquí estaba el fallo del audio acelerado, y conviene que quede
+    /// escrito porque la forma de medirlo también estaba mal.
+    ///
+    /// El tipo de salida AAC se fijaba a **48 kHz y 2 canales** pasara lo
+    /// que pasara, mientras que el de entrada era el que el lector
+    /// entregase. Con la tarjeta de referencia —**24 kHz mono**— el
+    /// lector seguía entregando 24 kHz mono, así que los mismos bytes se
+    /// reetiquetaban: cada dos muestras mono pasaban por una trama
+    /// estéreo, y esas tramas se reproducían a 48.000 en vez de a 24.000.
+    /// Dos por dos: la copia sonaba **cuatro veces más rápida**.
+    ///
+    /// Y no se veía comparando duraciones, que es lo que se hizo la
+    /// primera vez y dio «las conversiones salen bien»: la duración del
+    /// contenedor la escribe el escritor a partir de las MARCAS DE TIEMPO
+    /// de las muestras, que son correctas. Lo que mentía era el contenido.
+    /// Medido al decodificar, el original daba 5,973 s y la copia 1,493 s.
+    ///
+    /// Dos cosas lo impiden ahora, y hacen falta las dos:
+    ///
+    /// 1. El PCM que se le pide al lector va **completo** —con alineado y
+    ///    bytes por segundo—. Sin esos dos atributos el tipo está a
+    ///    medias, `SetCurrentMediaType` lo acepta igual y el lector no
+    ///    llega a montar el remuestreador.
+    /// 2. La salida se **calca de la entrada** en vez de escribirse
+    ///    aparte. Mientras los dos números se escriban en dos sitios,
+    ///    pueden discrepar; copiándolos, no.
     fn setup_audio(
         reader: &IMFSourceReader,
         writer: &IMFSinkWriter,
         stream: u32,
         source: &Path,
     ) -> CvResult<(u32, u32)> {
+        /* Qué trae el archivo, antes de pedir nada: de ahí sale a qué hay
+         * que convertir. */
+        // SAFETY: el primer tipo nativo de la pista de audio.
+        let native = unsafe { reader.GetNativeMediaType(stream, 0) }
+            .map_err(|e| failed_at("tipo-audio", source, e))?;
+        // SAFETY: lecturas de atributos; si faltan se supone lo corriente.
+        let (native_rate, native_channels) = unsafe {
+            (
+                native.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND).unwrap_or(48_000),
+                native.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS).unwrap_or(2),
+            )
+        };
+
+        let want_rate = aac_rate_for(native_rate);
+        /* Mono se queda mono. El AAC lo acepta, y duplicar el canal solo
+         * dobla los bytes sin añadir nada que oír. */
+        let want_channels = native_channels.clamp(1, 2);
+        let want_block = want_channels * 2; // 16 bits = 2 bytes por muestra
+
         /* PCM de 16 bits: es lo único que come el codificador AAC de
-         * Windows. El lector mete el remuestreador si hace falta — las
-         * cámaras viejas graban a 32 kHz y el AAC quiere 44,1 o 48. */
+         * Windows. Va COMPLETO —alineado y bytes por segundo incluidos—
+         * porque un tipo PCM a medias se acepta sin montar el
+         * remuestreador, y entonces el lector sigue entregando lo nativo. */
         let pcm = media_type(&[(&MF_MT_MAJOR_TYPE, Guid(MFMediaType_Audio)), (&MF_MT_SUBTYPE, Guid(MFAudioFormat_PCM))], source)?;
         // SAFETY: atributos por valor.
         unsafe {
             pcm.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16).map_err(|e| failed_at("tipo-audio", source, e))?;
-            pcm.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000).map_err(|e| failed_at("tipo-audio", source, e))?;
-            pcm.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2).map_err(|e| failed_at("tipo-audio", source, e))?;
+            pcm.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, want_rate).map_err(|e| failed_at("tipo-audio", source, e))?;
+            pcm.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, want_channels).map_err(|e| failed_at("tipo-audio", source, e))?;
+            pcm.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, want_block).map_err(|e| failed_at("tipo-audio", source, e))?;
+            pcm.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, want_rate * want_block)
+                .map_err(|e| failed_at("tipo-audio", source, e))?;
+            pcm.SetUINT32(&MF_MT_ALL_SAMPLES_INDEPENDENT, 1).map_err(|e| failed_at("tipo-audio", source, e))?;
         }
         // SAFETY: si no hay pista de audio, esto falla y se propaga.
         unsafe { reader.SetCurrentMediaType(stream, None, &pcm) }.map_err(|e| failed_at("tipo-audio", source, e))?;
@@ -516,12 +588,31 @@ mod windows_impl {
         let raw = unsafe { reader.GetCurrentMediaType(stream) }.map_err(|e| failed_at("tipo-audio", source, e))?;
         let input = sanitize_audio(&raw, source)?;
 
+        /* Lo ENTREGADO, que no tiene por qué ser lo pedido. */
+        // SAFETY: lecturas de atributos que `sanitize_audio` deja puestos.
+        let (rate, channels) = unsafe {
+            (
+                input.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND).unwrap_or(want_rate),
+                input.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS).unwrap_or(want_channels),
+            )
+        };
+
+        /* El lector no ha remuestreado a algo que el AAC sepa codificar.
+         * Entonces no hay conversión honesta posible, y la salida es
+         * quedarse sin sonido: quien llama convierte esto en un vídeo
+         * mudo. Un vídeo mudo se nota y se entiende; uno que suena a
+         * ardilla parece que el archivo estaba roto. */
+        if !AAC_RATES.contains(&rate) {
+            return Err(CvError::UnsupportedFormat { path: source.to_path_buf() });
+        }
+
         let aac = media_type(&[(&MF_MT_MAJOR_TYPE, Guid(MFMediaType_Audio)), (&MF_MT_SUBTYPE, Guid(MFAudioFormat_AAC))], source)?;
         // SAFETY: atributos por valor. 16.000 bytes/s son 128 kbps.
         unsafe {
             aac.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16).map_err(|e| failed_at("tipo-audio", source, e))?;
-            aac.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000).map_err(|e| failed_at("tipo-audio", source, e))?;
-            aac.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2).map_err(|e| failed_at("tipo-audio", source, e))?;
+            /* Calcados de la entrada, no escritos aparte: ver la cabecera. */
+            aac.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, rate).map_err(|e| failed_at("tipo-audio", source, e))?;
+            aac.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, channels).map_err(|e| failed_at("tipo-audio", source, e))?;
             aac.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 16_000)
                 .map_err(|e| failed_at("tipo-audio", source, e))?;
             /* En AAC la trama es de tamaño variable, así que el alineado
@@ -929,6 +1020,88 @@ mod tests {
             .expect("el parcial tiene que ser un MP4 legible");
     }
 
+    /// El sonido de la copia dura lo que el del origen, con una fuente
+    /// **mono** —que es donde todas las demás pruebas miraban a otro lado.
+    ///
+    /// # Lo que esta prueba SÍ cubre
+    ///
+    /// Que una entrada que no es 48 kHz estéreo sobrevive a la conversión
+    /// con su duración intacta, medida sobre el sonido **decodificado** y
+    /// no sobre la duración del contenedor. Esa distinción es media
+    /// lección del fallo: la duración del contenedor la escribe el
+    /// escritor a partir de las marcas de tiempo, que son correctas
+    /// aunque el contenido vaya al cuádruple de velocidad. Comparar
+    /// contenedores fue lo que dio por buena una conversión que sonaba a
+    /// ardilla.
+    ///
+    /// # Lo que NO cubre, y hay que saberlo
+    ///
+    /// **No reproduce el fallo de la tarjeta.** Se intentó: con la salida
+    /// cableada a 48 kHz estéreo otra vez, esta prueba sigue pasando,
+    /// porque cuando la frecuencia de entrada es legal para el AAC el
+    /// escritor interpone el remuestreador por su cuenta y tapa la
+    /// discrepancia.
+    ///
+    /// La tarjeta va a **24 kHz**, que el codificador AAC de Windows NO
+    /// acepta —`MFCreateSinkWriter` responde `0xC00D36B4` al pedirlo—, así
+    /// que **no se puede fabricar aquí un archivo como el de la cámara**:
+    /// la propia herramienta con la que se escribiría el señuelo se niega
+    /// a producirlo. Por eso el caso real vive en `transcode_real`, que
+    /// corre contra un archivo de verdad cuando se le da `CYBERVIEW_VIDEO`.
+    ///
+    /// Se deja escrito para que nadie vuelva a gastar la tarde en
+    /// intentarlo.
+    #[test]
+    fn el_sonido_de_la_copia_dura_lo_mismo_que_el_del_origen() {
+        let root = TempRoot::new();
+        let origen = root.0.join("mono-44k.mp4");
+        let destino = root.0.join("copia.mp4");
+
+        make_test_media_with_audio_at(&origen, 320, 240, 30, 44_100, 1);
+
+        let cancel = AtomicBool::new(false);
+        to_playable(&origen, &destino, &cancel, &mut |_| {})
+            .expect("un video de 44,1 kHz mono tiene que convertirse");
+
+        let antes = audio_seconds(&origen);
+        let despues = audio_seconds(&destino);
+
+        assert!(antes > 0.5, "el origen de prueba se quedó sin sonido: {antes:.3} s");
+
+        /* Un 10 % de margen: el AAC trabaja en tramas de 1024 muestras y
+         * rellena la última, así que la copia puede pasarse por unas
+         * centésimas. Lo que se caza aquí es un factor de 2 o de 4, no una
+         * trama de más. */
+        let razon = despues / antes;
+        assert!(
+            (0.9..=1.1).contains(&razon),
+            "el sonido de la copia dura {despues:.3} s contra {antes:.3} s del origen (x{razon:.2})"
+        );
+    }
+
+    /// A qué frecuencia se le pide el PCM al lector.
+    ///
+    /// Es la mitad del arreglo de la ardilla que SÍ cabe en una prueba
+    /// rápida: el codificador AAC de Windows solo acepta 44,1 y 48 kHz, y
+    /// lo que graban estas cámaras —24 o 32— hay que remuestrearlo. Lo
+    /// que no se puede es dejarlo pasar y reetiquetarlo, que es lo que
+    /// pasaba.
+    #[test]
+    #[cfg(windows)]
+    fn la_frecuencia_de_destino_es_una_que_el_aac_acepta() {
+        use super::windows_impl::aac_rate_for;
+
+        /* La tarjeta de referencia. */
+        assert_eq!(aac_rate_for(24_000), 48_000);
+        /* Otras compactas de la misma época. */
+        assert_eq!(aac_rate_for(32_000), 48_000);
+        assert_eq!(aac_rate_for(22_050), 48_000);
+        /* Y lo que ya vale se queda como está: remuestrear de 48 a 48 solo
+         * cuesta calidad. */
+        assert_eq!(aac_rate_for(44_100), 44_100);
+        assert_eq!(aac_rate_for(48_000), 48_000);
+    }
+
     /// Cancelar corta el bucle y no deja el destino como bueno.
     #[test]
     fn cancelar_corta() {
@@ -1002,6 +1175,23 @@ mod tests {
 
         match resultado {
             Ok(()) => {
+                /* Y lo que de verdad importa del sonido: que dure lo
+                 * mismo. Es el único sitio donde el caso de la tarjeta
+                 * —24 kHz mono, que el AAC no sabe codificar y hay que
+                 * remuestrear— se puede comprobar de punta a punta, porque
+                 * un señuelo así no se puede fabricar con Media Foundation.
+                 * Ver `el_sonido_de_la_copia_dura_lo_mismo_que_el_del_origen`. */
+                let antes = audio_seconds(&origen);
+                let despues = audio_seconds(&destino);
+                eprintln!("    sonido: origen {antes:.3} s  copia {despues:.3} s");
+                if antes > 0.5 {
+                    let razon = despues / antes;
+                    assert!(
+                        (0.9..=1.1).contains(&razon),
+                        "el sonido de la copia dura {despues:.3} s contra {antes:.3} s del                          origen (x{razon:.2}): eso es la ardilla"
+                    );
+                }
+
                 let bytes = std::fs::metadata(&destino).map(|m| m.len()).unwrap_or(0);
                 eprintln!(
                     "OK  {bytes} bytes en {:.1} s",
@@ -1036,12 +1226,132 @@ mod tests {
     /// le dan fotogramas NV12 hechos a mano en vez de leerlos de un
     /// archivo.
     fn make_test_video(path: &std::path::Path, width: u32, height: u32, frames: u32) {
-        make_test_media(path, width, height, frames, false);
+        make_test_media(path, width, height, frames, None);
     }
 
-    /// Igual, pero con pista de sonido.
+    /// Cuánto sonido hay DENTRO del archivo, en segundos.
+    ///
+    /// No es la duración del contenedor, y la diferencia es justo el
+    /// fallo que esta prueba vigila: la duración del contenedor la
+    /// escribe el escritor a partir de las marcas de tiempo, que son
+    /// correctas aunque el contenido no lo sea. Esto decodifica y cuenta
+    /// los bytes, que es lo que se oye.
+    ///
+    /// # La trampa de la que hay que salir para medir esto
+    ///
+    /// Se le pide el PCM **en los términos nativos del propio archivo** y
+    /// con el tipo COMPLETO, y las dos cosas importan.
+    ///
+    /// Pedirlo sin especificar —solo tipo mayor y subtipo— parece lo
+    /// natural y es justo lo que no se puede hacer: Media Foundation
+    /// responde con un tipo que dice **48 kHz estéreo** y después entrega
+    /// los bytes de 24 kHz mono que hay en el archivo, sin convertirlos.
+    /// Reetiqueta. Medido así, el original de la cámara daba 1,493 s en
+    /// vez de sus 5,973 s reales, y la prueba acusaba a la copia de un
+    /// fallo que estaba en el metro.
+    ///
+    /// Es **la misma trampa** que causó la ardilla en `setup_audio`, vista
+    /// desde el otro lado: allí se le pedía un PCM a medias, MF contestaba
+    /// que sí, y lo que llegaba no era lo que decía ser.
+    ///
+    /// Midiendo en lo nativo no hay conversión de por medio, así que no
+    /// hay nada que MF pueda fingir: los bytes son los que son.
+    fn audio_seconds(path: &std::path::Path) -> f64 {
+        use windows::core::HSTRING;
+        use windows::Win32::Media::MediaFoundation::*;
+        use windows::Win32::System::Com::{
+            CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED,
+        };
+
+        // SAFETY: la receta del SourceReader, con los punteros apuntando a
+        // locales que viven más que cada llamada.
+        unsafe {
+            let hr = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).unwrap();
+
+            let reader =
+                MFCreateSourceReaderFromURL(&HSTRING::from(path.as_os_str()), None).unwrap();
+
+            let stream = MF_SOURCE_READER_FIRST_AUDIO_STREAM.0 as u32;
+            reader
+                .SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false)
+                .unwrap();
+            reader.SetStreamSelection(stream, true).unwrap();
+
+            /* Lo que el archivo dice de sí mismo. */
+            let native = reader.GetNativeMediaType(stream, 0).unwrap();
+            let rate = native.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND).unwrap();
+            let channels = native.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS).unwrap();
+            let bits = 16u32;
+            let block = channels * bits / 8;
+
+            /* Y se le pide exactamente eso, completo: así no hay
+             * remuestreo de por medio y los bytes no pueden mentir. */
+            let pcm = MFCreateMediaType().unwrap();
+            pcm.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio).unwrap();
+            pcm.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM).unwrap();
+            pcm.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, bits).unwrap();
+            pcm.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, rate).unwrap();
+            pcm.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, channels).unwrap();
+            pcm.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, block).unwrap();
+            pcm.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, rate * block).unwrap();
+            reader.SetCurrentMediaType(stream, None, &pcm).unwrap();
+
+            let mut bytes: u64 = 0;
+            loop {
+                let mut flags = 0u32;
+                let mut sample: Option<IMFSample> = None;
+                reader
+                    .ReadSample(stream, 0, None, Some(&mut flags), None, Some(&mut sample))
+                    .unwrap();
+
+                if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+                    break;
+                }
+                let Some(sample) = sample else { continue };
+                bytes += u64::from(sample.GetTotalLength().unwrap());
+            }
+
+            let seconds = bytes as f64 / f64::from(rate * block);
+
+            /* Soltar COM antes de apagar la plataforma, como en
+             * `make_test_media`: liberar una interfaz cuando ya no hay COM
+             * se lleva el proceso entero sin dejar un mensaje. */
+            drop(native);
+            drop(pcm);
+            drop(reader);
+
+            let _ = MFShutdown();
+            if hr.is_ok() {
+                CoUninitialize();
+            }
+
+            seconds
+        }
+    }
+
+    /// Igual, pero con pista de sonido a 48 kHz estéreo.
     fn make_test_media_with_audio(path: &std::path::Path, width: u32, height: u32, frames: u32) {
-        make_test_media(path, width, height, frames, true);
+        make_test_media(path, width, height, frames, Some((48_000, 2)));
+    }
+
+    /// Y con la frecuencia y los canales que se pidan.
+    ///
+    /// Existe porque todas las demás pruebas usaban 48 kHz estéreo, que
+    /// era **exactamente** lo que el conversor tenía cableado en su tipo
+    /// de salida: con esa entrada no podía haber discrepancia, así que la
+    /// ardilla era invisible. Una prueba que usa las entradas cómodas
+    /// prueba otra cosa distinta de la que corre de verdad — la misma
+    /// lección que dejó escrita la prueba del `.cvpart`.
+    fn make_test_media_with_audio_at(
+        path: &std::path::Path,
+        width: u32,
+        height: u32,
+        frames: u32,
+        rate: u32,
+        channels: u32,
+    ) {
+        make_test_media(path, width, height, frames, Some((rate, channels)));
     }
 
     fn make_test_media(
@@ -1049,7 +1359,7 @@ mod tests {
         width: u32,
         height: u32,
         frames: u32,
-        with_audio: bool,
+        audio_cfg: Option<(u32, u32)>,
     ) {
         use windows::core::HSTRING;
         use windows::Win32::Media::MediaFoundation::*;
@@ -1090,13 +1400,15 @@ mod tests {
             /* La pista de sonido, cuando se pide. Silencio: lo que se
              * prueba es que el contenedor lleva dos pistas y que el
              * conversor las negocia, no cómo suena. */
-            let audio = if with_audio {
+            let audio = if let Some((rate, channels)) = audio_cfg {
+                let block = channels * 2; // 16 bits = 2 bytes por muestra
+
                 let aac = MFCreateMediaType().unwrap();
                 aac.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio).unwrap();
                 aac.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_AAC).unwrap();
                 aac.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16).unwrap();
-                aac.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000).unwrap();
-                aac.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2).unwrap();
+                aac.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, rate).unwrap();
+                aac.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, channels).unwrap();
                 aac.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 16_000).unwrap();
                 let index = writer.AddStream(&aac).unwrap();
 
@@ -1104,10 +1416,10 @@ mod tests {
                 pcm.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio).unwrap();
                 pcm.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM).unwrap();
                 pcm.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16).unwrap();
-                pcm.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000).unwrap();
-                pcm.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2).unwrap();
-                pcm.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, 4).unwrap();
-                pcm.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 192_000).unwrap();
+                pcm.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, rate).unwrap();
+                pcm.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, channels).unwrap();
+                pcm.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, block).unwrap();
+                pcm.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, rate * block).unwrap();
                 writer.SetInputMediaType(index, &pcm, None).unwrap();
 
                 Some((index, pcm))
@@ -1139,10 +1451,12 @@ mod tests {
                 writer.WriteSample(stream, &sample).unwrap();
             }
 
-            /* El sonido, en trozos de un fotograma: 1/30 de segundo a
-             * 48 kHz estéreo de 16 bits son 1600 muestras de 4 bytes. */
+            /* El sonido, en trozos de un fotograma. A 48 kHz estéreo de
+             * 16 bits, 1/30 de segundo son 1600 muestras de 4 bytes; con
+             * otra configuración, lo que salga de la misma cuenta. */
             if let Some((index, _)) = &audio {
-                let bytes = 1600 * 4;
+                let (rate, channels) = audio_cfg.unwrap();
+                let bytes = (rate / 30) * channels * 2;
                 for i in 0..frames {
                     let buffer = MFCreateMemoryBuffer(bytes).unwrap();
                     let mut data: *mut u8 = std::ptr::null_mut();

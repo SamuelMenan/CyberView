@@ -26,9 +26,12 @@
    * abierto es cuando más sentido tienen — literalmente es lo que se
    * está mirando por ellos.
    *
-   * Abajo, lo que ocupan los controles flotantes, para que no tapen la
-   * parte baja de la foto. */
-  padding: calc(16 * var(--cv-u)) calc(16 * var(--cv-u)) calc(44 * var(--cv-u));
+   * Abajo, lo que ocupa el rótulo flotante, para que no tape la parte
+   * baja de la foto. Eran 44du cuando ahí había además una fila de cinco
+   * botones; ahora es una sola línea de texto. Los dos iconos de las
+   * esquinas NO se descuentan a propósito: descontarlos por la derecha
+   * descentraría la foto, y en una esquina apenas tapan nada. */
+  padding: calc(16 * var(--cv-u)) calc(16 * var(--cv-u)) calc(30 * var(--cv-u));
 }
 
 /* Entra entera, sin recortar, y **se ajusta al hueco en los dos
@@ -67,43 +70,18 @@
    * mandos se partía en tres aunque cupiera entera. */
   width: max-content;
   max-width: calc(100% - 2 * var(--cv-grid-3));
-  display: flex;
-  /* Dos filas: el rótulo del archivo y, debajo, los mandos.
+  /* UNA fila: el nombre y el contador.
    *
-   * Era una sola, y el nombre —lo único de la fila que encoge— se quedaba
-   * en CERO píxeles: salía "M.." con los puntos suspensivos comiéndose el
-   * archivo entero. Pasó al añadir FULL SCREEN, el rótulo más largo de
-   * los cuatro botones.
-   *
-   * Lo primero que probé fue `flex-wrap`, y era peor: con la barra
-   * estrecha cada pieza caía a su propia fila y el aviso acababa midiendo
-   * 300px de alto encima del vídeo. Dos filas fijas no dependen de cuánto
-   * quepa. */
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--cv-grid);
-  padding: var(--cv-grid) var(--cv-grid-2);
-  background: var(--cv-band);
-}
-
-/* El rótulo: nombre a la izquierda, contador a la derecha. */
-.viewer-caption {
+   * Eran dos, con los mandos debajo, y hubo que separarlas porque el
+   * nombre —lo único que encoge— se quedaba en cero píxeles y salía
+   * "M..". Ahora los mandos no están: son dos iconos en las esquinas, así
+   * que el rótulo vuelve a tener su fila entera para él y el problema se
+   * fue con la causa. */
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--cv-grid-2);
-}
-
-/* Los mandos. `wrap` aquí sí, como último recurso en una ventana
- * diminuta: si no caben cuatro botones, es mejor una fila más que un
- * rótulo cortado. */
-.viewer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--cv-grid);
-  column-gap: var(--cv-grid-2);
+  padding: var(--cv-grid) var(--cv-grid-2);
+  background: var(--cv-band);
 }
 
 .viewer-name {
@@ -121,6 +99,7 @@
 
 .viewer-count {
   flex: 0 0 auto;
+  margin-left: auto;
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
   /* Tabular: el contador cambia al pasar y las cifras no pueden bailar. */
@@ -128,21 +107,80 @@
   color: var(--cv-osd-dim);
 }
 
-.viewer-actions > .cv-btn {
-  flex: 0 0 auto;
-  /* Más estrecho que el botón de formulario: aquí son cuatro seguidos y
-   * el ancho mínimo del kit los mandaría fuera del escenario. */
-  min-width: calc(56 * var(--cv-u));
+/* ── Los dos mandos de las esquinas ──────────────────────────────────
+ *
+ * Cerrar arriba a la derecha y pantalla completa abajo a la derecha, los
+ * dos solo con su icono.
+ *
+ * # Por qué en las esquinas y no en una barra
+ *
+ * Porque lo que hay debajo es la foto, y una barra de cinco botones
+ * rotulados en mitad del borde inferior le comía una franja entera. En
+ * las esquinas ocupan el sitio donde una foto centrada con `contain` casi
+ * nunca tiene nada que mirar.
+ *
+ * # Por qué cuadrados
+ *
+ * Porque `CLAUDE.md` deja cinco excepciones al `border-radius: 0` y esta
+ * no es una de ellas: son controles de interior sobre el escenario, no
+ * teclas de un aparato como las del transporte. `.cv-out` les da el bisel
+ * duro de 1px del kit, que es el mismo relieve que tenían de botones
+ * rotulados — lo que cambia es el contenido, no el sistema.
+ */
+.viewer-key {
+  position: absolute;
+  z-index: 2;
+  /* Arriba el de cerrar; abajo, en la otra esquina, el de pantalla
+   * completa. Es el reparto de cualquier visor: salir arriba, ver más
+   * abajo. */
+  top: var(--cv-grid-3);
+  right: var(--cv-grid-3);
+  width: calc(24 * var(--cv-u));
+  height: calc(24 * var(--cv-u));
+  display: grid;
+  place-items: center;
+  /* Ni `border` ni `border-radius` aquí: los pone `.cv-out`, y esta hoja
+   * se carga DESPUÉS de `chrome.css`, así que declararlos borraría el
+   * bisel del kit en vez de completarlo. Lo único que falta es la
+   * superficie, que `.cv-out` no pinta. */
+  padding: 0;
+  background: var(--cv-face-grad);
+  color: var(--cv-ink);
+  cursor: default;
 }
 
-/* El mando del volumen, cuando el visor lo aloja a pantalla completa.
+.viewer-key.is-foot {
+  top: auto;
+  bottom: var(--cv-grid-3);
+}
+
+.viewer-key:hover {
+  background: var(--cv-light);
+}
+
+.viewer-key svg {
+  width: calc(14 * var(--cv-u));
+  height: calc(14 * var(--cv-u));
+  display: block;
+}
+
+.viewer-key:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(-3 * var(--cv-u));
+}
+
+/* La última salida, dentro del aviso que la explica.
  *
- * Solo cambia el color: en el pie del chasis hereda tinta, y aquí está
- * sobre el escenario negro, donde la tinta oscura no pasa AA. Es la regla
- * de `CLAUDE.md` sobre los colores de lectura — sobre escenario, OSD. La
- * geometría no se toca: es la misma pieza. */
-.viewer-bar .volume {
-  color: var(--cv-osd);
+ * El aviso lleva `pointer-events: none` para no robarle el clic al
+ * escenario —que reproduce y pausa—, así que el botón tiene que
+ * recuperarlo para sí mismo. */
+.viewer-escape {
+  pointer-events: auto;
+  margin-top: var(--cv-grid);
+}
+
+.viewer-notice-text {
+  margin: 0;
 }
 
 /* "Suena pero no se ve".
