@@ -148,11 +148,17 @@ If a task seems to require writing to the source, stop and ask.
 - `border-radius: 0` on every interior control.
   Five exceptions, and only five: the outer window shell
   (`--cv-radius-shell`), the library rail tabs (right edge rounded), the
-  circular transport button, the radio button, and the LED dot. The rule
+  transport bar's buttons, the radio button, and the LED dot. The rule
   exists so that **rectangles** never get rounded — that is what turns
   this into a 2020 UI. The last two are round because the shape *is* the
   meaning of the control: a square radio is a checkbox, a square LED is
   not an LED. When in doubt, it is square.
+  The transport exception is the whole row and not only the big knob.
+  It used to read "the circular transport button", singular, from when
+  play was the only one built. In the reference every control in that
+  bar is a disc — stop, previous, next and the two skips — and a square
+  stop next to a round play reads as two devices sharing one bar. They
+  are the keys of an appliance, and the shape is what says so.
 - **Depth** comes from 1px hard offsets, never blur. Shell depth may use
   soft shading (`--cv-shell-shade`), as may menus and modals.
   **Light is not depth**, but it is also not free: emission is for lamps

@@ -275,9 +275,15 @@ estrena el LED de la franja de estado.
 Las que un lote de componentes nuevos rompe sin querer:
 
 - **`border-radius: 0`** en todo control interior. **Cinco excepciones**:
-  carcasa, pestañas del riel, botón de transporte, radio y punto de LED.
+  carcasa, pestañas del riel, botones de transporte, radio y punto de LED.
   Las dos últimas son redondas porque **la forma es el significado**: un
   radio cuadrado es una casilla, un LED cuadrado no es un LED.
+  La tercera está en **plural** desde que la barra tiene sus ocho mandos,
+  y antes decía "botón de transporte" solo porque el redondo grande era
+  el único construido. En `Windows-Media-Player-9.png` son discos todos
+  —paro, anterior, siguiente y los dos saltos—, y un paro cuadrado al
+  lado de un play redondo se lee como dos aparatos compartiendo una
+  barra. Son las teclas de un aparato, y la forma es lo que lo dice.
 - **Relieve solo con `.cv-out` / `.cv-in` / pulsado.** Si hace falta un
   tratamiento nuevo —el grabado del deshabilitado— va a `chrome.css` como
   clase del sistema, no suelto en un componente.
