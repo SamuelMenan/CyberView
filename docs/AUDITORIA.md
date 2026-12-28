@@ -1,6 +1,6 @@
 # Auditoría de CyberView
 
-Fecha: 27 de diciembre de 2026. Estado revisado: rama `main`, commit `b576558`, **más los cambios sin commit**.
+Fecha: 27 de diciembre de 2026. Estado revisado: rama `main`, commit `702fb0b`, **más los cambios sin commit**.
 No se ha modificado código. Las pruebas de reproducción se escribieron fuera del proyecto.
 
 ## Resumen
