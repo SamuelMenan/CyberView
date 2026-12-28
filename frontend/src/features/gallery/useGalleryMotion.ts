@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { useUi } from "../../store/ui";
 import { useLeave } from "../../ui/useLeave";
-import { canMove, play } from "../../utils/motion";
+import { canMove, dropAfter, ghostBox, play } from "../../utils/motion";
 import { land, noteOpening, showShot, takeLeaving } from "../shared/flight";
 
 /** De una celda a la siguiente, y lo más que espera la última. */
@@ -71,4 +71,35 @@ export function useGalleryMotion(root: RefObject<HTMLElement | null>, show: stri
       if (id) cellOf(copy, id)?.querySelector(".cell-well")?.setAttribute("data-awaiting", "");
     },
   });
+}
+
+/** El marco de la elegida se desliza de una foto a otra. */
+export function useMarkGlide(root: RefObject<HTMLElement | null>, selectedId: string | null): void {
+  const before = useRef(selectedId);
+  useLayoutEffect(() => {
+    const from = before.current;
+    before.current = selectedId;
+    const gallery = root.current;
+    const runway = gallery?.querySelector<HTMLElement>(".library-runway");
+    if (!gallery || !runway || from === null || selectedId === null || from === selectedId || !canMove()) return;
+    /* Con la flecha mantenida sale de donde vaya el anterior. */
+    const travelling = runway.querySelector<HTMLElement>(":scope > [data-ghost]");
+    const start = (travelling ?? cellOf(gallery, from))?.getBoundingClientRect();
+    travelling?.remove();
+    const cell = cellOf(gallery, selectedId);
+    if (!start || !cell) return;
+    const end = cell.getBoundingClientRect();
+    const box = ghostBox(runway, end, "under");
+    box.classList.add("cell-mark");
+    dropAfter(box, play(box, [
+      { transform: `translate(${start.left - end.left}px, ${start.top - end.top}px)` },
+      { transform: "none" },
+    ], "move"));
+    /* El suyo no se enciende hasta que llega el que viaja. */
+    play(cell, [
+      { backgroundColor: "transparent", outlineColor: "transparent", easing: "step-end" },
+      { backgroundColor: "transparent", outlineColor: "transparent", offset: 0.5, easing: "step-end" },
+      {},
+    ], "move");
+  }, [root, selectedId]);
 }

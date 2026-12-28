@@ -1,0 +1,49 @@
+/* La bienvenida. Sobre el escenario negro: INTERIOR. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--cv-grid-2);
+  height: 100%;
+  padding: var(--cv-grid-4);
+  overflow-y: auto;
+  text-align: center;
+  color: var(--cv-osd);
+}
+
+/* Solo el emblema, como en About. */
+.welcome-logo {
+  object-view-box: inset(42px 95px 90px 103px);
+  width: calc(96 * var(--cv-u));
+  height: auto;
+}
+
+.welcome-title {
+  font-size: calc(18 * var(--cv-u));
+}
+
+.welcome-text {
+  text-wrap: balance;
+  max-width: calc(270 * var(--cv-u));
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd-dim);
+}
+
+.welcome-start {
+  margin-top: var(--cv-grid-2);
+}
+
+/* Primero el emblema, luego lo demás, de arriba abajo. */
+.welcome > * {
+  animation: welcome-in var(--cv-wide-time) var(--cv-wide-curve) 300ms backwards;
+}
+
+.welcome > :nth-child(2) { animation-delay: 480ms; }
+.welcome > :nth-child(3) { animation-delay: 560ms; }
+.welcome > :nth-child(4) { animation-delay: 640ms; }
+.welcome > :nth-child(5) { animation-delay: 760ms; }
+
+@keyframes welcome-in {
+  from { opacity: 0; transform: translateY(calc(14 * var(--cv-u))) scale(0.9); }
+}

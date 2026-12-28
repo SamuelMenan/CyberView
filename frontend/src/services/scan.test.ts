@@ -73,7 +73,7 @@ describe("scanFolder", () => {
 
     await expect(scanFolder("E:\\DCIM")).rejects.toEqual({
       code: "unexpected",
-      message: "Something went wrong inside CyberView.",
+      message: "Something went wrong inside CyberView. Try again.",
     });
   });
 });

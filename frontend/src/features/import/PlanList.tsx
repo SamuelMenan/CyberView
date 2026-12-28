@@ -2,6 +2,7 @@ import { memo, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ImportPlan, Verification } from "../../types/import";
 import type { Resolution } from "../../types/importRun";
+import { fadeRunway } from "../../ui/fadeEdges";
 import { du } from "../../utils/metrics";
 import ImportRow from "./ImportRow";
 import type { Resolutions } from "./useDecisions";
@@ -28,8 +29,9 @@ function PlanList({ plan, resolutions, verdicts, verifying, disabled, onResolve,
     overscan: 8,
   });
   return (
-    <div className="import-list" ref={scrollRef}>
-      <div className="import-runway" style={{ height: rows.getTotalSize() }}>
+    <div className="import-list cv-edges">
+      <div className="import-scroll" ref={scrollRef}>
+      <div className="import-runway" ref={fadeRunway} style={{ height: rows.getTotalSize() }}>
         {rows.getVirtualItems().map(({ key, index, start }) => {
           const entry = plan.entries[index];
           return (
@@ -47,6 +49,7 @@ function PlanList({ plan, resolutions, verdicts, verifying, disabled, onResolve,
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );

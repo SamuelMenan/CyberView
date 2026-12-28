@@ -306,7 +306,12 @@
   margin: 0;
   max-width: calc(320 * var(--cv-u));
   font-size: var(--cv-fs-ui);
+  text-wrap: balance;
   color: var(--cv-osd-dim);
+}
+
+.cv-empty > button {
+  margin-top: var(--cv-grid-2);
 }
 
 /* El error, sobre escenario o pozo. Sin icono y sin caja: el color ya es
@@ -323,7 +328,6 @@
 .cv-rolling > span {
   display: inline-block;
   white-space: pre;
-  animation: digit-in var(--cv-move);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -368,4 +372,37 @@
 .cv-progress[role="slider"]:focus-visible {
   outline: 1px dotted var(--cv-focus);
   outline-offset: -3px;
+}
+
+/* Una lista que sigue se apaga hacia el borde en vez de cortarse. Hacia
+ * dónde sigue lo dice `ui/fadeEdges.ts`. */
+.cv-edges {
+  position: relative;
+}
+
+.cv-edges::before,
+.cv-edges::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0 calc(4 * var(--cv-u));
+  height: calc(26 * var(--cv-u));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.cv-edges::before {
+  top: 0;
+  background: linear-gradient(var(--cv-stage), transparent);
+}
+
+.cv-edges::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--cv-stage));
+}
+
+.cv-edges[data-above]::before,
+.cv-edges[data-below]::after {
+  opacity: 1;
 }

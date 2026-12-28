@@ -32,7 +32,11 @@ interface WindowState {
   /** El visor ocupa el monitor. La carcasa sigue debajo. */
   fullscreen: boolean;
   /** Prepara la ventana y la enseña. Una vez, antes de montar. */
-  open: (options: { largeText: boolean; mode?: WindowMode; scale?: number }) => Promise<void>;
+  open: (options: {
+    largeText: boolean; mode?: WindowMode; scale?: number;
+    /** Lo que hay que esperar antes de enseñarla. */
+    ready?: Promise<unknown>;
+  }) => Promise<void>;
   setLargeText: (on: boolean) => void;
   setFullscreen: (on: boolean) => void;
   /** Órdenes con dirección. El modo cambia cuando Windows lo confirma. */
@@ -132,8 +136,8 @@ export const useWindow = create<WindowState>((set, get) => {
       }
       /* PASE LO QUE PASE: una ventana que no aparece parece un programa
        * que no arranca. */
+      await options.ready;
       await showWindow().catch(() => {});
-
       if (options.mode) return;
       try {
         /* Después de asentarse, y sin guardarlo: esto comprueba lo que se

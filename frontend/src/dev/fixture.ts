@@ -341,6 +341,10 @@ export function seedDemo(): void {
   if (!isDemo()) return;
   setStandIn(demoThumb);
 
+  const show = new URLSearchParams(window.location.search).get("show");
+  /* Las pantallas de antes de tener nada: `?show=welcome` y `?show=empty`. */
+  if (show === "welcome") useUi.getState().setView("welcome");
+  if (show === "welcome" || show === "empty") return;
   seedDrive();
 
   /* `?demo=1&source=1` se queda en la pantalla de origen.
@@ -430,6 +434,16 @@ function seedDrive(): void {
  * del pie. */
 function seedCopying(): void {
   const params = new URLSearchParams(window.location.search);
+  /* `?copying=done` deja la copia terminada, y `?search=…` la búsqueda puesta. */
+  const search = params.get("search");
+  if (search !== null) useUi.getState().setSearch(search);
+  if (params.get("copying") === "done") {
+    useImportRun.setState({
+      status: "done", done: 24, total: 24, bytes: 71_000_000, reset: () => {},
+      summary: { copied: 24, skipped: 0, failed: 0, bytes: 71_000_000, cancelled: false },
+    });
+    return;
+  }
   if (params.get("copying") !== "1") return;
 
   useImportRun.setState({

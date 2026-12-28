@@ -13,6 +13,7 @@ describe("viewer keyboard", () => {
     expect(controls.toggle).not.toHaveBeenCalled();
     expect(controls.setVolume).not.toHaveBeenCalled();
     expect(controls.toggleMute).not.toHaveBeenCalled();
+    expect(controls.close).toHaveBeenCalledOnce();
     fireEvent.keyDown(document, { key: "ArrowRight" });
     expect(controls.step).toHaveBeenCalledWith(1);
   });

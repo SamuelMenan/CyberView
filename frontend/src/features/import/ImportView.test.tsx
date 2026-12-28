@@ -25,7 +25,7 @@ beforeEach(() => {
   api.cancelPlan.mockResolvedValue(true);
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
-    return this.className === "import-list" ? 400 : 20;
+    return this.classList.contains("import-scroll") ? 400 : 20;
   });
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
   useSettings.setState({ destination: "D:" });

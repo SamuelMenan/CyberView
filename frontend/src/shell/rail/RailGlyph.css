@@ -33,3 +33,8 @@
 @keyframes glyph-nudge { from { transform: translateX(-5px); opacity: 0; } }
 @keyframes glyph-drop { from { transform: translateY(-6px); opacity: 0; } }
 @keyframes glyph-turn { from { transform: rotate(-90deg); } }
+
+/* Al abrir el programa salen uno detrás de otro. */
+:root[data-opening] .rail-glyph {
+  animation: glyph-pop var(--cv-press) 160ms backwards;
+}

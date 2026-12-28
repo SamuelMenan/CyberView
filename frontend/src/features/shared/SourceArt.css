@@ -1,0 +1,37 @@
+/* La cámara y su tarjeta. Trazo fino de pantalla de cámara, sin relleno. */
+.source-art {
+  flex: 0 0 auto;
+  width: calc(92 * var(--cv-u));
+  height: calc(74 * var(--cv-u));
+  fill: var(--cv-stage);
+  stroke: var(--cv-osd-dim);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.source-art-card {
+  stroke: var(--cv-osd);
+  transition: transform var(--cv-wide-time) var(--cv-wide-curve);
+  /* Al aparecer hace el gesto una vez: esto va aquí dentro. */
+  animation: source-hint 1100ms ease-in-out 300ms;
+}
+
+.source-art[data-in] > .source-art-card {
+  transform: translateY(-19px);
+  animation: none;
+}
+
+.source-art-lamp {
+  fill: var(--cv-osd-dim);
+  stroke: none;
+  transition: fill 200ms ease-out 260ms;
+}
+
+.source-art[data-in] > .source-art-lamp {
+  fill: var(--cv-phosphor);
+}
+
+@keyframes source-hint {
+  45%, 60% { transform: translateY(-9px); }
+}

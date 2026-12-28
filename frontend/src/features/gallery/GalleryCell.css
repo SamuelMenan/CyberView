@@ -37,7 +37,8 @@
 /* Seleccionada: relleno azul —la convención de selección de siempre—
  * más un canto ÁMBAR, que es como una cámara marca el fotograma
  * elegido en reproducción. Sin halo: el marco basta. */
-.cell.is-selected {
+.cell.is-selected,
+.cell-mark {
   background: var(--cv-select);
   outline: var(--cv-hairline) solid var(--cv-active);
   outline-offset: calc(-1 * var(--cv-hairline));

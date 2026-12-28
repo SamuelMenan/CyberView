@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import AppShell from "./AppShell";
+import { appMounted } from "./startup";
 import AboutView from "../features/about/AboutView";
 import CacheView from "../features/cache/CacheView";
 import DiagnosticsView from "../features/diagnostics/DiagnosticsView";
@@ -7,6 +9,7 @@ import ImportView from "../features/import/ImportView";
 import LibraryView from "../features/gallery/LibraryView";
 import SettingsView from "../features/settings/SettingsView";
 import ViewerView from "../features/viewer/ViewerView";
+import WelcomeView from "../features/welcome/WelcomeView";
 import { useUi } from "../store/ui";
 
 /* Qué se enseña dentro del aparato. Nada más.
@@ -23,6 +26,7 @@ import { useUi } from "../store/ui";
  * leerlo dos veces para saber qué cae en el último `else`. Una tabla dice
  * lo mismo y se amplía sin tocar la expresión. */
 const VIEWS = {
+  welcome: WelcomeView,
   home: HomeView,
   library: LibraryView,
   import: ImportView,
@@ -36,6 +40,7 @@ const VIEWS = {
 export default function App() {
   const view = useUi((s) => s.view);
   const View = VIEWS[view];
+  useEffect(appMounted, []);
 
   return (
     <AppShell>

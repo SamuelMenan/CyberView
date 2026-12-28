@@ -103,19 +103,14 @@ function GalleryCell({
        * o el foco lleva a un sitio donde no se puede hacer nada. Espacio
        * además se previene: en un elemento enfocable desplaza la página.
        *
-       * Enter ABRE y espacio elige, que es el reparto de Windows desde
-       * siempre. Antes los dos elegían, y entonces desde el teclado no
-       * había forma de entrar en una foto. */
+       * Los dos ABREN: Espacio es el vistazo rápido, y en el visor vuelve.
+       * Elegir ya lo hacen las flechas. */
       onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          onSelect?.(id ?? "");
-          onOpen?.(id ?? "");
-          return;
-        }
-        if (event.key !== " ") return;
+        if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
+        if (event.repeat) return;
         onSelect?.(id ?? "");
+        onOpen?.(id ?? "");
       }}
     >
       <div className="cell-well cv-in">

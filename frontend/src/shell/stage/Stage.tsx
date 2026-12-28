@@ -19,7 +19,7 @@ export default function Stage({ view, header, dropping, marks, children }: {
   return (
     <div className={`stage cv-in${dropping ? " is-drop" : ""}${marks ? " has-marks" : ""}`}>
       {header}
-      <div className="stage-content" ref={content}>{children}</div>
+      <div className="stage-content cv-edges" ref={content}>{children}</div>
     </div>
   );
 }

@@ -12,6 +12,8 @@ import "../styles/motion.css";
 import App from "./App";
 import { CrashBoundary, installCrashReport, reportCrash } from "./crash";
 import { prepare } from "./startup";
+import { isFirstRun } from "../services/firstRun";
+import { useUi } from "../store/ui";
 
 /* Lo primero de todo: una ventana sin marco no sabe decir que se ha roto.
  * Sin esto, un fallo al arrancar es una mancha del color del chasis. */
@@ -24,6 +26,7 @@ async function start(): Promise<void> {
     installDev();
   } else {
     prepare({});
+    if (isFirstRun()) useUi.getState().setView("welcome");
   }
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

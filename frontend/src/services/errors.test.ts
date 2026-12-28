@@ -33,7 +33,7 @@ describe("toCvError", () => {
     const result = toCvError(rejection);
 
     expect(result.code).toBe(UNEXPECTED);
-    expect(result.message).toBe("Something went wrong inside CyberView.");
+    expect(result.message).toBe("Something went wrong inside CyberView. Try again.");
   });
 
   /* La afirmación de verdad: mire lo que mire el usuario, no hay ruido

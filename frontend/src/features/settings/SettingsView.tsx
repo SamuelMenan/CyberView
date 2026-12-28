@@ -4,11 +4,13 @@ import "./SettingsView.css";
 
 import { chooseFolder } from "../../services/dialog";
 import { defaultDestination } from "../../services/import";
+import { chime } from "../../services/sound";
 import { THUMB_STEPS, type ThumbStep } from "../../services/thumbs";
 import type { Theme } from "../../services/settings";
 import { useNotice } from "../../store/notice";
 import { useSettings } from "../../store/settings";
 import { STRINGS } from "../../strings";
+import { fadeEdges } from "../../ui/fadeEdges";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * SettingsView — los tres ajustes que el programa sabe usar.
@@ -48,6 +50,8 @@ export default function SettingsView() {
   const destination = useSettings((s) => s.destination);
   const largeText = useSettings((s) => s.largeText);
   const setLargeText = useSettings((s) => s.setLargeText);
+  const sounds = useSettings((s) => s.sounds);
+  const setSounds = useSettings((s) => s.setSounds);
   const setDestination = useSettings((s) => s.setDestination);
 
   /* La sugerencia de Rust, solo para enseñarla mientras no haya elección.
@@ -82,7 +86,7 @@ export default function SettingsView() {
   };
 
   return (
-    <div className="settings">
+    <div className="settings" ref={fadeEdges}>
       <h1 className="settings-title">{STRINGS.settings.title}</h1>
 
       <section className="settings-group">
@@ -129,6 +133,7 @@ export default function SettingsView() {
           Dos opciones en un radiogroup y no una casilla: "ON/OFF" dice
           qué está puesto ahora sin tener que interpretar una marca, y
           deja sitio a un tercer paso el día que haga falta. */}
+      <div className="settings-pair">
       <section className="settings-group">
         <h2 className="settings-key">{STRINGS.settings.largeText}</h2>
         <div
@@ -151,6 +156,30 @@ export default function SettingsView() {
         </div>
         <p className="settings-hint">{STRINGS.settings.largeTextHint}</p>
       </section>
+
+      <section className="settings-group">
+        <h2 className="settings-key">{STRINGS.settings.sounds}</h2>
+        <div className="settings-row cv-well" role="radiogroup" aria-label={STRINGS.settings.sounds}>
+          {[false, true].map((value) => (
+            <label key={String(value)} className="cv-chk">
+              <input
+                type="radio"
+                name="cv-sounds"
+                checked={value === sounds}
+                onChange={() => {
+                  setSounds(value);
+                  /* Al encenderlos se oye cómo suenan. */
+                  if (value) void chime("card").catch(() => {});
+                }}
+              />
+              <span className="cv-rad-box" aria-hidden="true" />
+              {value ? STRINGS.settings.largeTextOn : STRINGS.settings.largeTextOff}
+            </label>
+          ))}
+        </div>
+        <p className="settings-hint">{STRINGS.settings.soundsHint}</p>
+      </section>
+      </div>
 
       <section className="settings-group">
         <h2 className="settings-key">{STRINGS.settings.destination}</h2>

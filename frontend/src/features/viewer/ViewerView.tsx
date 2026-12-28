@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import "./ViewerView.css";
 import PhotoViewer, { type PhotoMemory } from "./PhotoViewer";
 import VideoViewer from "./VideoViewer";
+import ViewerAmbient from "./ViewerAmbient";
 import ViewerControls from "./ViewerControls";
 import ViewerFilmstrip from "./ViewerFilmstrip";
 import ViewerInfo from "./ViewerInfo";
@@ -52,6 +53,7 @@ export default function ViewerView() {
   return <div ref={root} tabIndex={-1} data-fullscreen={fullscreen || undefined} {...handlers}
     className={`viewer${fullscreen && quiet && !menuOpen ? " is-quiet" : ""}`}>
     <div className="viewer-frame">
+      <ViewerAmbient src={current.kind === "image" ? wholeThumbUrl(current.path, thumbPixels) : null} />
       {current.kind === "image"
         ? <PhotoViewer key={current.path} id={current.id} src={source.src} name={current.fileName}
           placeholder={wholeThumbUrl(current.path, thumbPixels)} onReady={onReady}

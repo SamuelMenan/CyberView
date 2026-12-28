@@ -48,6 +48,8 @@ export interface Settings {
    * mejor, se lee apretado.
    */
   largeText: boolean;
+  /** Los avisos de tarjeta conectada y copia terminada. */
+  sounds: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,6 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   thumbStep: THUMB_STEPS[0],
   destination: null,
   largeText: false,
+  sounds: true,
 };
 
 const KEY = "cv.settings";
@@ -93,6 +96,7 @@ export function readSettings(): Settings {
           ? bag.destination
           : DEFAULT_SETTINGS.destination,
       largeText: typeof bag.largeText === "boolean" ? bag.largeText : DEFAULT_SETTINGS.largeText,
+      sounds: typeof bag.sounds === "boolean" ? bag.sounds : DEFAULT_SETTINGS.sounds,
     };
   } catch {
     return DEFAULT_SETTINGS;

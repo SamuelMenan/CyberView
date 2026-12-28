@@ -58,10 +58,67 @@
 }
 
 .import-list {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
   background: var(--cv-well);
+  /* Lo que se apaga por los bordes se apaga hacia el pozo. */
+  --cv-stage: var(--cv-well);
+}
+
+.import-scroll {
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* ── A salvo ───────────────────────────────────────────────────────── */
+
+.import-done {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--cv-grid);
+  overflow: hidden;
+  text-align: center;
+}
+
+.import-fan {
+  display: flex;
+  justify-content: center;
+  padding: calc(12 * var(--cv-u)) 0 calc(18 * var(--cv-u));
+}
+
+/* Cada foto se reparte desde el centro: `--fan-at` va de −2 a 2. */
+.import-fan > img {
+  width: calc(88 * var(--cv-u));
+  height: calc(66 * var(--cv-u));
+  margin-inline: calc(-18 * var(--cv-u));
+  object-fit: cover;
+  border: calc(2 * var(--cv-u)) solid var(--cv-osd);
+  transform: translateY(calc(var(--fan-at) * var(--fan-at) * 4 * var(--cv-u))) rotate(calc(var(--fan-at) * 9deg));
+  animation: fan-open var(--cv-wide-time) var(--cv-wide-curve) 120ms backwards;
+}
+
+@keyframes fan-open {
+  from { opacity: 0; transform: translate(calc(var(--fan-at) * -52 * var(--cv-u)), calc(24 * var(--cv-u))) scale(0.7); }
+}
+
+.import-safe {
+  font-family: var(--cv-font-tech);
+  font-size: calc(30 * var(--cv-u));
+  line-height: 1;
+  color: var(--cv-phosphor);
+  animation: settle var(--cv-press) 260ms backwards;
+}
+
+.import-safe-text {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd);
+  animation: settle var(--cv-press) 340ms backwards;
 }
 
 /* El alto de todas las filas, aunque solo se monten las que se ven. */

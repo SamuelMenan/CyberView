@@ -47,10 +47,6 @@
   90% { transform: translateX(calc(1 * var(--cv-u))); }
 }
 
-@keyframes digit-in {
-  from { opacity: 0; transform: translateY(70%); }
-}
-
 @keyframes dot-in {
   from { scale: 0; }
 }

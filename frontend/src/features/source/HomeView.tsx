@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 
 import "./HomeView.css";
 
+import SourceArt from "../shared/SourceArt";
 import CameraCard from "./CameraCard";
 import { useScan } from "./useScan";
 import { cameraCards } from "../../services/drives";
@@ -61,6 +62,8 @@ export default function HomeView() {
           {/* La tarjeta manda sobre el mensaje vacío: si hay una puesta,
               decir NO SOURCE SELECTED encima sería el programa ignorando
               lo que tiene delante. Sin tarjeta, el mensaje de siempre. */}
+          {/* Con dos tarjetas no cabe, y ya no hace falta explicar nada. */}
+          {cards.length < 2 && <SourceArt connected={cards.length > 0} />}
           {cards.length > 0 ? (
             <div className="home-cards">
               {cards.map((drive) => (

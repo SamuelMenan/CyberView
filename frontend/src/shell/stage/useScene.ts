@@ -3,7 +3,7 @@ import type { View } from "../../store/ui";
 import { play } from "../../utils/motion";
 
 /** El orden del menú: decide si la pantalla nueva llega de arriba o de abajo. */
-const ORDER: View[] = ["home", "library", "import", "settings", "cache", "diagnostics", "about"];
+const ORDER: View[] = ["welcome", "home", "library", "import", "settings", "cache", "diagnostics", "about"];
 
 /** La pantalla nueva llega desde un poco más atrás y se asienta. */
 export function useScene(content: RefObject<HTMLElement | null>, view: View): void {

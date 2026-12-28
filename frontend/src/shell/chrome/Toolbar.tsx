@@ -7,6 +7,7 @@ import "../../ui/Menu.css";
 import type { RailTab } from "../../types/rail";
 import { THUMB_STEPS, type ThumbStep } from "../../services/thumbs";
 import { useSettings } from "../../store/settings";
+import { useReel } from "../../store/useReel";
 import { useUi } from "../../store/ui";
 import { STRINGS } from "../../strings";
 
@@ -59,6 +60,9 @@ export default function Toolbar<T extends string>({
   const search = useUi((s) => s.search);
   const setSearch = useUi((s) => s.setSearch);
 
+  const found = useReel().items.length;
+  const nothing = hasMedia && found === 0 && search.trim() !== "";
+
   /* Sin pestaña activa —la pantalla de origen— el desplegable no miente
    * diciendo ALL MEDIA: enseña el rótulo de "sin fuente". */
   const activeLabel = tabs.find((tab) => tab.id === active)?.label ?? STRINGS.foot.idle;
@@ -92,6 +96,7 @@ export default function Toolbar<T extends string>({
       <input
         type="search"
         className="cv-field cv-in toolbar-search"
+        data-nothing={nothing || undefined}
         placeholder={STRINGS.toolbar.search}
         aria-label={STRINGS.toolbar.search}
         value={search}

@@ -29,6 +29,7 @@ interface SettingsState extends Settings {
   setThumbStep: (thumbStep: ThumbStep) => void;
   setDestination: (destination: string) => void;
   setLargeText: (largeText: boolean) => void;
+  setSounds: (sounds: boolean) => void;
   /** Re-evalúa el tema sin cambiarlo: para cuando Windows cambia el suyo. */
   refreshTheme: () => void;
 }
@@ -44,8 +45,8 @@ export const useSettings = create<SettingsState>((set, get) => {
    * tipo `Settings` es la red: añadir un campo y no ponerlo aquí no
    * compila, que es exactamente lo que pasó al añadir `largeText`. */
   const commit = (patch: Partial<Settings>) => {
-    const { theme, thumbStep, destination, largeText } = { ...get(), ...patch };
-    writeSettings({ theme, thumbStep, destination, largeText });
+    const { theme, thumbStep, destination, largeText, sounds } = { ...get(), ...patch };
+    writeSettings({ theme, thumbStep, destination, largeText, sounds });
     set(patch);
   };
 
@@ -58,6 +59,7 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setThumbStep: (thumbStep) => commit({ thumbStep }),
     setDestination: (destination) => commit({ destination }),
+    setSounds: (sounds) => commit({ sounds }),
 
     /* Cambiarlo repinta el aparato entero: `--cv-u` decide todas las
      * medidas. Se aplica ANTES de persistir por el mismo motivo por el

@@ -9,7 +9,9 @@ import type { PlanProgress } from "./usePlan";
 
 const S = STRINGS.import;
 
-export default function ImportFoot({ planning, canStart, unresolved, onStart, onLeave }: {
+export default function ImportFoot({ finished, planning, canStart, unresolved, onStart, onLeave }: {
+  /** Todo copiado: ya solo queda irse. */
+  finished: boolean;
   /** Cuánto lleva el plan, si está tardando. */
   planning: PlanProgress | null;
   canStart: boolean;
@@ -23,6 +25,7 @@ export default function ImportFoot({ planning, canStart, unresolved, onStart, on
   return (
     <div className="import-foot">
       {running ? <Copying onCancel={cancel} />
+        : finished ? <button type="button" className="cv-btn cv-out" onClick={onLeave}>{S.finish}</button>
         : planning ? <Working label={S.reading} {...planning} onCancel={onLeave} />
           : <button type="button" className="cv-btn cv-out" onClick={onStart} disabled={!canStart}>{S.start}</button>}
       {!running && <Outcome unresolved={unresolved} />}

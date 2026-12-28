@@ -42,7 +42,8 @@ export function useViewerKeys({
         case "ArrowUp": if (!isVideo) return; setVolume(volume + VOLUME_STEP); break;
         case "ArrowDown": if (!isVideo) return; setVolume(volume - VOLUME_STEP); break;
         case "m": case "M": if (!isVideo) return; toggleMute(); break;
-        case " ": if (!isVideo) return; toggle(); break;
+        /* Con una foto, cierra el vistazo que abrió en la galería. */
+        case " ": if (event.repeat) break; if (isVideo) toggle(); else close(); break;
         default: return;
       }
       event.preventDefault();

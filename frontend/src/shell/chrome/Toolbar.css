@@ -86,6 +86,11 @@
   min-width: calc(90 * var(--cv-u));
 }
 
+/* Nada con ese nombre: el campo dice que no. */
+.toolbar-search[data-nothing] {
+  animation: shake 420ms ease-out;
+}
+
 /* ── El desplegable de vista ─────────────────────────────────────────
  * El `Now Playing ▾` de WMP9: el otro extremo de la banda del orbe.
  * Copia el ancho del panel derecho y se alinea con él, que es donde la

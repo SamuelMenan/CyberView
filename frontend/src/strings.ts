@@ -14,7 +14,7 @@
  */
 
 export const STRINGS = {
-  common: { dismiss: "DISMISS", unexpected: "Something went wrong inside CyberView." },
+  common: { dismiss: "DISMISS", unexpected: "Something went wrong inside CyberView. Try again." },
   app: {
     name: "CYBERVIEW",
   },
@@ -58,6 +58,14 @@ export const STRINGS = {
     minimize: "MINIMIZE",
     maximize: "MAXIMIZE",
     close: "CLOSE",
+  },
+
+  /* La primera vez que se abre, y ninguna más. */
+  welcome: {
+    title: "Welcome to CyberView",
+    purpose: "Connect your camera or its memory card to see your photos and videos, and copy them to this computer.",
+    promise: "Your card is never touched: CyberView only reads from it.",
+    start: "GET STARTED",
   },
 
   home: {
@@ -108,6 +116,8 @@ export const STRINGS = {
     noSource: "NO SOURCE",
     noSourceHint: "Open a memory card or a folder to see what is on it.",
     noMatchHint: "No file matches that name or folder. Clear the search to see everything.",
+    clearSearch: "CLEAR SEARCH",
+    chooseSource: "CHOOSE A SOURCE",
   },
 
   /* La barra de la banda del orbe. Ninguna de las dos referencias tiene
@@ -208,6 +218,8 @@ export const STRINGS = {
     largeText: "LARGE TEXT",
     largeTextOn: "ON",
     largeTextOff: "OFF",
+    sounds: "SOUNDS",
+    soundsHint: "When a card connects or a copy ends.",
     largeTextHint: "Scales the whole device, not just the type.",
   },
 
@@ -306,6 +318,10 @@ export const STRINGS = {
     copying: "COPYING",
     done: "IMPORT COMPLETE",
     stopped: "IMPORT CANCELLED",
+    /* El final feliz: la cifra va encima, en grande. */
+    safe: "PHOTOS AND VIDEOS ARE SAFE ON THIS COMPUTER",
+    safeOne: "FILE IS SAFE ON THIS COMPUTER",
+    finish: "DONE",
     /* Las tres resoluciones de `PLAN.md` §10. Se resuelven EN la fila,
      * no en un modal: con 40 conflictos esto es una tabla de trabajo, y
      * un modal taparía justo lo que hay que juzgar. */

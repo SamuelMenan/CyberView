@@ -51,6 +51,8 @@ const PHOTO = open("DSC01233.JPG");
 const VIDEO = [text("VIDEOS"), open("MAH0100.MP4")];
 
 const SCREENS = {
+  bienvenida: { query: "&show=welcome" },
+  "sin-tarjeta": { query: "&show=empty" },
   inicio: { query: "&source=1" },
   galeria: {},
   "panel-cerrado": { steps: [label("HIDE CARD INFO")] },
@@ -61,6 +63,8 @@ const SCREENS = {
   "visor-completa": { steps: [PHOTO, label("FULL SCREEN")] },
   importar: { steps: [text("IMPORT")] },
   copiando: { query: "&copying=1" },
+  "a-salvo": { query: "&copying=done", steps: [text("IMPORT")] },
+  "sin-resultados": { query: "&search=nada" },
   ajustes: { steps: [text("SETTINGS")] },
   cache: { steps: viaMenu("Cache") },
   diagnostico: { steps: viaMenu("Diagnostics") },

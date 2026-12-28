@@ -11,6 +11,7 @@ import { create } from "zustand";
 import { useWindow } from "./window";
 
 export type View =
+  | "welcome"
   | "home"
   | "library"
   | "import"

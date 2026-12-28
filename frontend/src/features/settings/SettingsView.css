@@ -36,6 +36,17 @@
   max-width: calc(420 * var(--cv-u));
 }
 
+/* Dos ajustes de sí o no comparten fila: en la ventana pequeña cabe todo. */
+.settings-pair {
+  display: flex;
+  gap: var(--cv-grid-3);
+  max-width: calc(420 * var(--cv-u));
+}
+
+.settings-pair > * {
+  flex: 1 1 0;
+}
+
 .settings-key {
   margin: 0;
   font-family: var(--cv-font-tech);
@@ -104,4 +115,8 @@
   margin: 0;
   font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
+}
+
+.settings-dest > button {
+  flex: 0 0 auto;
 }

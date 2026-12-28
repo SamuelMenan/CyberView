@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import "./ImportView.css";
+import ImportDone from "./ImportDone";
 import ImportFoot from "./ImportFoot";
 import PlanList from "./PlanList";
 import { ApplyToAll, PlanTotals } from "./PlanSummary";
@@ -16,6 +17,9 @@ export default function ImportView() {
   const setView = useUi((s) => s.setView);
   const busy = useImportRun((s) => s.status === "running");
   const runError = useImportRun((s) => s.error);
+  const summary = useImportRun((s) => s.summary);
+  /* Solo si no quedó nada a medias: lo demás se enseña en la lista. */
+  const safe = summary !== null && !summary.cancelled && summary.failed === 0 && summary.copied > 0;
   const failures = useImportRun((s) => s.failures);
   const { destination, changeDestination, plan, planning, progress, missing, canStart, start, ...decisions } = useImportPlan(items);
   const error = decisions.error ?? runError;
@@ -41,10 +45,12 @@ export default function ImportView() {
         </p>
       )}
 
-      {plan !== null && <PlanTotals totals={plan.totals} />}
-      {decisions.conflicts.length > 0 && <ApplyToAll onApply={decisions.applyToAll} disabled={busy} />}
+      {plan !== null && !safe && <PlanTotals totals={plan.totals} />}
+      {decisions.conflicts.length > 0 && !safe && <ApplyToAll onApply={decisions.applyToAll} disabled={busy} />}
 
-      {plan !== null && plan.entries.length > 0 ? (
+      {plan !== null && safe ? (
+        <ImportDone plan={plan} copied={summary.copied} />
+      ) : plan !== null && plan.entries.length > 0 ? (
         <PlanList plan={plan} resolutions={decisions.resolutions} verdicts={decisions.verdicts}
           verifying={decisions.verifying} disabled={busy} onResolve={decisions.resolve} onVerify={decisions.verify} />
       ) : (
@@ -52,7 +58,7 @@ export default function ImportView() {
         <p className="import-empty">{planning ? S.planning : error === null && S.empty}</p>
       )}
 
-      <ImportFoot planning={progress} canStart={canStart} unresolved={decisions.conflicts.length > 0} onStart={start} onLeave={leave} />
+      <ImportFoot finished={safe} planning={progress} canStart={canStart} unresolved={decisions.conflicts.length > 0} onStart={start} onLeave={leave} />
 
       {failures.length > 0 && <p className="import-error">{S.failed}: {failures.join(", ")}</p>}
     </div>

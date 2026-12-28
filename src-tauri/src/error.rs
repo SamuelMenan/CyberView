@@ -47,20 +47,20 @@ pub type CvResult<T> = Result<T, CvError>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CvError {
-    #[error("CyberView couldn't access this folder.")]
+    #[error("CyberView couldn't access this folder. Check its permissions or choose another one.")]
     AccessDenied { path: PathBuf, detail: Option<String> },
 
-    #[error("CyberView couldn't find this file or folder.")]
+    #[error("CyberView couldn't find this file or folder. It may have been moved: choose it again.")]
     NotFound { path: PathBuf, detail: Option<String> },
 
-    #[error("This location isn't a folder.")]
+    #[error("This location isn't a folder. Choose a folder instead.")]
     NotADirectory { path: PathBuf },
 
     /// La tarjeta se retiró a media operación (riesgo 5 del PLAN).
-    #[error("The memory card was removed.")]
+    #[error("The memory card was removed. Put it back in and try again.")]
     DeviceUnavailable { path: PathBuf, detail: Option<String> },
 
-    #[error("There isn't enough space left on the destination drive.")]
+    #[error("There isn't enough space left on the destination drive. Free some space or choose another folder.")]
     DiskFull { path: PathBuf, detail: Option<String> },
 
     #[error("CyberView couldn't read this file.")]
@@ -81,7 +81,7 @@ pub enum CvError {
 
     /// Último recurso. Existe para que ninguna ruta de código tenga
     /// excusa para devolver el error del sistema tal cual.
-    #[error("Something went wrong inside CyberView.")]
+    #[error("Something went wrong inside CyberView. Try again.")]
     Unexpected { detail: Option<String> },
 }
 
@@ -225,7 +225,7 @@ mod tests {
         let json: serde_json::Value = serde_json::to_value(&err).unwrap();
 
         assert_eq!(json["code"], "access-denied");
-        assert_eq!(json["message"], "CyberView couldn't access this folder.");
+        assert_eq!(json["message"], err.message());
         assert_eq!(json.as_object().unwrap().len(), 2, "solo code y message");
     }
 

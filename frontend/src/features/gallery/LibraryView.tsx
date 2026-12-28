@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import "./LibraryView.css";
 import GalleryCell from "./GalleryCell";
-import { leaveFrom, useGalleryMotion } from "./useGalleryMotion";
+import SourceArt from "../shared/SourceArt";
+import { leaveFrom, useGalleryMotion, useMarkGlide } from "./useGalleryMotion";
+import { useGalleryKeys } from "./useGalleryKeys";
 import { useVirtualGrid } from "./useVirtualGrid";
 import { useReel } from "../../store/useReel";
 import { originalUrl } from "../../services/media";
@@ -10,6 +12,7 @@ import { useLibrary } from "../../store/library";
 import { useSelection } from "../../store/selection";
 import { useSettings } from "../../store/settings";
 import { useUi } from "../../store/ui";
+import { fadeRunway } from "../../ui/fadeEdges";
 import { formatSize, STRINGS } from "../../strings";
 
 
@@ -59,30 +62,56 @@ export default function LibraryView() {
     [select, setView, contextKey, virtualizer, columns],
   );
 
+  /* Al irse a otra sección se apunta por dónde iba. */
+  const place = useRef(() => {});
+  place.current = () => useUi.setState({ libraryScroll: {
+    key: contextKey, offset: virtualizer.scrollOffset ?? 0, selectedId: useSelection.getState().selectedId, columns,
+  } });
+  useLayoutEffect(() => () => place.current(), []);
+
+  const reveal = useCallback((index: number) => {
+    virtualizer.scrollToIndex(Math.floor(index / columns), { align: "auto" });
+    const id = items[index].id;
+    /* Lejos, la celda tarda un fotograma en existir. */
+    let tries = 0;
+    const focus = () => {
+      const cell = gallery.current?.querySelector<HTMLElement>(`.cell[data-id="${CSS.escape(id)}"]`);
+      if (cell) cell.focus({ preventScroll: true });
+      else if ((tries += 1) < 10) requestAnimationFrame(focus);
+    };
+    focus();
+  }, [virtualizer, columns, items]);
+  useGalleryKeys({ items, columns, reveal, open });
+  useMarkGlide(gallery, selectedId);
+
   if (items.length === 0) {
 
     const empty =
       root === null
-        ? { title: STRINGS.library.noSource, hint: STRINGS.library.noSourceHint }
+        ? { title: STRINGS.library.noSource, hint: STRINGS.library.noSourceHint,
+            action: { label: STRINGS.library.chooseSource, run: () => setView("home") } }
         : query.trim() === ""
-          ? { title: STRINGS.scan.empty, hint: STRINGS.library.emptyHint }
-          : { title: STRINGS.toolbar.noMatches, hint: STRINGS.library.noMatchHint };
+          ? { title: STRINGS.scan.empty, hint: STRINGS.library.emptyHint, action: null }
+          : { title: STRINGS.toolbar.noMatches, hint: STRINGS.library.noMatchHint,
+              action: { label: STRINGS.library.clearSearch, run: () => useUi.getState().setSearch("") } };
 
     return (
       <div className="library is-empty" ref={gallery}>
         <div className="cv-empty">
+          {root === null && <SourceArt />}
           <p className="cv-empty-title">{empty.title}</p>
           <p className="cv-empty-sub">{empty.hint}</p>
+          {empty.action && <button type="button" className="cv-btn cv-out" onClick={empty.action.run}>{empty.action.label}</button>}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="library" ref={gallery}>
+    <div className="library cv-edges" ref={gallery}>
         <div className="library-scroll" ref={scrollRef}>
 
-          <div className="library-runway" style={{ height: virtualizer.getTotalSize() }}>
+          <div className="library-runway" ref={fadeRunway} style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((row) => {
             const start = row.index * columns;
             const rowItems = items.slice(start, start + columns);
