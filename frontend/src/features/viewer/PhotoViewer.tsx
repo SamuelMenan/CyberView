@@ -64,8 +64,8 @@ export default function PhotoViewer({ id, src, name, placeholder, glimpse, onRea
     <div className="photo-viewport" ref={viewport} data-pan={zoom.movable || undefined} data-dragging={zoom.drag.active || undefined}
       {...zoom.drag.handlers}
       onDoubleClick={(event) => (zoom.fitted ? zoom.zoomTo(100, zoom.anchorAt(event)) : zoom.fitToView())}>
-      {standing && [placeholder, glimpse].map((url) => url !== undefined &&
-        <img key={url} className="photo-stand" src={url} alt="" draggable={false} onLoad={() => setStand("shown")} />)}
+      {standing && [placeholder, glimpse].map((url, layer) => url !== undefined &&
+        <img key={layer} className="photo-stand" src={url} alt="" draggable={false} onLoad={() => setStand("shown")} />)}
       <img key={attempt} className="photo-image" data-motion={zoom.motion} src={src} alt={name} draggable={false}
         style={{ width: size.width, height: size.height, visibility: ready ? "visible" : "hidden",
           transform: `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) rotate(${zoom.turns * 90}deg) scale(${scale})` }}
