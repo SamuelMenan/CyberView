@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./ViewerView.css";
 import ViewerControls from "../features/viewer/ViewerControls";
 import PhotoViewer from "../features/viewer/PhotoViewer";
@@ -13,6 +12,7 @@ import { useNotice } from "../store/notice";
 import { useSelection } from "../store/selection";
 import { useUi } from "../store/ui";
 import { STRINGS } from "../strings";
+import { Fill } from "../ui/Outlet";
 
 export default function ViewerView() {
   const [slideshow, setSlideshow] = useState(false);
@@ -28,14 +28,8 @@ export default function ViewerView() {
   const [quiet, setQuiet] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const [shellDock, setShellDock] = useState<HTMLElement | null>(null);
-  const [filmstripHost, setFilmstripHost] = useState<HTMLElement | null>(null);
   const [fullscreenDock, setFullscreenDock] = useState<HTMLDivElement | null>(null);
   const [photoToolsHost, setPhotoToolsHost] = useState<HTMLDivElement | null>(null);
-  useLayoutEffect(() => {
-    setShellDock(document.getElementById("viewer-transport-host"));
-    setFilmstripHost(document.getElementById("viewer-filmstrip-host"));
-  }, []);
   const lastActivity = useRef(0);
   const hoveringControls = useRef(false);
   const memory = useRef<PhotoMemory | null>(null);
@@ -44,15 +38,7 @@ export default function ViewerView() {
   const wake = useCallback(() => { lastActivity.current = Date.now(); setQuiet(false); }, []);
 
   useEffect(() => {
-    if (!fullscreen) return;
-    const stage = root.current?.closest(".body-stage");
-    if (!stage?.parentElement) return;
-    const background = Array.from(stage.parentElement.children)
-      .filter((element): element is HTMLElement => element instanceof HTMLElement && element !== stage);
-    const previous = background.map(element => element.inert);
-    background.forEach(element => { element.inert = true; });
-    root.current?.focus({ preventScroll: true });
-    return () => background.forEach((element, index) => { element.inert = previous[index]; });
+    if (fullscreen) root.current?.focus({ preventScroll: true });
   }, [fullscreen]);
 
   useEffect(() => {
@@ -101,7 +87,7 @@ export default function ViewerView() {
   }, [loaded, current, reel, index]);
 
   if (!current || !src) return null;
-  return <div className={`viewer${fullscreen && quiet && !menuOpen ? " is-quiet" : ""}`} ref={root} tabIndex={-1}
+  return <div data-fullscreen={fullscreen || undefined} className={`viewer${fullscreen && quiet && !menuOpen ? " is-quiet" : ""}`} ref={root} tabIndex={-1}
     onPointerMove={event => { hoveringControls.current = Boolean((event.target as HTMLElement).closest(".viewer-chrome")); wake(); }}
     onPointerLeave={() => { hoveringControls.current = false; }}
     onPointerDown={event => { wake(); if (!(event.target as HTMLElement).closest("button,select,input")) root.current?.focus({ preventScroll: true }); }}
@@ -127,13 +113,13 @@ export default function ViewerView() {
     </div>
     {thumbs && (fullscreen
       ? <ViewerFilmstrip items={reel} index={index} onNavigate={pauseSlideshow} />
-      : filmstripHost && createPortal(<ViewerFilmstrip items={reel} index={index} onNavigate={pauseSlideshow} />, filmstripHost))}
+      : <Fill name="status"><ViewerFilmstrip items={reel} index={index} onNavigate={pauseSlideshow} /></Fill>)}
     <ViewerControls fullscreen={fullscreen} onFullscreen={setFullscreen} close={close}
       step={delta => { setSlideshow(false); step(delta); }} count={count} index={index} name={current.fileName}
       thumbs={thumbs} setThumbs={setThumbs} info={info} setInfo={setInfo} keepZoom={keepZoom} setKeepZoom={setKeepZoom}
       slideshow={slideshow} setSlideshow={setSlideshow} interval={interval} setInterval={setIntervalSeconds}
       isPhoto={current.kind === "image"} onMenuOpen={setMenuOpen}
-      dockHost={fullscreen ? fullscreenDock : shellDock} onPhotoToolsHost={setPhotoToolsHost} quiet={quiet} />
+      dockHost={fullscreenDock} onPhotoToolsHost={setPhotoToolsHost} quiet={quiet} />
     <div className="viewer-fullscreen-dock" hidden={!fullscreen} ref={setFullscreenDock} />
   </div>;
 }

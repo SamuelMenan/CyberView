@@ -22,8 +22,7 @@
  */
 
 [data-theme="dark"] {
-  /* ═══ CARCASA EXTERIOR — sistema blando ═══════════════════════════ */
-  --cv-shell: #33447A;
+
   /* Las dos placas siguen siendo dos, con la base más clara que la
    * superior: si en oscuro se igualan, la depresión de la esquina
    * inferior izquierda desaparece y con ella la mitad del relieve. El
@@ -68,8 +67,6 @@
 
   --cv-knob-grad: linear-gradient(#4C5E8C, #313F66);
   --cv-orb-grad: linear-gradient(#22315A, #3D4E7E);
-
-  --cv-chrome: #3A4764;
   /* El mismo brillo que en claro, cinco paradas, fundido en navy: el
    * metal sigue teniendo canto oscuro, pico y caída, solo que el
    * recorrido se comprime. Si aquí quedaran dos paradas planas, la barra
@@ -85,8 +82,6 @@
   );
   --cv-chrome-a: #4C5C82;
   --cv-chrome-b: #28324C;
-
-  --cv-rail: #2C3654;
   --cv-rail-grad: linear-gradient(#374266, #232C46);
 
   /* ─── Las bandas del modo completo ───────────────────────────────

@@ -52,16 +52,6 @@
    * redondeadas. Es la mitad "cibernética" del programa y la única que
    * puede saltarse el límite de recorrido de los degradados (§5.4).
    * Muestra de referencia: #5586EE .. #95B6FF, brillo #B0C6F7. */
-  /* El marco SÍ lleva degradado. La versión anterior lo tenía plano porque
-   * la silueta se componía de cajas solapadas (cuerpo + corona + rampa) y
-   * cualquier degradado habría delatado las costuras. Ya no: la silueta se
-   * pinta como UNA forma (components/ShellFrame.tsx), así que no quedan
-   * costuras que delatar.
-   *
-   * El recorrido de la referencia es de arriba abajo y va al revés de lo
-   * que uno esperaría: la banda superior es más OSCURA que el faldón.
-   * --cv-shell se conserva plano para piezas sueltas. */
-  --cv-shell: #5D76B5;
 
   /* PLACA SUPERIOR. Muestreada píxel a píxel de referenciafinal.jpg
    * (columna x=600, y 37→61): es prácticamente PLANA en #5d76b5. Los dos
@@ -139,9 +129,6 @@
    * convertía en un foco blanco en la esquina. */
   --cv-orb-grad: linear-gradient(#6E83BC, #9BB0E2);
 
-  /* Chrome de la barra de transporte. Metal azulado, curvo.
-   * Muestra de referencia: #CFDDF6 .. #86A1BE. */
-  --cv-chrome: #CFDDF6;
   /* La barra a tamaño COMPLETO, donde es un rectángulo y se pinta en CSS.
    * Estuvo huérfano desde que el modo mínimo pasó a dibujarla en SVG
    * (VISUAL §5 lo daba por muerto) y vuelve aquí, que es para lo que
@@ -167,11 +154,6 @@
   --cv-chrome-a: #DCE7F2;
   --cv-chrome-b: #8598B0;
 
-  /* La columna del riel es casi blanca (#F4FAFF en la referencia). Aquí
-   * había además un --cv-rail-foot para un pie con logotipo al final del
-   * riel; referenciafinal.jpg no lo tiene — esa esquina es marco pelado —
-   * así que el token se ha borrado con la pieza. */
-  --cv-rail: #F4FAFF;
   --cv-rail-grad: linear-gradient(#FFFFFF, #E6EEF9);
 
   /* ─── Las bandas del modo completo ───────────────────────────────
@@ -314,102 +296,10 @@
    * puede ser cualquier foto, así que tiene que ser opaca de sobra. */
   --cv-band: rgb(0 0 0 / 66%);
 
-  /* ─── Métricas (§5.1) ───────────────────────────────────────────── */
-  /* 26 y no 22: los botones de ventana miden 20du y en una banda de 22
-   * quedaban pegados al canto, sin aire por arriba ni por abajo. En
-   * Windows-Media-Player-9.png la franja ocupa el 6,6 % del alto, que
-   * sobre la caja de diseño son 29du. Solo la usa el modo completo. */
-  --cv-h-titlebar: calc(26 * var(--cv-u));
-  /* Restaurado. Estuvo borrado con la nota "no hay barra de menú, el
-   * único punto de entrada es el orbe"; esa decisión se revirtió al fijar
-   * WMP9 como referencia de la disposición a tamaño completo. La barra
-   * existe y vive DENTRO de la carcasa — no cuelga de un marco de
-   * sistema, porque sigue sin haberlo. El orbe se queda. */
-  --cv-h-menu: calc(20 * var(--cv-u));
-
-  /* Aquí estaban --cv-h-toolbar, --cv-h-actionbar, --cv-h-statusbar y
-   * --cv-w-panel-left: las medidas del layout de PRODUCCIÓN de
-   * `PLAN.md` §5.5, con panel izquierdo de contadores y barra de acción
-   * propia. Ese layout no se construyó y ya no se va a construir así:
-   * el riel ocupó el sitio del panel izquierdo, la franja de estado la
-   * del statusbar, y los controles viven en la banda del orbe en vez de
-   * en una tira suya. --cv-h-toolbar además ni cuadraba — la barra mide
-   * 20du, que es lo que cabe en esa banda, no 28. */
-  --cv-w-panel-right: calc(216 * var(--cv-u));
-
-  /* 73 y no los 69 medidos en la referencia: "ALL MEDIA" en Tahoma a
-   * --cv-fs-ui negrita mide 107px y en 69du solo caben 105. La referencia
-   * es una maqueta y no está compuesta en Tahoma, así que su ancho de riel
-   * no se puede copiar tal cual — hay que dárselo a la fuente real. */
-  --cv-w-rail: calc(73 * var(--cv-u));
-  --cv-w-side: calc(131 * var(--cv-u));
-
-  /* ─── Carcasa: medido sobre referenciafinal.jpg ──────────────────
-   * Ventana de referencia: 708 × 433 unidades de diseño. */
-  --cv-wing-out: calc(26 * var(--cv-u)); /* cuánto sobresale el saliente */
-  --cv-wing-top: calc(32 * var(--cv-u)); /* centro de la S de union */
-
-  /* Cuánto hay que bajar desde --cv-wing-top para estar DENTRO del
-   * saliente de verdad.
+  /* ─── Métricas (§5.1) ─────────────────────────────────────────────
    *
-   * El saliente no empieza en `--cv-wing-top`: ahí empieza la S que lo
-   * une al cuerpo, y el canto no llega a su x final hasta 10du más abajo.
-   * Las tejas arrancaban a 3du de `--body-top`, o sea 35du, y el canto a
-   * esa altura todavía iba por la mitad de la curva — la primera teja se
-   * salía del saliente. En la ventana recortada eso no es un detalle
-   * estético: la región la corta, y lo que se ve es la teja partida y la
-   * curva cruzándola.
-   *
-   * Son los 10du de la S más 4 de margen. Se mide con `isPointInFill`
-   * sobre las cuatro esquinas de la columna, que es como se encontró. */
-  --cv-wing-lip: calc(14 * var(--cv-u));
-
-  /* Tiene que cubrir la columna entera más la S de abajo: cinco tejas de
-   * 22du con cuatro huecos de 5 son 130du desde --cv-wing-top + lip, o
-   * sea hasta 176; más los 13du de la S y margen. Si algún día hay una
-   * sexta pestaña, este número sube con ella. */
-  --cv-wing-bottom: calc(196 * var(--cv-u));
-
-  /* Canto inferior de la PLACA SUPERIOR: por ahí asoma la placa base.
-   * La barra de transporte se monta a caballo sobre él —sobresale 4du por
-   * debajo— y de ahí sale su relieve: una pieza que cabalga una junta se
-   * lee levantada, una que descansa dentro de una placa no. */
-  --cv-plate-y: calc(423 * var(--cv-u));
-
-  /* Distancia del fondo de la caja al canto inferior de la barra en su
-   * tramo FINO (el de la derecha). La caja llega hasta 440du porque ahí
-   * abajo, a la izquierda, está el tramo grueso; la barra fina termina en
-   * 412. .plate cuelga de esta medida. */
-  --cv-lip: calc(30 * var(--cv-u));
-
-  /* Profundidad del platillo del canto superior. */
-  --cv-scoop: calc(15 * var(--cv-u));
-
-  /* Lo que ocupan las dos bandas superiores juntas: franja de título y
-   * barra de menús. Todo lo de la banda 3 —el orbe, el riel, el
-   * escenario— arranca por debajo de esto, así que existe como token y
-   * no como suma repetida en cuatro archivos. */
-  --cv-h-bands: calc(var(--cv-h-titlebar) + var(--cv-h-menu));
-
-  /* La fila del orbe, ya dentro de la aplicación. */
-  --cv-h-orb-row: calc(26 * var(--cv-u));
-
-  /* Queda de cuando la banda superior era una sola y alojaba el orbe.
-   * Ya no se usa para colocar nada; se conserva porque ShellFrame la
-   * consulta al medir la geometría del canto. */
-  --cv-h-shell-top: calc(35 * var(--cv-u));
-  --cv-h-readout: calc(31 * var(--cv-u));
-  /* Altura del tramo FINO. El grueso de la izquierda lo dibuja ShellFrame
-   * y sobresale por debajo de esta caja: el boton de play cabe ahi. */
-  --cv-h-transport: calc(22 * var(--cv-u));
-
-  /* El riel y la columna de iconos comparten paso: la teja i y la pestaña i
-   * se leen como una sola fila. Sin esa alineación la columna parece
-   * pegada con cola por fuera. */
-  --cv-tab-pitch: calc(27 * var(--cv-u));
-  --cv-tile: calc(22 * var(--cv-u));
-  --cv-orb: calc(18 * var(--cv-u));
-  --cv-win-btn: calc(20 * var(--cv-u));
+   * Aquí no hay ni una medida de la carcasa: dónde va cada zona y cuánto
+   * ocupa vive en `shell/casing/measures.ts`, y solo ahí. */
 
   /* --cv-gutter valía lo mismo que --cv-pad-panel y no lo usaba nadie:
    * dos nombres para 6du es una invitación a que media aplicación use
@@ -429,7 +319,8 @@
   --cv-lh-ui: calc(14 * var(--cv-u));
   --cv-lh-tech: calc(12 * var(--cv-u));
 
-  /* Miniaturas en tres pasos desde el toolbar (§5.6). */
+  /* Miniaturas en tres pasos desde el toolbar (§5.6). `GalleryCell` arma
+   * el nombre con el tamaño, así que buscarlos enteros no los encuentra. */
   --cv-thumb-sm: calc(128 * var(--cv-u));
   --cv-thumb-md: calc(192 * var(--cv-u));
   --cv-thumb-lg: calc(256 * var(--cv-u));
@@ -447,55 +338,13 @@
    * Geometría vive solo aquí: es idéntica en ambos temas y
    * tokens.dark.css no declara geometría. */
   --cv-radius: 0;
-  /* Geometría de carcasa, no hairline: escala con el chasis. El "7px" de
-   * CLAUDE.md es la medida a escala 1. */
-  --cv-radius-shell: calc(7 * var(--cv-u));
-  --cv-radius-shell-tl: calc(18 * var(--cv-u)); /* la superior izquierda es grande */
-  --cv-radius-tab: calc(9 * var(--cv-u));
   --cv-radius-chrome: calc(14 * var(--cv-u));
-
-  /* Aquí vivían --cv-radius-wing, --cv-radius-fillet, --cv-sweep-x y
-   * --cv-sweep-y: los radios con los que se montaban el saliente y la
-   * esquina inferior izquierda a base de arcos. Ya no existen porque esas
-   * dos zonas no son arcos — son curvas de Bézier medidas punto a punto
-   * sobre la referencia, y viven en el PROFILE de ShellFrame. Un arco no
-   * puede reproducirlas: la unión del saliente necesita tangente vertical
-   * a los dos lados, y la esquina necesita dos tramos con una tangente
-   * común en la rodilla. Con arcos quedaba el corte seco que se veía
-   * justo debajo de la última teja de iconos. */
-
-  /* Anclas horizontales del interior, medidas desde el borde izquierdo del
-   * CUERPO (no desde el del saliente). ShellFrame las lee para trazar la
-   * figura y el layout las usa para colocar el contenido: es el mismo
-   * número leído desde los dos lados, así no pueden desalinearse. */
-  --cv-x-rail: calc(11 * var(--cv-u));
-
-  /* --cv-x-stage vivía aquí, con los 85du escritos a mano, y ahora se
-   * DERIVA en `.shell` (components/ShellBody.css): canal + riel + canal.
-   * Sale el mismo número, pero ya no se queda atrás cuando el riel cambia
-   * de ancho — que es justo lo que pasaba en modo completo, donde el riel
-   * se ensancha 20du para los iconos en línea y el escenario seguía
-   * arrancando en 85, comiéndole los últimos 15 y recortando "ALL MEDIA".
-   *
-   * Y se declara en `.shell` y no aquí por una regla del lenguaje que
-   * cuesta un rato encontrar: las var() de dentro de una custom property
-   * se sustituyen en el elemento donde se DECLARA, no donde se usa.
-   * Declarado en :root, el riel de ahí dentro es siempre el de :root, y
-   * el modo completo puede redefinir --cv-w-rail todo lo que quiera: no
-   * se entera nadie. Declarado en `.shell`, que es el mismo elemento que
-   * lleva el override, sí. */
 
   /* Sombreado blando: exclusivo de la carcasa, el chrome y los
    * elementos flotantes (menús, modales). Prohibido en el interior. */
-  --cv-blur-float: 3px;
   --cv-shell-shade: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
     rgb(18 22 32 / 28%);
 
-  /* Antes aquí vivía --cv-shell-outline: una pila de cuatro drop-shadow
-   * que fingía un contorno rodeando la unión de las cajas de la silueta.
-   * Ya no hace falta y se ha borrado: ShellFrame dibuja la figura como un
-   * solo <path>, el contorno es un `stroke` de 1px de verdad y la esquina
-   * grande deja de acumular grosor. Queda solo la sombra exterior. */
   --cv-shell-drop: drop-shadow(0 calc(3 * var(--cv-u)) calc(7 * var(--cv-u))
     rgb(10 16 34 / 45%));
 

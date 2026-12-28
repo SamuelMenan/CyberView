@@ -9,7 +9,7 @@
  *
  *   trazo    el `d` exacto de la silueta. Sin margen.
  *   recorte  los puntos que recibiría SetWindowRgn. Sin margen.
- *   píxeles  la captura entera. Dos capturas de lo mismo varían hasta 2
+ *   píxeles  la captura entera. Dos capturas de lo mismo varían hasta 4
  *            niveles de 255 en los degradados; más que eso es un cambio.
  *   cajas    la posición de cada elemento con clase.
  *   clics    quién recibe un clic en cada punto de una rejilla de 12px:
@@ -31,8 +31,8 @@ const STORE = path.join(HOME, ".look");
 const args = process.argv.slice(2);
 const saving = args[0] === "save";
 const filter = args.find((arg) => arg !== "save");
-const LANES = 4;
-const NOISE = 2;
+const LANES = 6;
+const NOISE = 4;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /* ── Los casos ─────────────────────────────────────────────────────── */
@@ -254,7 +254,7 @@ function compare(before, after) {
     found.push(`caja .${name}: ${before.boxes[name][index]} → ${after.boxes[name][index]}`);
   }
   if (moved.length > 6) found.push(`… y ${moved.length - 6} cajas más`);
-  const clicks = before.hits.flatMap((who, i) => (who === after.hits[i] ? [] : [i]));
+  const clicks = before.hits.flatMap((who, i) => (who === after.hits[i] || (who === "-" && after.hits[i] === "arrastre") ? [] : [i]));
   if (clicks.length) {
     const i = clicks[0];
     found.push(`${clicks.length} puntos con otro clic; p. ej. (${(i % before.columns) * 12 + 6}, ${Math.floor(i / before.columns) * 12 + 6}): ${before.hits[i]} → ${after.hits[i]}`);

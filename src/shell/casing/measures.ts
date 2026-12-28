@@ -42,6 +42,8 @@ export const MIN = {
   rail: 73,
   /** Tramo fino de la barra; ver `PROFILE.pill*` para el resto. */
   transport: 22,
+  /** Márgenes de la fila de mandos y hueco entre ellos. */
+  transportRow: { left: 6, right: 8, gap: 8 },
   /** Del fondo de la ventana al canto fino de la barra. */
   lip: 30,
   /** Lo que el estado se mete bajo la barra, para que no asome un hilo. */
@@ -60,6 +62,7 @@ export const FULL = {
   /** Más ancho: aquí los iconos van dentro de cada pestaña. */
   rail: 93,
   transport: 44,
+  transportRow: { left: 12, right: 12, gap: 4 },
   lip: 8,
 } as const;
 

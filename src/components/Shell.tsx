@@ -1,9 +1,7 @@
 import { useCallback, type ReactNode } from "react";
 
 import CardInfo from "./CardInfo";
-import MediaGlyph from "./MediaGlyph";
 import OrbMenu from "./OrbMenu";
-import ShellBody from "./ShellBody";
 import ShellNotice from "./ShellNotice";
 import ShellMenu from "./ShellMenu";
 import Casing from "../shell/casing/Casing";
@@ -11,6 +9,10 @@ import TitleBar from "../shell/chrome/TitleBar";
 import LibraryRail from "../shell/rail/LibraryRail";
 import RailTiles from "../shell/rail/RailTiles";
 import WindowButtons from "../shell/chrome/WindowButtons";
+import SidePanel, { SideToggle } from "../shell/side/SidePanel";
+import Stage from "../shell/stage/Stage";
+import TransportDock from "../shell/transport/TransportDock";
+import { Outlet } from "../ui/Outlet";
 import ShellToolbar from "./ShellToolbar";
 import StageHeader from "./StageHeader";
 import StatusStrip from "./StatusStrip";
@@ -96,6 +98,18 @@ export default function Shell({ children }: { children: ReactNode }) {
    * archivos explica qué falta. La única que se apaga es IMPORT, porque
    * importar cero archivos no es una pantalla. */
 
+  const toggleCardInfo = () => setCardInfoVisible(!cardInfoVisible);
+
+  /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS se leía
+   * como si los ajustes fueran de esa tarjeta, y CACHE es del programa
+   * entero. DIAGNOSTICS sí la lleva: enseña qué pasó al escanearla. */
+  const header = (
+    <>
+      <ShellNotice />
+      {root !== null && view !== "settings" && view !== "cache" && <StageHeader path={root} />}
+    </>
+  );
+
   return (
     <Casing
       mode={mode}
@@ -115,51 +129,34 @@ export default function Shell({ children }: { children: ReactNode }) {
            tamaño completo ya está la barra y vuelve a ser solo identidad. */
         orb: mode === "min"
           ? <OrbMenu actions={menu} hasMedia={hasMedia} hasCard={hasCard} />
-          : <span className="app-orb" aria-hidden="true" />,
+          : <span className="app-orb" data-tauri-drag-region aria-hidden="true" />,
         toolbar: <ShellToolbar tabs={tabs} active={active} onSelect={select} hasMedia={hasMedia} />,
         tiles: <RailTiles tabs={tabs} />,
         rail: <LibraryRail tabs={tabs} active={active} onSelect={select} icons={mode === "full"} />,
-      }}
-    >
-      <ShellBody
-        stageHeader={
-          /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS
-             no encabeza nada: se leía como si los ajustes fueran de esa
-             tarjeta. Y lo mismo vale para CACHE, que es del programa
-             entero.
-
-             DIAGNOSTICS sí la lleva, y ahí es al revés de útil: lo que
-             enseña es justamente qué pasó al escanear ESA carpeta. */
-          <><ShellNotice />{root !== null && view !== "settings" && view !== "cache" ? (
-            <StageHeader path={root} />
-          ) : null}</>
-        }
-        stage={children}
-        side={cardInfoVisible ? <CardInfo /> : undefined}
-        sideLabel={STRINGS.meta.card}
-        sideToggle={
-          <button
-            type="button"
-            className="body-side-toggle cv-out"
-            aria-expanded={cardInfoVisible}
-            aria-controls={cardInfoVisible ? "body-side-panel" : undefined}
-            title={cardInfoVisible ? STRINGS.meta.hideCardInfo : STRINGS.meta.showCardInfo}
-            aria-label={cardInfoVisible ? STRINGS.meta.hideCardInfo : STRINGS.meta.showCardInfo}
-            onClick={() => setCardInfoVisible(!cardInfoVisible)}
-          >
-            <MediaGlyph name={cardInfoVisible ? "collapseSide" : "expandSide"} />
-          </button>
-        }
-        status={statusVisible ? (
-          <StatusStrip
-            status={foot.status}
-            counts={foot.counts}
-            totalLabel={foot.totalLabel}
-            totalValue={foot.totalValue}
-            lit={foot.running}
-          />
-        ) : undefined}
-        transport={
+        stage: (
+          <>
+            {/* A pantalla completa se mira la foto: la cabecera se queda
+                con la carcasa. */}
+            <Stage dropping={drop.over} header={fullscreen ? undefined : header}>{children}</Stage>
+            {!cardInfoVisible && !fullscreen && <SideToggle open={false} onToggle={toggleCardInfo} />}
+          </>
+        ),
+        side: <SidePanel label={STRINGS.meta.card} onClose={toggleCardInfo}><CardInfo /></SidePanel>,
+        status: (
+          <>
+            {statusVisible && (
+              <StatusStrip
+                status={foot.status}
+                counts={foot.counts}
+                totalLabel={foot.totalLabel}
+                totalValue={foot.totalValue}
+                lit={foot.running}
+              />
+            )}
+            <Outlet name="status" />
+          </>
+        ),
+        transport: <TransportDock>
           <TransportBar
             progress={foot.progress}
             playing={foot.playing}
@@ -185,11 +182,9 @@ export default function Shell({ children }: { children: ReactNode }) {
             muteLabel={STRINGS.foot.mute}
             unmuteLabel={STRINGS.foot.unmute}
           />
-        }
-        brand={mode === "min" ? (
-          <img className="shell-brand" src="/icon.png" alt="CyberView" />
-        ) : undefined}
-      />
-    </Casing>
+        </TransportDock>,
+        brand: <img className="brand" src="/icon.png" alt="CyberView" />,
+      }}
+    />
   );
 }

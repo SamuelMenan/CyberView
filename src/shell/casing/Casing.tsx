@@ -1,9 +1,9 @@
 import { useId, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import type { WindowMode } from "../../types/window";
 import CasingSurface from "./CasingSurface";
-import { SHARED } from "./measures";
+import { FULL, MIN, SHARED } from "./measures";
 import { planCasing, SLOTS, type CasingPlan, type SlotName } from "./plan";
-import { rectSilhouette, skinSilhouette, transportBounds } from "./silhouette";
+import { rectSilhouette, skinSilhouette } from "./silhouette";
 import { useCasingSize } from "./useCasingSize";
 import { useWindowRegion } from "./useWindowRegion";
 import "./Casing.css";
@@ -18,9 +18,17 @@ const LAYER: Record<SlotName, number> = {
 const FULLSCREEN_LAYER = 50;
 
 /** Lo poco que un hueco le cuenta a su contenido, además de su tamaño. */
-function hints(name: SlotName, plan: CasingPlan, unit: number): Record<string, string> {
+function hints(name: SlotName, plan: CasingPlan, mode: WindowMode, unit: number): Record<string, string> {
   if (name === "rail") return { "--slot-inset": `${plan.railInset}px` };
-  if (name === "transport") return { "--slot-row": `${plan.transportRow}px`, "--slot-drop": `${plan.transportDrop}px` };
+  if (name === "transport") {
+    const { left, right, gap } = (mode === "min" ? MIN : FULL).transportRow;
+    return {
+      "--slot-row": `${plan.transportRow}px`,
+      "--slot-shift": plan.transportDrop ? `translateY(${plan.transportDrop}px)` : "none",
+      "--slot-pad": `0 ${right * unit}px 0 ${left * unit}px`,
+      "--slot-gap": `${gap * unit}px`,
+    };
+  }
   if (name === "toolbar") return { "--slot-side": `${SHARED.side.width * unit}px` };
   return {};
 }
@@ -33,7 +41,7 @@ function hints(name: SlotName, plan: CasingPlan, unit: number): Record<string, s
  * no sabe dónde está ni en qué modo. Los dos modos comparten los mismos
  * elementos, así que cambiar de uno a otro no corta un vídeo.
  */
-export default function Casing({ mode, fullscreen, readout, side, contents, onBackdropDoubleClick, children }: {
+export default function Casing({ mode, fullscreen, readout, side, contents, onBackdropDoubleClick }: {
   mode: WindowMode;
   /** El centro ocupa el monitor; el resto queda debajo, inerte. */
   fullscreen: boolean;
@@ -43,7 +51,6 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onBa
   side: boolean;
   contents: Partial<Record<SlotName, ReactNode>>;
   onBackdropDoubleClick?: () => void;
-  children?: ReactNode;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const outline = useRef<SVGPathElement>(null);
@@ -64,8 +71,8 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onBa
   useWindowRegion(outline, cut, dpr);
 
   return (
-    <div ref={container} className={`shell${readout ? " has-readout" : ""}`}
-      style={{ clipPath: cut ? `path('${cut}')` : undefined, ...legacy(shaped, size, transportClip) } as CSSProperties}
+    <div ref={container} className="shell"
+      style={{ clipPath: cut ? `path('${cut}')` : undefined, "--casing-pitch": `${SHARED.tabPitch * unit}px` } as CSSProperties}
       data-mode={mode} data-fullscreen={fullscreen ? "" : undefined}>
       <CasingSurface size={size} parts={parts} shaped={shaped} outlineRef={outline} transportClipId={transportClip} />
       <div className="casing-drag" data-tauri-drag-region onDoubleClick={onBackdropDoubleClick} />
@@ -75,33 +82,19 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onBa
         if (!at || content === undefined) return null;
         const covering = fullscreen && name === "stage";
         return (
-          <div key={name} className="slot" data-slot={name} inert={fullscreen && !covering}
+          /* La parte vacía de un hueco sigue siendo carcasa: arrastra. */
+          <div key={name} className="slot" data-slot={name} data-tauri-drag-region inert={fullscreen && !covering}
             style={{
               ...(covering
                 ? { position: "fixed", inset: 0, zIndex: FULLSCREEN_LAYER }
                 : { left: at.x, top: at.y, width: at.width, height: at.height, zIndex: LAYER[name] }),
               clipPath: shaped && name === "transport" ? `url(#${transportClip})` : undefined,
-              ...hints(name, plan, unit),
+              ...hints(name, plan, mode, unit),
             }}>
             {content}
           </div>
         );
       })}
-      {children}
     </div>
   );
-}
-
-/* Mientras dure el traslado: las variables que aún lee `ShellBody.css`. */
-function legacy(shaped: boolean, size: Parameters<typeof transportBounds>[0], clip: string) {
-  if (!shaped) return {};
-  const bar = transportBounds(size);
-  return {
-    "--body-transport-x": `${bar.x}px`,
-    "--body-transport-y": `${bar.y}px`,
-    "--body-transport-width": `${bar.width}px`,
-    "--body-transport-height": `${bar.height}px`,
-    "--body-transport-thin-height": `${bar.thinHeight}px`,
-    "--body-transport-clip": `url(#${clip})`,
-  };
 }

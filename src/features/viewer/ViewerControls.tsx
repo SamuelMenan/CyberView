@@ -5,6 +5,7 @@ import "../../components/TransportBar.css";
 import MediaGlyph from "../../components/MediaGlyph";
 import { useUi } from "../../store/ui";
 import { STRINGS } from "../../strings";
+import { Fill } from "../../ui/Outlet";
 
 const S = STRINGS.viewer;
 export default function ViewerControls({ fullscreen, onFullscreen, close, step, count, index, name,
@@ -16,6 +17,7 @@ export default function ViewerControls({ fullscreen, onFullscreen, close, step, 
   keepZoom: boolean; setKeepZoom: (value: boolean) => void;
   slideshow: boolean; setSlideshow: (value: boolean) => void; interval: number; setInterval: (value: number) => void;
   isPhoto: boolean; onMenuOpen: (value: boolean) => void;
+  /** Dónde van los mandos a pantalla completa; acoplado, a la barra. */
   dockHost: HTMLElement | null; onPhotoToolsHost: (element: HTMLDivElement | null) => void;
   quiet?: boolean;
 }) {
@@ -65,6 +67,6 @@ export default function ViewerControls({ fullscreen, onFullscreen, close, step, 
         </Dropdown.Portal>
       </Dropdown.Root>
     </div>
-    {dockHost ? createPortal(dock, dockHost) : null}
+    {!fullscreen ? <Fill name="transport">{dock}</Fill> : dockHost && createPortal(dock, dockHost)}
   </>;
 }

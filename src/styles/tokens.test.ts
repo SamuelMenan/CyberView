@@ -64,7 +64,7 @@ describe("tokens", () => {
   /* El guardia del guardia: sin esto, leer cero archivos deja los otros
    * dos casos en verde sin haber mirado nada. */
   it("ha leído los archivos de tokens", () => {
-    expect(declared.size).toBeGreaterThan(80);
+    expect(declared.size).toBeGreaterThan(60);
     expect(declared.has("--cv-select")).toBe(true);
   });
 
@@ -81,6 +81,18 @@ describe("tokens", () => {
     }
 
     expect(missing).toEqual([]);
+  });
+
+  it("no guarda ninguno que nadie use", () => {
+    /* Los dos del reparto de señal que `CLAUDE.md` reserva para cuando
+     * haga falta: el error sobre chasis y el ámbar de aviso. */
+    const reserved = new Set(["--cv-red-ink", "--cv-amber"]);
+    const used = new Set(FILES.flatMap(([, source]) =>
+      [...source.matchAll(REFERENCE)].map((match) => match[1])));
+    const idle = [...declared].filter((token) =>
+      !used.has(token) && !reserved.has(token) && !token.startsWith("--cv-thumb-") && token !== "--cv-scale");
+
+    expect(idle).toEqual([]);
   });
 
   it("no declara ninguno dos veces en el mismo archivo", () => {

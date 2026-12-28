@@ -16,7 +16,7 @@ const BUTTONS = [
 
 export default function WindowButtons() {
   return (
-    <span className="win">
+    <span className="win" data-tauri-drag-region>
       {BUTTONS.map(({ kind, label, glyph, press }) => (
         <button key={kind} className={`win-btn ${kind}`} type="button" title={label} aria-label={label}
           onClick={() => void press()}>

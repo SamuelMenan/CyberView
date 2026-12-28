@@ -18,7 +18,7 @@
   align-items: center;
   gap: calc(6 * var(--cv-u));
   width: 100%;
-  height: var(--cv-tab-pitch);
+  height: var(--casing-pitch);
   padding-left: calc(8 * var(--cv-u));
   border: 0;
   background: none;
@@ -98,7 +98,7 @@
 }
 .rail-camera-icon {
   width: calc(32 * var(--cv-u));
-  height: var(--cv-tab-pitch);
+  height: var(--casing-pitch);
   color: var(--cv-tile-ink);
 }
 
@@ -108,7 +108,7 @@
 
 .rail .rail-section-title {
   width: 100%;
-  height: var(--cv-tab-pitch);
+  height: var(--casing-pitch);
   flex-shrink: 0;
   background: var(--cv-panel);
   color: var(--cv-ink-on-select);
