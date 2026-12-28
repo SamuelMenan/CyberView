@@ -90,6 +90,7 @@ function fakeBackend(mode) {
     default_destination: () => "C:\\Users\\Demo\\Pictures\\CyberView",
     cache_report: () => ({ thumbs: 128450000, thumbsBudget: 536870912 }),
     read_metadata: () => ({ make: "SONY", model: "DSC-H70", width: 4608, height: 3456, iso: 80, exposureTime: "1/250", fNumber: 3.5, focalLength: 4.25, takenAt: "2011-07-14T10:05:00", dateIsFallback: false, fields: [] }),
+    cancel_plan: () => false,
     plan_import: ({ sources, destination }) => {
       const entries = sources.map((source, i) => {
         const fileName = source.split("\\").pop();
@@ -97,7 +98,7 @@ function fakeBackend(mode) {
         return { id: `e${i}`, source, destination: `${destination}\\2011\\07\\${fileName}`, fileName, size: 1800000 + i * 1000, modified: now, status, existing: status === "new" ? null : { size: 1700000, modified: now } };
       });
       const count = (status) => entries.filter((entry) => entry.status === status).length;
-      return { id: "plan", destinationRoot: destination, entries, totals: { new: count("new"), conflicts: count("conflict"), duplicates: count("identicalDuplicate"), skipped: 0, bytes: 71000000 } };
+      return { id: "plan", destinationRoot: destination, freeBytes: null, entries, totals: { new: count("new"), conflicts: count("conflict"), duplicates: count("identicalDuplicate"), skipped: 0, bytes: 71000000 } };
     },
   };
   window.__TAURI_INTERNALS__ = {
@@ -248,10 +249,15 @@ function compare(before, after) {
   if (JSON.stringify(before.shape) !== JSON.stringify(after.shape)) found.push(`RECORTE distinto (${before.shape?.length} → ${after.shape?.length} puntos)`);
   const seen = comparePixels(before.png, after.png);
   if (seen) found.push(seen);
-  const moved = Object.keys(before.boxes).filter((name) => after.boxes[name] && String(before.boxes[name]) !== String(after.boxes[name]));
+  /* Lo que cae entero por debajo de la ventana no se ve: una lista larga
+   * puede montarlo o no. Lo demás, exacto. */
+  const height = before.png.readUInt32BE(20);
+  const visible = (boxes) => (boxes ?? []).filter((box) => Number(box.split(" ")[1]) < height);
+  const moved = Object.keys(before.boxes).filter((name) => after.boxes[name] && String(visible(before.boxes[name])) !== String(visible(after.boxes[name])));
   for (const name of moved.slice(0, 6)) {
-    const index = before.boxes[name].findIndex((box, i) => box !== after.boxes[name][i]);
-    found.push(`caja .${name}: ${before.boxes[name][index]} → ${after.boxes[name][index]}`);
+    const [was, is] = [visible(before.boxes[name]), visible(after.boxes[name])];
+    const index = Math.max(0, was.findIndex((box, i) => box !== is[i]));
+    found.push(`caja .${name}: ${was[index]} → ${is[index]}`);
   }
   if (moved.length > 6) found.push(`… y ${moved.length - 6} cajas más`);
   const clicks = before.hits.flatMap((who, i) => (who === after.hits[i] || (who === "-" && after.hits[i] === "arrastre") ? [] : [i]));

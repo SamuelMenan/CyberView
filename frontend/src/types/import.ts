@@ -38,6 +38,8 @@ export interface ImportTotals {
 export interface ImportPlan {
   id: string;
   destinationRoot: string;
+  /** Lo que queda libre en ese disco. `null` si no se sabe. */
+  freeBytes: number | null;
   entries: ImportEntry[];
   totals: ImportTotals;
 }

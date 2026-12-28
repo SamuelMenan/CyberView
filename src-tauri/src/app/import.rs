@@ -7,23 +7,31 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::time::Instant;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
 use crate::app::events::Event;
+use crate::app::jobs::Job;
+use crate::app::PROGRESS_INTERVAL;
 use crate::error::{CvError, CvResult};
 use crate::filesystem::drives;
 use crate::import::copier::{FileOutcome, Resolution};
 use crate::import::guard::SourceGuard;
-use crate::import::planner::{self, ImportEntry, ImportPlan};
+use crate::import::planner::{self, ImportEntry, ImportPlan, PlanWatch};
 use crate::import::runner::{self, ImportSink};
 use crate::import::{duplicates, layout};
 use crate::state::AppState;
 
 /// Calcula el plan y lo guarda. **No escribe nada.**
+///
+/// `request_id` lo pone quien pide: el plan todavía no existe, y hace falta
+/// un nombre para contar cómo va y para cancelarlo.
 pub fn plan(
-    state: &AppState,
+    app: &AppHandle,
+    request_id: &str,
     sources: &[PathBuf],
     destination: &Path,
     template: Option<&str>,
@@ -33,7 +41,14 @@ pub fn plan(
     }
 
     let template = template.unwrap_or(layout::DEFAULT_TEMPLATE);
-    let plan = planner::plan(sources, destination, template, state.next_id("plan"));
+    let state = app.state::<AppState>();
+    let job = state.plannings.begin(request_id).ok_or_else(|| CvError::Unexpected {
+        detail: Some(format!("petición {request_id} repetida")),
+    })?;
+    let mut watch = Watcher { app, job: &job, last: Instant::now() };
+    let mut plan =
+        planner::plan(sources, destination, template, state.next_id("plan"), &mut watch)?;
+    plan.free_bytes = drives::free_space(destination);
 
     /* Un plan sin entradas legibles no se guarda: dejaría un id válido
      * apuntando a la nada. */
@@ -44,6 +59,26 @@ pub fn plan(
     ensure_not_the_source(&plan)?;
     state.plans.store(plan.clone());
     Ok(plan)
+}
+
+struct Watcher<'a> {
+    app: &'a AppHandle,
+    job: &'a Job,
+    last: Instant,
+}
+
+impl PlanWatch for Watcher<'_> {
+    fn progress(&mut self, done: u64, total: u64) {
+        if self.last.elapsed() < PROGRESS_INTERVAL {
+            return;
+        }
+        self.last = Instant::now();
+        Event::ImportPlanning { request_id: self.job.id().to_string(), done, total }.emit(self.app);
+    }
+
+    fn cancelled(&self) -> bool {
+        self.job.cancel_flag().load(Ordering::Relaxed)
+    }
 }
 
 /// Se llama al planificar **y** justo antes de copiar: entre medias pueden

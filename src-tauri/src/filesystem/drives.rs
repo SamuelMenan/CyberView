@@ -27,6 +27,8 @@
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+
+use crate::filesystem::paths;
 use sysinfo::Disks;
 
 /// La carpeta que escribe toda cámara que cumple DCF.
@@ -90,6 +92,20 @@ pub fn list() -> Vec<Drive> {
     drives
 }
 
+/// Lo que queda libre en el disco donde caería `path`, exista o no todavía.
+/// `None` si no es un disco de la lista: una carpeta de red, por ejemplo.
+pub fn free_space(path: &Path) -> Option<u64> {
+    space_on(&list(), path)
+}
+
+fn space_on(drives: &[Drive], path: &Path) -> Option<u64> {
+    let volume = paths::volume(&paths::resolve(path))?;
+    drives
+        .iter()
+        .find(|drive| paths::volume(&paths::resolve(&drive.mount)).as_ref() == Some(&volume))
+        .map(|drive| drive.available)
+}
+
 /// Construye la entrada, mirando el `DCIM` si toca.
 ///
 /// Separada de [`list`] porque `list` lee los discos de verdad y no se
@@ -127,6 +143,18 @@ fn has_dcim(mount: &Path) -> bool {
 mod tests {
     use super::*;
     use crate::test_support::TempRoot;
+
+    #[test]
+    fn free_space_is_that_of_the_disk_the_folder_would_be_on() {
+        let fx = TempRoot::new("space");
+        let root = fx.path().canonicalize().unwrap();
+        let mount = root.ancestors().last().unwrap().to_path_buf();
+        let ours = Drive { available: 42, ..describe(&mount, "", 100, 42, false) };
+        let other = describe(Path::new(r"\\?\Q:\"), "", 100, 7, false);
+
+        assert_eq!(space_on(&[other.clone(), ours], &fx.path().join("aún/no/existe")), Some(42));
+        assert_eq!(space_on(&[other], fx.path()), None);
+    }
 
     #[test]
     fn listing_the_real_disks_does_not_panic() {

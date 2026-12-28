@@ -111,7 +111,7 @@ fn a_whole_import_leaves_the_card_exactly_as_it_was() {
 
     // Tres pasadas, una por cada respuesta posible a un conflicto.
     for resolution in [Resolution::Replace, Resolution::KeepBoth, Resolution::Skip] {
-        let plan = planner::plan(&sources, &out, "{type}", "p".into());
+        let plan = planner::plan(&sources, &out, "{type}", "p".into(), &mut ()).unwrap();
         let answers: HashMap<_, _> =
             plan.entries.iter().map(|e| (e.id.clone(), resolution)).collect();
         let summary = runner::run(&plan, &answers, &AtomicBool::new(false), &mut Silent);

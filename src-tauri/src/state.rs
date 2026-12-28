@@ -11,6 +11,7 @@ use crate::media::pool::ThumbPool;
 #[derive(Default)]
 pub struct AppState {
     pub scans: JobRegistry,
+    pub plannings: JobRegistry,
     pub imports: JobRegistry,
     pub playables: JobRegistry,
     pub plans: PlanStore,
@@ -80,6 +81,7 @@ mod tests {
         ImportPlan {
             id: id.to_string(),
             destination_root: std::path::PathBuf::from(r"C:\out"),
+            free_bytes: None,
             entries: Vec::new(),
             totals: Default::default(),
         }

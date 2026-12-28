@@ -2,7 +2,7 @@
  * Espejo de `app/events.rs`; `tests/contract.rs` compara los nombres. */
 
 import type { DrivesChanged, ScanBatch, ScanCamera, ScanError, ScanFinished, ScanProgress, ScanStarted } from "./ipc";
-import type { ImportError, ImportFile, ImportFinished, ImportProgress } from "./importRun";
+import type { ImportError, ImportFile, ImportFinished, ImportPlanning, ImportProgress } from "./importRun";
 
 export interface EventPayloads {
   "scan:started": ScanStarted;
@@ -11,6 +11,7 @@ export interface EventPayloads {
   "scan:finished": ScanFinished;
   "scan:camera": ScanCamera;
   "scan:error": ScanError;
+  "import:planning": ImportPlanning;
   "import:file": ImportFile;
   "import:progress": ImportProgress;
   "import:error": ImportError;

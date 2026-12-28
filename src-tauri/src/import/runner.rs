@@ -197,6 +197,7 @@ mod tests {
         ImportPlan {
             id: "plan-0".to_string(),
             destination_root: root,
+            free_bytes: None,
             entries,
             totals: ImportTotals::default(),
         }

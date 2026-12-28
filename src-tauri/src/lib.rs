@@ -50,6 +50,7 @@ pub fn run() {
             commands::scan::cancel_scan,
             commands::metadata::read_metadata,
             commands::import::plan_import,
+            commands::import::cancel_plan,
             commands::import::default_destination,
             commands::import::execute_import,
             commands::import::cancel_import,

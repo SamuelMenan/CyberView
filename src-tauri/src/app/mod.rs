@@ -18,10 +18,15 @@ pub mod playable;
 pub mod scan;
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 
 use crate::error::{CvError, CvResult};
+
+/// Cada cuánto se cuenta el avance. Más seguido no se ve, y cada aviso
+/// repinta algo.
+pub const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
 /// Ejecuta trabajo de disco fuera del hilo de la ventana.
 ///

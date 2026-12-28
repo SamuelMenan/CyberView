@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::error::CvError;
+use crate::error::{CvError, CvResult};
 use crate::filesystem::paths;
 use crate::import::layout::{self, LayoutContext};
 use crate::media::formats;
@@ -72,8 +72,25 @@ pub struct ImportTotals {
 pub struct ImportPlan {
     pub id: String,
     pub destination_root: PathBuf,
+    /// Lo que queda libre en el disco de destino. `None` si no se sabe.
+    pub free_bytes: Option<u64>,
     pub entries: Vec<ImportEntry>,
     pub totals: ImportTotals,
+}
+
+/// Quien espera el plan. Leer la fecha de miles de fotos desde una tarjeta
+/// lenta puede ser un minuto: hay que poder ver que avanza, y pararlo.
+pub trait PlanWatch {
+    fn progress(&mut self, done: u64, total: u64);
+    fn cancelled(&self) -> bool;
+}
+
+/// Nadie mira y nadie corta.
+impl PlanWatch for () {
+    fn progress(&mut self, _done: u64, _total: u64) {}
+    fn cancelled(&self) -> bool {
+        false
+    }
 }
 
 /// Calcula el plan.
@@ -86,7 +103,8 @@ pub fn plan(
     destination_root: &Path,
     template: &str,
     plan_id: String,
-) -> ImportPlan {
+    watch: &mut dyn PlanWatch,
+) -> CvResult<ImportPlan> {
     let mut entries = Vec::with_capacity(sources.len());
     let mut totals = ImportTotals::default();
 
@@ -100,7 +118,12 @@ pub fn plan(
     let mut claimed: HashSet<String> = HashSet::new();
     let mut seen: HashSet<String> = HashSet::new();
 
-    for source in sources {
+    for (index, source) in sources.iter().enumerate() {
+        if watch.cancelled() {
+            return Err(CvError::Cancelled);
+        }
+        watch.progress(index as u64, sources.len() as u64);
+
         // El mismo archivo pedido dos veces se importa una.
         if !seen.insert(paths::key(source)) {
             continue;
@@ -139,12 +162,13 @@ pub fn plan(
         entries.push(entry);
     }
 
-    ImportPlan {
+    Ok(ImportPlan {
         id: plan_id,
         destination_root: destination_root.to_path_buf(),
+        free_bytes: None,
         entries,
         totals,
-    }
+    })
 }
 
 /// Dos fotos de la tarjeta que se llaman igual son **dos fotos**, y las dos
@@ -307,7 +331,29 @@ mod tests {
     use std::fs;
 
     fn run(sources: &[PathBuf], dest: &Path) -> ImportPlan {
-        plan(sources, dest, layout::DEFAULT_TEMPLATE, "plan-0".to_string())
+        plan(sources, dest, layout::DEFAULT_TEMPLATE, "plan-0".to_string(), &mut ()).unwrap()
+    }
+
+    #[test]
+    fn planning_reports_its_progress_and_stops_when_asked() {
+        struct Impatient(Vec<(u64, u64)>);
+        impl PlanWatch for Impatient {
+            fn progress(&mut self, done: u64, total: u64) {
+                self.0.push((done, total));
+            }
+            fn cancelled(&self) -> bool {
+                self.0.len() == 2
+            }
+        }
+
+        let fx = TempRoot::new("plan");
+        let sources: Vec<_> = (0..5).map(|n| fx.sized(&format!("card/{n}.JPG"), 10)).collect();
+        let mut watch = Impatient(Vec::new());
+
+        let result = plan(&sources, &fx.path().join("out"), "{type}", "p".into(), &mut watch);
+
+        assert!(matches!(result, Err(CvError::Cancelled)));
+        assert_eq!(watch.0, [(0, 5), (1, 5)]);
     }
 
     #[test]

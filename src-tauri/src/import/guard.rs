@@ -75,7 +75,7 @@ mod tests {
     use crate::test_support::TempRoot;
 
     fn check(source: &Path, dest: &Path, template: &str, removable: &[PathBuf]) -> CvResult<()> {
-        let plan = planner::plan(&[source.to_path_buf()], dest, template, "plan-0".into());
+        let plan = planner::plan(&[source.to_path_buf()], dest, template, "plan-0".into(), &mut ())?;
         SourceGuard::new([source].into_iter(), removable).check(&plan)
     }
 

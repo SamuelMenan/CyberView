@@ -1,11 +1,12 @@
 /* @vitest-environment jsdom */
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const api = vi.hoisted(() => ({ planImport: vi.fn(), verifyEntries: vi.fn(), defaultDestination: vi.fn(), chooseFolder: vi.fn() }));
+const api = vi.hoisted(() => ({ planImport: vi.fn(), cancelPlan: vi.fn(), verifyEntries: vi.fn(), defaultDestination: vi.fn(), chooseFolder: vi.fn() }));
 vi.mock("../../services/import", () => api);
 vi.mock("../../services/dialog", () => ({ chooseFolder: api.chooseFolder }));
 import { useImportPlan } from "./useImportPlan";
 import { useImportRun } from "../../store/importRun";
+import { useSettings } from "../../store/settings";
 import type { ImportPlan, Verification } from "../../types/import";
 import type { MediaItem } from "../../types/media";
 
@@ -16,13 +17,15 @@ function deferred<T>() {
 }
 const items: MediaItem[] = [{ id: "photo", path: "E:/photo.jpg", fileName: "photo.jpg", kind: "image", size: 20, modified: 1 }];
 function plan(id: string): ImportPlan {
-  return { id, destinationRoot: id, totals: { new: 0, conflicts: 1, duplicates: 0, skipped: 0, bytes: 20 },
+  return { id, destinationRoot: id, freeBytes: null, totals: { new: 0, conflicts: 1, duplicates: 0, skipped: 0, bytes: 20 },
     entries: [{id:"entry",source:"E:/photo.jpg",destination:id+"/photo.jpg",fileName:"photo.jpg",
       size:20,modified:1,status:"conflict",existing:{size:20,modified:2}}] };
 }
 beforeEach(() => {
   vi.clearAllMocks();
   api.defaultDestination.mockResolvedValue("A");
+  api.cancelPlan.mockResolvedValue(true);
+  useSettings.setState({ destination: null });
   api.planImport.mockResolvedValue(plan("A"));
   useImportRun.setState({status:"idle",start:vi.fn(),reset:vi.fn()});
 });
@@ -85,5 +88,37 @@ describe("import planning", () => {
     rerender({source:[]});
     expect(result.current.plan).toBeNull();
     expect(result.current.canStart).toBe(false);
+  });
+
+  /* A3: se pedía siempre la carpeta por defecto. */
+  it("imports to the folder chosen in Settings", async () => {
+    useSettings.setState({ destination: "D:/Photos" });
+    const { result } = renderHook(() => useImportPlan(items));
+    await waitFor(() => expect(result.current.canStart).toBe(true));
+    expect(result.current.destination).toBe("D:/Photos");
+    expect(api.planImport.mock.calls.map(call => call[2])).toEqual(["D:/Photos"]);
+    expect(api.defaultDestination).not.toHaveBeenCalled();
+  });
+
+  /* A5: salir a medias dejaba la tarjeta leyéndose hasta el final. */
+  it("stops reading the card when nobody waits for the plan any more", async () => {
+    api.planImport.mockReturnValue(new Promise(() => {}));
+    const { unmount } = renderHook(() => useImportPlan(items));
+    await waitFor(() => expect(api.planImport).toHaveBeenCalled());
+    unmount();
+    expect(api.cancelPlan).toHaveBeenCalledWith(api.planImport.mock.calls[0][0]);
+  });
+
+  /* M3: se descubría a mitad de la copia. */
+  it("does not start a copy that will not fit, and reacts to each decision", async () => {
+    api.planImport.mockResolvedValue({ ...plan("A"), freeBytes: 10 });
+    const { result } = renderHook(() => useImportPlan(items));
+    await waitFor(() => expect(result.current.canStart).toBe(true));
+    act(() => result.current.resolve("entry", "keepBoth"));
+    expect(result.current.missing).toEqual({ needed: 20, free: 10 });
+    expect(result.current.canStart).toBe(false);
+    act(() => result.current.resolve("entry", "replace"));
+    expect(result.current.missing).toBeNull();
+    expect(result.current.canStart).toBe(true);
   });
 });

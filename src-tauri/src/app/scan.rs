@@ -5,20 +5,17 @@
 //! tres minutos (`PLAN.md` §2.2).
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use tauri::{AppHandle, Manager};
 
 use crate::app::events::Event;
 use crate::app::jobs::Job;
+use crate::app::PROGRESS_INTERVAL;
 use crate::error::{CvError, CvResult};
 use crate::filesystem::scanner::{self, MediaItem, ScanSink, ScanTotals};
 use crate::metadata::model;
 use crate::state::AppState;
-
-/// `PLAN.md` §2.2: el progreso se estrangula a 4/s. Más serían
-/// actualizaciones que nadie puede leer.
-const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
 /// Escanea una carpeta. Una que no existe se contesta en el acto, con su
 /// frase, y no como un escaneo vacío que haya que interpretar.

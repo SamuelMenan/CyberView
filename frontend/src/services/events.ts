@@ -38,7 +38,7 @@ export interface JobSubscription {
  * Lo que llega entre medias se guarda y se entrega en orden.
  */
 export async function subscribeToJob(
-  idField: "scanId" | "planId" | "jobId",
+  idField: "scanId" | "planId" | "jobId" | "requestId",
   handlers: EventHandlers,
 ): Promise<JobSubscription> {
   let mine: string | null = null;

@@ -25,14 +25,21 @@ pub fn default_destination(app: AppHandle) -> CvResult<PathBuf> {
 #[tauri::command]
 pub async fn plan_import(
     app: AppHandle,
+    request_id: String,
     sources: Vec<PathBuf>,
     destination: PathBuf,
     template: Option<String>,
 ) -> CvResult<ImportPlan> {
     app::blocking(move || {
-        app::import::plan(&app.state::<AppState>(), &sources, &destination, template.as_deref())
+        app::import::plan(&app, &request_id, &sources, &destination, template.as_deref())
     })
     .await
+}
+
+/// Deja de preparar un plan. `false` si ya había terminado.
+#[tauri::command]
+pub fn cancel_plan(state: State<'_, AppState>, request_id: String) -> bool {
+    state.plannings.cancel(&request_id)
 }
 
 #[tauri::command]

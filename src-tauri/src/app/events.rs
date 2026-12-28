@@ -13,13 +13,14 @@ use crate::filesystem::scanner::{MediaItem, ScanTotals};
 use crate::import::copier::FileOutcome;
 use crate::import::runner::ImportSummary;
 
-pub const ALL: [&str; 14] = [
+pub const ALL: [&str; 15] = [
     "scan:started",
     "scan:batch",
     "scan:progress",
     "scan:finished",
     "scan:camera",
     "scan:error",
+    "import:planning",
     "import:file",
     "import:progress",
     "import:error",
@@ -43,6 +44,7 @@ pub enum Event {
     /// Va el código y no la frase: se emite una vez por entrada ilegible.
     ScanError { scan_id: String, path: Option<PathBuf>, code: &'static str },
 
+    ImportPlanning { request_id: String, done: u64, total: u64 },
     ImportFile { plan_id: String, entry_id: String, outcome: FileOutcome },
     ImportProgress { plan_id: String, done: u64, total: u64, bytes: u64 },
     ImportError { plan_id: String, entry_id: String, file_name: String, code: &'static str },
@@ -67,6 +69,7 @@ impl Event {
             Self::ScanFinished { .. } => "scan:finished",
             Self::ScanCamera { .. } => "scan:camera",
             Self::ScanError { .. } => "scan:error",
+            Self::ImportPlanning { .. } => "import:planning",
             Self::ImportFile { .. } => "import:file",
             Self::ImportProgress { .. } => "import:progress",
             Self::ImportError { .. } => "import:error",

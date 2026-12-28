@@ -64,6 +64,18 @@
   background: var(--cv-well);
 }
 
+/* El alto de todas las filas, aunque solo se monten las que se ven. */
+.import-runway {
+  position: relative;
+}
+
+.import-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
 /* Cuatro columnas de ancho fijo salvo el destino, que es el que puede
  * ser largo y por tanto el que cede. */
 .plan-row {

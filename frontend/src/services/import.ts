@@ -14,6 +14,7 @@ import type {
   ImportError,
   ImportFile,
   ImportFinished,
+  ImportPlanning,
   ImportProgress,
   Resolution,
 } from "../types/importRun";
@@ -51,12 +52,28 @@ export async function defaultDestination(): Promise<string> {
   }
 }
 
+/** Prepara el plan. No escribe nada. `requestId` lo pone quien pide, para
+ * poder contar cómo va y cancelarlo. */
 export async function planImport(
+  requestId: string,
   sources: string[],
   destination: string,
+  onProgress: (event: ImportPlanning) => void,
 ): Promise<ImportPlan> {
+  const job = await subscribeToJob("requestId", { "import:planning": onProgress });
+  job.attach(requestId);
   try {
-    return await invoke<ImportPlan>("plan_import", { sources, destination, template: null });
+    return await invoke<ImportPlan>("plan_import", { requestId, sources, destination, template: null });
+  } catch (rejection) {
+    throw toCvError(rejection);
+  } finally {
+    job.unlisten();
+  }
+}
+
+export async function cancelPlan(requestId: string): Promise<boolean> {
+  try {
+    return await invoke<boolean>("cancel_plan", { requestId });
   } catch (rejection) {
     throw toCvError(rejection);
   }

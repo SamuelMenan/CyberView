@@ -127,6 +127,7 @@ fn the_types_have_the_same_fields() {
     let plan = ImportPlan {
         id: String::new(),
         destination_root: path.clone(),
+        free_bytes: None,
         entries: vec![],
         totals: ImportTotals::default(),
     };

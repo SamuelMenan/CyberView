@@ -167,6 +167,8 @@ export const STRINGS = {
      * "picture" y no "converting" ni "transcoding": lo que le importa a
      * quien mira es que la imagen está en camino, no con qué se hace. */
     preparing: "PREPARING PICTURE…",
+    /* La tarjeta tarda en contestar. No es un fallo. */
+    reading: "READING VIDEO…",
     /* La única salida que queda cuando pasa lo de arriba: el archivo está
      * bien y Windows sí sabe reproducirlo. Solo sale en ese caso. */
     playInWindows: "PLAY IN WINDOWS",
@@ -281,7 +283,10 @@ export const STRINGS = {
    * después se escribe. `PLAN.md` §10. */
   import: {
     planning: "PREPARING IMPORT PLAN…",
-    action: "IMPORT",
+    reading: "READING",
+    noSpace: "NOT ENOUGH SPACE ON THIS DRIVE",
+    needed: "NEEDED",
+    free: "FREE",
     title: "IMPORT PLAN",
     destination: "DESTINATION",
     change: "CHANGE",

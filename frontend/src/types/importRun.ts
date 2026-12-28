@@ -9,6 +9,13 @@ export type FileOutcome = "copied" | "skipped" | "failed";
 /** Lo que la interfaz decide para un conflicto. */
 export type Resolution = "skip" | "replace" | "keepBoth";
 
+/** Cuánto lleva la preparación de un plan que todavía no existe. */
+export interface ImportPlanning {
+  requestId: string;
+  done: number;
+  total: number;
+}
+
 export interface ImportFile {
   planId: string;
   entryId: string;

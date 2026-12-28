@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { formatSize, STRINGS } from "../../strings";
 import type { ImportEntry, ImportStatus, Verification } from "../../types/import";
 import type { Resolution } from "../../types/importRun";
@@ -23,7 +24,7 @@ function relativeTo(root: string, destination: string): string {
   return destination.startsWith(root) ? destination.slice(root.length + 1) : destination;
 }
 
-export default function ImportRow({
+function ImportRow({
   entry,
   root,
   resolution,
@@ -59,7 +60,6 @@ export default function ImportRow({
                 className="cv-radio"
                 name={`res-${entry.id}`}
                 value={option.value}
-                
                 checked={(resolution ?? "skip") === option.value}
                 disabled={disabled}
                 onChange={() => onResolve(entry.id, option.value)}
@@ -93,3 +93,5 @@ export default function ImportRow({
     </div>
   );
 }
+
+export default memo(ImportRow);
