@@ -105,12 +105,15 @@ function inside({ zoom, x, y }: typeof START): typeof START {
 
 function Side({ item }: { item: MediaItem }) {
   const { meta } = useMetadata(item);
-  const facts = [meta.shutter, meta.aperture, meta.iso && `${STRINGS.meta.iso} ${meta.iso}`, meta.time].filter(Boolean).join(" · ");
+  /* La hora no se parte: «10:05 a. m.» se lee de una vez. */
+  const facts = [meta.shutter, meta.aperture, meta.iso && `${STRINGS.meta.iso} ${meta.iso}`, meta.time?.replace(/ /g, "\u00a0")].filter(Boolean).join(" · ");
   return (
     <figure className="compare-side">
       <div className="compare-frame cv-in">
-        <img src={wholeThumbUrl(item.path, pixelsForUnits(420))} alt="" draggable={false} />
-        <img src={originalUrl(item.path)} alt={item.fileName} decoding="async" draggable={false} />
+        <div className="compare-photo" data-turns={item.turns || undefined}>
+          <img src={wholeThumbUrl(item.path, pixelsForUnits(420))} alt="" draggable={false} />
+          <img src={originalUrl(item.path)} alt={item.fileName} decoding="async" draggable={false} />
+        </div>
       </div>
       <figcaption className="compare-facts">
         <span className="compare-name">{item.fileName}</span>

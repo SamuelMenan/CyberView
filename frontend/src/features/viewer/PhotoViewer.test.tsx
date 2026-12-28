@@ -66,6 +66,16 @@ describe("photo viewer interactions", () => {
     expect(img.style.transform).toContain("rotate(90deg) scale(0.15)");
     expect(img.getAttribute("src")).toBe("/photo.jpg");
   });
+  it("opens turned the way it was left and follows the menu the short way", () => {
+    const props = { src: "/photo.jpg", name: "photo.jpg", onReady: () => {}, memory: null, remember: () => {} };
+    const { rerender } = render(<PhotoViewer {...props} turns={1} />);
+    const angle = () => screen.getByAltText("photo.jpg").style.transform.match(/rotate\((-?\d+)deg/)?.[1];
+    expect(angle()).toBe("90");
+    rerender(<PhotoViewer {...props} turns={0} />);
+    expect(angle()).toBe("0");
+    rerender(<PhotoViewer {...props} turns={3} />);
+    expect(angle()).toBe("-90");
+  });
   it("photo shortcuts leave an input alone", () => {
     const { img } = mount();
     fireEvent.keyDown(document, { key: "1" });

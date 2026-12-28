@@ -9,7 +9,7 @@ use crate::error::{CvError, CvResult};
 pub fn replace(path: &Path, bytes: &[u8]) -> CvResult<()> {
     let partial = path.with_extension("cvpart");
     prepare(path)?;
-    fs::write(&partial, bytes)
+    write_whole(fs::File::create(&partial), bytes)
         .and_then(|()| fs::rename(&partial, path))
         .map_err(|e| CvError::from_io(path, &e))
 }
@@ -17,21 +17,32 @@ pub fn replace(path: &Path, bytes: &[u8]) -> CvResult<()> {
 /// Uno nuevo en `folder`. Si el nombre está cogido prueba con el siguiente:
 /// nunca pisa nada.
 pub fn create(folder: &Path, stem: &str, extension: &str, bytes: &[u8]) -> CvResult<PathBuf> {
-    use std::io::Write;
-
     for attempt in 1..1000 {
         let name = if attempt == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({attempt}).{extension}") };
         let path = folder.join(name);
         prepare(&path)?;
         match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(mut file) => {
-                return file.write_all(bytes).map(|()| path.clone()).map_err(|e| CvError::from_io(&path, &e));
+            Ok(file) => {
+                return write_whole(Ok(file), bytes).map(|()| path.clone()).map_err(|e| {
+                    /* A medias no sirve, y el nombre es nuestro. */
+                    let _ = fs::remove_file(&path);
+                    CvError::from_io(&path, &e)
+                });
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(CvError::from_io(&path, &e)),
         }
     }
     Err(CvError::Unexpected { detail: Some(format!("sin nombre libre para {stem}")) })
+}
+
+/// Hasta el disco, no hasta la memoria de Windows.
+fn write_whole(file: std::io::Result<fs::File>, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+
+    let mut file = file?;
+    file.write_all(bytes)?;
+    file.sync_all()
 }
 
 fn prepare(path: &Path) -> CvResult<()> {

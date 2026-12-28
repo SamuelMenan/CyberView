@@ -57,6 +57,8 @@ export const STRINGS = {
     properties: "Properties",
     view: "Open",
     compare: "Compare Photos",
+    turnLeft: "Rotate Left",
+    turnRight: "Rotate Right",
     rate0: "Not Rated",
     rate1: "1 Star",
     rate2: "2 Stars",

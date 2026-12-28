@@ -163,7 +163,6 @@ fn read_fully(file: &mut File, buffer: &mut [u8]) -> std::io::Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::test_support::TempRoot;
 
     #[test]

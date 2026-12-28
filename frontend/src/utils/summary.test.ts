@@ -4,7 +4,7 @@ import type { ItemDetails } from "../types/metadata";
 import { summarise } from "./summary";
 
 const item = (id: string, patch: Partial<MediaItem>): MediaItem =>
-  ({ id, path: id, fileName: `${id}.JPG`, size: 10, modified: null, kind: "image", rating: 0, imported: false, ...patch });
+  ({ id, path: id, fileName: `${id}.JPG`, size: 10, modified: null, kind: "image", rating: 0, turns: 0, imported: false, ...patch });
 const known = (id: string, patch: Partial<ItemDetails>): [string, ItemDetails] =>
   [id, { id, takenAt: null, width: null, height: null, camera: null, duration: null, ...patch }];
 

@@ -5,6 +5,7 @@ import GalleryCell, { type Reach } from "./GalleryCell";
 import SourceArt from "../shared/SourceArt";
 import { leaveFrom, useGalleryMotion, useMarkGlide } from "./useGalleryMotion";
 import { useGalleryKeys } from "./useGalleryKeys";
+import { useWheelSize } from "./useWheelSize";
 import { useVirtualGrid } from "./useVirtualGrid";
 import { capturedAt, useReel } from "../../store/useReel";
 import { originalUrl } from "../../services/media";
@@ -108,6 +109,7 @@ export default function LibraryView() {
     const to = items.findIndex((item) => item.id === id);
     extend(items.slice(Math.min(from, to), Math.max(from, to) + 1).map((item) => item.id), id);
   }, [items, select]);
+  const onWheel = useWheelSize();
   useGalleryKeys({ items, rows, choose, reveal, open });
   /* Con varios elegidos no hay una marca que viaje. */
   useMarkGlide(gallery, chosen.size > 0 ? null : selectedId);
@@ -138,7 +140,7 @@ export default function LibraryView() {
   }
 
   return (
-    <div className="library cv-edges" ref={gallery}>
+    <div className="library cv-edges" ref={gallery} onWheel={onWheel}>
         <GalleryBar shown={items.length} total={total} />
         <div className="library-scroll" ref={scrollRef}>
 
@@ -179,6 +181,7 @@ export default function LibraryView() {
                     chosen={chosen.has(item.id)}
                     rating={item.rating}
                     imported={item.imported}
+                    turns={item.turns}
                     duration={durationOf(details.get(item.id)?.duration)}
                     onSelect={choose}
                     onOpen={open}

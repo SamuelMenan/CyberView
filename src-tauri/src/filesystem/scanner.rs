@@ -66,6 +66,8 @@ pub struct MediaItem {
     pub kind: MediaKind,
     /// Estrellas, de 0 a 5. Las pone `app::scan`: el escáner no sabe de ellas.
     pub rating: u8,
+    /// Cuartos de vuelta con los que se enseña. También de `app::scan`.
+    pub turns: u8,
     /// Ya se copió al PC alguna vez. También lo pone `app::scan`.
     pub imported: bool,
 }
@@ -203,6 +205,7 @@ pub fn scan_many(roots: &[PathBuf], cancel: &AtomicBool, sink: &mut impl ScanSin
             modified: crate::filesystem::paths::modified_ms(&metadata),
             kind,
             rating: 0,
+            turns: 0,
             imported: false,
         });
 

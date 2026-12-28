@@ -2,10 +2,10 @@
  * Sin `onChange` no se enfoca — un control que no controla nada en el
  * camino del tabulador es un callejón sin salida. */
 
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { fractionAt } from "../utils/track";
 
-export default function Slider({ value, shown = value, label, step = 0.02, vertical = false, className = "", onChange }: {
+export default function Slider({ value, shown = value, label, step = 0.02, vertical = false, className = "", hint, onChange }: {
   /** 0–1. */
   value: number;
   /** Lo que se pinta, si no es el valor: callado es la barra a cero. */
@@ -16,6 +16,8 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
   /** Si arriba y abajo también valen. */
   vertical?: boolean;
   className?: string;
+  /** Qué hay en ese punto: sale en el globo al pasar por encima. */
+  hint?: (value: number) => string;
   onChange?: (value: number) => void;
 }) {
   const percentOf = (of: number) => Math.round(Math.min(1, Math.max(0, of)) * 100);
@@ -29,6 +31,15 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
     onClick: (event: MouseEvent<HTMLElement>) => {
       const at = fractionAt(event);
       if (at !== null) onChange(at);
+    },
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      const at = fractionAt(event);
+      if (at === null) return;
+      if (hint) event.currentTarget.title = hint(at);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) onChange(at);
     },
     onKeyDown: (event: KeyboardEvent) => {
       const up = event.key === "ArrowRight" || (vertical && event.key === "ArrowUp");

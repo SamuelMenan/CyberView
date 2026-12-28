@@ -59,8 +59,10 @@ function useViewport(viewport: RefObject<HTMLElement | null>, onChange: () => vo
   return { box, dpr, setDpr };
 }
 
-export function useZoom(viewport: RefObject<HTMLElement | null>, natural: Size, memory: PhotoMemory | null) {
-  const [turns, setTurns] = useState(0);
+export function useZoom(viewport: RefObject<HTMLElement | null>, natural: Size, memory: PhotoMemory | null,
+  kept = 0, onRotate?: () => void) {
+  const [turns, setTurns] = useState(kept);
+  const [seen, setSeen] = useState(kept);
   /** El porcentaje elegido, o `null` si la foto se ajusta sola. */
   const [manual, setManual] = useState<number | null>(memory?.percent ?? null);
   const [pan, setPan] = useState<Point>(CENTRE);
@@ -91,7 +93,14 @@ export function useZoom(viewport: RefObject<HTMLElement | null>, natural: Size, 
   }
   function fitToView() { setMotion("step"); setManual(null); setPan(CENTRE); }
   /* Sin volver a cero: la cuarta vuelta seguiría hacia atrás. */
-  function rotate() { setTurns(turns + 1); setPan(CENTRE); setMotion("step"); }
+  function turnBy(quarters: number) { setTurns(turns + quarters); setPan(CENTRE); setMotion("step"); }
+  function rotate() { turnBy(1); onRotate?.(); }
+  /* También se gira desde el menú: se sigue por el camino corto. */
+  if (seen !== kept) {
+    setSeen(kept);
+    const missing = (((kept - turns) % 4) + 4) % 4;
+    if (missing !== 0) turnBy(missing === 3 ? -1 : missing);
+  }
   function anchorAt(event: { clientX: number; clientY: number }): Point {
     const rect = viewport.current!.getBoundingClientRect();
     return { x: event.clientX - rect.left - rect.width / 2, y: event.clientY - rect.top - rect.height / 2 };

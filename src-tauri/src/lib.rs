@@ -67,6 +67,7 @@ pub fn run() {
             commands::files::read_histogram,
             commands::files::launch_paths,
             commands::library::rate_files,
+            commands::library::turn_files,
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
             commands::scan::open_paths,

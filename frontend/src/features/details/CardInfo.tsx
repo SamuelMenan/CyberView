@@ -108,7 +108,7 @@ export default function CardInfo() {
           trae nombre recortado por el medio, banda de vídeo y estados de
           selección, y ninguno significa nada en un panel que ya dice cuál
           es el archivo. */}
-      {!detailsFirst && <div className="side-art cv-in">
+      {!detailsFirst && <div className="side-art cv-in" data-turns={selected?.turns || undefined}>
         {/* El vídeo también se ve aquí, parado en un fotograma. Antes este
             pozo se quedaba negro con un vídeo elegido, y un panel que se
             vacía justo cuando eliges algo se lee como que ha fallado.

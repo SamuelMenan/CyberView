@@ -53,6 +53,7 @@ function GalleryCell({
   chosen = false,
   rating = 0,
   imported = false,
+  turns = 0,
   onSelect,
   onOpen,
 }: {
@@ -88,6 +89,8 @@ function GalleryCell({
   chosen?: boolean;
   rating?: number;
   imported?: boolean;
+  /** Cuartos de vuelta con los que se enseña. */
+  turns?: number;
   onSelect?: (id: string, reach: Reach) => void;
   /* Abrir es otra cosa que elegir, y por eso es otra prop: en la
    * referencia un clic marca y un doble clic entra, como en cualquier
@@ -122,7 +125,7 @@ function GalleryCell({
         onOpen?.(id ?? "");
       }}
     >
-      <div className="cell-well cv-in">
+      <div className="cell-well cv-in" data-turns={turns || undefined}>
         {/* alt vacío a propósito: el nombre ya está en el figcaption, que
             es lo que da el nombre accesible. Con alt={name} un lector de
             pantalla leería el archivo dos veces por celda.

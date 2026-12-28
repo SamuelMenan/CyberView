@@ -29,7 +29,7 @@ beforeEach(() => {
   });
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
   useSettings.setState({ destination: "D:" });
-  useLibrary.setState({ items: [{ id: "a", path: "E:/0.JPG", fileName: "0.JPG", kind: "image", size: 10, modified: 1, rating: 0, imported: false }] });
+  useLibrary.setState({ items: [{ id: "a", path: "E:/0.JPG", fileName: "0.JPG", kind: "image", size: 10, modified: 1, rating: 0, turns: 0, imported: false }] });
   useImportRun.setState({ status: "idle", summary: null, error: null, failures: [] });
   rows.drawn = 0;
 });

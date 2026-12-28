@@ -15,7 +15,7 @@ import { usePlayable } from "../store/playable";
 import { usePlayback } from "../store/playback";
 import { useSelection } from "../store/selection";
 import { useSettings } from "../store/settings";
-import { rate, targets, useTargets } from "../store/targets";
+import { rate, targets, turn, useTargets } from "../store/targets";
 import { useReel } from "../store/useReel";
 import { useUi } from "../store/ui";
 import { useWindow } from "../store/window";
@@ -95,6 +95,8 @@ function useFileCommands(): Commands {
       },
     });
     return {
+      turnLeft: when(files.length > 0, () => turn(targets(), 3)),
+      turnRight: when(files.length > 0, () => turn(targets(), 1)),
       view: one && when(view === "library", () => useUi.getState().setView("viewer")),
       importSelected: when(files.length > 0, () => useUi.getState().importOnlyChosen()),
       copy: when(files.length > 0, () => doing(copyFiles(files.map(({ path }) => path)), `${O.copied} · ${formatCount(files.length)}`)),

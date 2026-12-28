@@ -368,7 +368,9 @@
 }
 
 /* Cuando la barra es además un mando. */
-.cv-progress[role="slider"] { cursor: default; }
+.cv-progress[role="slider"] { cursor: default; touch-action: none; }
+/* Arrastrando va pegada al ratón. */
+.cv-progress[role="slider"]:active .cv-progress-fill { transition: none; }
 .cv-progress[role="slider"]:focus-visible {
   outline: 1px dotted var(--cv-focus);
   outline-offset: -3px;
@@ -405,4 +407,20 @@
 .cv-edges[data-above]::before,
 .cv-edges[data-below]::after {
   opacity: 1;
+}
+
+/* Una foto o un vídeo girados: se miden de lado contra su hueco y se les da la vuelta.
+ * Con `rotate` y no `transform`, que es de las animaciones. */
+[data-turns] { container-type: size; }
+[data-turns="1"] > :is(img, video, [data-picture]) { rotate: 90deg; }
+[data-turns="2"] > :is(img, video, [data-picture]) { rotate: 180deg; }
+[data-turns="3"] > :is(img, video, [data-picture]) { rotate: 270deg; }
+:is([data-turns="1"], [data-turns="3"])[data-turns] > :is(img, video, [data-picture]) {
+  position: absolute;
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 100cqh;
+  height: 100cqw;
+  translate: -50% -50%;
 }

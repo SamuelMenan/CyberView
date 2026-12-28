@@ -14,7 +14,7 @@ function item(fileName: string, modified: number | null): MediaItem {
     fileName,
     size: 1024,
     modified,
-    kind: "image", rating: 0, imported: false,
+    kind: "image", rating: 0, turns: 0, imported: false,
   };
 }
 

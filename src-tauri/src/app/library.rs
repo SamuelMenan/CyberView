@@ -24,13 +24,22 @@ pub fn mark(marks: &Marks, items: &mut [MediaItem]) {
     for item in items {
         let key = identity::key(&item.file_name, item.size, item.modified);
         item.rating = marks.rating(&key);
+        item.turns = marks.turns(&key);
         item.imported = marks.was_imported(&key);
     }
 }
 
 pub fn rate(app: &AppHandle, paths: &[PathBuf], rating: u8) -> CvResult<()> {
-    let keys: Vec<String> = paths.iter().filter_map(|path| identity::of(path)).collect();
-    app.state::<AppState>().marks(app)?.rate(&keys, rating)
+    app.state::<AppState>().marks(app)?.rate(&keys_of(paths), rating)
+}
+
+/// El giro es solo cómo se enseña: el archivo no cambia.
+pub fn turn(app: &AppHandle, paths: &[PathBuf], by: u8) -> CvResult<()> {
+    app.state::<AppState>().marks(app)?.turn(&keys_of(paths), by)
+}
+
+fn keys_of(paths: &[PathBuf]) -> Vec<String> {
+    paths.iter().filter_map(|path| identity::of(path)).collect()
 }
 
 /// Lee los datos de todo lo escaneado y los va mandando. El último aviso lleva

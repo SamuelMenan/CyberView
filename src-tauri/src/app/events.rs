@@ -43,8 +43,9 @@ pub enum Event {
     /// `None` no es un fallo: `SPEC.md` §27 manda enseñar `SD CARD` cuando
     /// no se sabe, y **no inventar** detección de hardware.
     ScanCamera { scan_id: String, model: Option<String> },
-    /// Va el código y no la frase: se emite una vez por entrada ilegible.
+    /// Fechas, medidas y duraciones, por tandas.
     ScanDetails { scan_id: String, items: Vec<ItemDetails>, done: bool },
+    /// Va el código y no la frase: se emite una vez por entrada ilegible.
     ScanError { scan_id: String, path: Option<PathBuf>, code: &'static str },
 
     ImportPlanning { request_id: String, done: u64, total: u64 },

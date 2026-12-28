@@ -9,7 +9,7 @@ const item = (fileName: string, path: string, modified: number | null = null): M
   fileName,
   size: 1,
   modified,
-  kind: "image", rating: 0, imported: false,
+  kind: "image", rating: 0, turns: 0, imported: false,
 });
 
 /* `String.raw` y no comillas dobles: una ruta de Windows va llena de `\`,

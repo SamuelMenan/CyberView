@@ -33,7 +33,7 @@ const PLAY: Groups = [
 /** La barra, a tamaño completo: los cinco menús de WMP 9. */
 export const BAR: { title: string; groups: Groups }[] = [
   { title: T.file, groups: [["open", "openCamera", "recent", "import"], ["importSelected", "copy", "copyPath", "selectAll"], ["showInFolder", "properties"], ["exit"]] },
-  { title: T.view, groups: [["viewAll", "viewPhotos", "viewVideos"], [SORT, FILTER, "find"], ["compare", "pictureSettings"], ["alwaysOnTop"]] },
+  { title: T.view, groups: [["viewAll", "viewPhotos", "viewVideos"], [SORT, FILTER, "find"], ["compare", "turnLeft", "turnRight", "pictureSettings"], ["alwaysOnTop"]] },
   { title: T.play, groups: PLAY },
   { title: T.tools, groups: [["rescan", RATE], ["settings", "cache", "diagnostics", "summary"]] },
   { title: T.help, groups: [["shortcuts", "about"]] },
@@ -44,14 +44,14 @@ export const ORB: Groups = [
   ["open", "openCamera", "recent", "rescan"],
   ["viewAll", "viewPhotos", "viewVideos", "import"],
   /* Aquí no cabe más: la ventana es la silueta, y lo que sobresale se corta. */
-  [{ title: T.view, groups: [[SORT, FILTER, "find"], ["compare", "pictureSettings", "summary"], ["alwaysOnTop"]] }, { title: T.play, groups: PLAY }],
+  [{ title: T.view, groups: [[SORT, FILTER, "find"], ["compare", "turnLeft", "turnRight", "pictureSettings", "summary"], ["alwaysOnTop"]] }, { title: T.play, groups: PLAY }],
   ["fullSize", "settings", "cache", "diagnostics", "shortcuts", "about", "exit"],
 ];
 
 /** El botón derecho sobre una foto o un vídeo. */
 export const FILE: Groups = [
   ["view", "compare", "openExternally"],
-  [RATE],
+  [RATE, "turnLeft", "turnRight"],
   ["copy", "copyPath", "importSelected"],
   ["snapshot", "pictureSettings"],
   ["showInFolder", "properties"],

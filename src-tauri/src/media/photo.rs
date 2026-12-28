@@ -36,8 +36,16 @@ pub fn decode(bytes: &[u8], path: &Path, detail: Detail) -> CvResult<DynamicImag
         detail: Some(detail),
     })?;
     /* El códec de HEIC ya entrega la foto girada. */
-    let turned = if formats::is_heic(path) { 1 } else { read_orientation(bytes) };
+    let turned = if formats::is_heic(path) { 1 } else { orientation(bytes, inside.map(|(jpeg, _)| jpeg)) };
     Ok(apply_orientation(image, turned))
+}
+
+/// La del archivo o, si por fuera no se entiende (RAF, CR3), la de su foto.
+fn orientation(bytes: &[u8], inside: Option<&[u8]>) -> u32 {
+    match read_orientation(bytes) {
+        1 => inside.map_or(1, read_orientation),
+        turned => turned,
+    }
 }
 
 /// Windows primero, por velocidad y porque abre más; si no puede, el crate
@@ -73,4 +81,36 @@ pub fn developed(path: &Path, cache: &ThumbCache) -> CvResult<Vec<u8>> {
     let jpeg = encode_jpeg(&image, path, DEVELOPED_QUALITY)?;
     let _ = cache.put(&key, &jpeg);
     Ok(jpeg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::jpeg_of;
+
+    /// El mismo JPEG con su etiqueta de orientación.
+    fn turned(jpeg: &[u8], orientation: u8) -> Vec<u8> {
+        let mut tiff = b"Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".to_vec();
+        tiff.extend([orientation, 0, 0, 0, 0, 0, 0, 0]);
+        let mut out = jpeg[..2].to_vec();
+        out.extend([0xFF, 0xE1]);
+        out.extend((tiff.len() as u16 + 2).to_be_bytes());
+        out.extend(tiff);
+        out.extend(&jpeg[2..]);
+        out
+    }
+
+    #[test]
+    fn a_raw_that_only_says_it_inside_stands_up_too() {
+        let mut raw = b"FUJIFILMCCD-RAW ".to_vec();
+        raw.extend(turned(&jpeg_of(1200, 900), 6));
+        let image = decode(&raw, Path::new("DSCF0001.RAF"), Detail::Full).unwrap();
+        assert_eq!((image.width(), image.height()), (900, 1200));
+    }
+
+    #[test]
+    fn a_plain_photo_is_not_turned_twice() {
+        let image = decode(&turned(&jpeg_of(1200, 900), 6), Path::new("DSC1.JPG"), Detail::Full).unwrap();
+        assert_eq!((image.width(), image.height()), (900, 1200));
+    }
 }

@@ -52,7 +52,8 @@ function rectIn(cell: Element, ratio?: number): DOMRect | null {
 }
 
 export function noteOpening(id: string, cell: Element | null): void {
-  const rect = cell && rectIn(cell);
+  /* Girada, la celda y el visor no la colocan igual: aparece sin viajar. */
+  const rect = cell && !cell.querySelector("[data-turns]") && rectIn(cell);
   if (!rect || !canMove()) { opening = null; return; }
   const media = pictureIn(cell);
   const still = !media?.closest(".video-thumb") ? null

@@ -2,7 +2,7 @@
 export type CommandId =
   | "open" | "openCamera" | "rescan" | "import" | "importSelected"
   | "copy" | "copyPath" | "selectAll" | "find" | "showInFolder" | "openExternally" | "properties"
-  | "view" | "compare"
+  | "view" | "compare" | "turnLeft" | "turnRight"
   | "rate0" | "rate1" | "rate2" | "rate3" | "rate4" | "rate5"
   | "viewAll" | "viewPhotos" | "viewVideos"
   | "sortDate" | "sortName" | "sortSize" | "sortType" | "sortRating" | "sortReversed" | "groupByDay"

@@ -82,7 +82,7 @@ export default function VideoThumb({
   const giveUp = useCallback(() => setStep("none"), []);
 
   return (
-    <div className="video-thumb">
+    <div className="video-thumb" data-picture>
       <FilmStrip label={label} />
 
       {/* `alt` vacío: el nombre ya lo da el `figcaption` de la celda o la

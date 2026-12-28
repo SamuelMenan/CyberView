@@ -15,7 +15,7 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
-const items: MediaItem[] = [{ id: "photo", path: "E:/photo.jpg", fileName: "photo.jpg", kind: "image", size: 20, modified: 1, rating: 0, imported: false }];
+const items: MediaItem[] = [{ id: "photo", path: "E:/photo.jpg", fileName: "photo.jpg", kind: "image", size: 20, modified: 1, rating: 0, turns: 0, imported: false }];
 function plan(id: string): ImportPlan {
   return { id, destinationRoot: id, freeBytes: null, totals: { new: 0, conflicts: 1, duplicates: 0, skipped: 0, bytes: 20 },
     entries: [{id:"entry",source:"E:/photo.jpg",destination:id+"/photo.jpg",fileName:"photo.jpg",

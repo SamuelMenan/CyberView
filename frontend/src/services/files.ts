@@ -34,5 +34,8 @@ export const readHistogram = (path: string): Promise<Histogram> => human(invoke<
 /** Los archivos con los que se abrió el programa («Abrir con»). */
 export const launchPaths = (): Promise<string[]> => human(invoke<string[]>("launch_paths"));
 
+/** Gira `by` cuartos más a la derecha. Solo cómo se ve: el archivo no cambia. */
+export const turnFiles = (paths: string[], by: number): Promise<void> => human(invoke<void>("turn_files", { paths, by }));
+
 export const rateFiles = (paths: string[], rating: number): Promise<void> =>
   human(invoke<void>("rate_files", { paths, rating }));

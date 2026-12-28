@@ -25,6 +25,8 @@ export interface MediaItem {
   kind: MediaKind;
   /** De 1 a 5, o 0 sin puntuar. */
   rating: number;
+  /** Cuartos de vuelta a la derecha con los que se enseña: 0 a 3. */
+  turns: number;
   /** Ya se copió al PC alguna vez. */
   imported: boolean;
 }

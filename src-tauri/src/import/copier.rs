@@ -405,10 +405,11 @@ pub fn free_keep_both_path(destination: &Path) -> CvResult<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempRoot;
 
     #[test]
     fn a_copy_is_checked_against_the_disk() {
-        let root = crate::test_support::TempRoot::new("comprobar");
+        let root = TempRoot::new("comprobar");
         for size in [0, 1, 4096, 1_048_576, 2_500_001] {
             let bytes: Vec<u8> = (0..size).map(|n| (n % 251) as u8).collect();
             let original = root.file("a.jpg", &bytes);
@@ -421,7 +422,6 @@ mod tests {
         let copy = root.file("b.jpg", &bytes);
         assert!(!same_content_on_disk(&original, &copy).unwrap());
     }
-    use crate::test_support::TempRoot;
 
     fn no_cancel() -> AtomicBool {
         AtomicBool::new(false)

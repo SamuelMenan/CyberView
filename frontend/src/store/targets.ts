@@ -3,7 +3,7 @@
 
 import { useMemo } from "react";
 
-import { rateFiles } from "../services/files";
+import { rateFiles, turnFiles } from "../services/files";
 import type { MediaItem } from "../types/media";
 import { useLibrary } from "./library";
 import { useNotice } from "./notice";
@@ -25,6 +25,17 @@ export function useTargets(): MediaItem[] {
   const chosen = useSelection((s) => s.chosen);
   const selectedId = useSelection((s) => s.selectedId);
   return useMemo(() => pick(items, chosen, selectedId), [items, chosen, selectedId]);
+}
+
+/** Gira los archivos `by` cuartos a la derecha, desde como esté cada uno. */
+export function turn(files: MediaItem[], by: 1 | 3): void {
+  if (files.length === 0) return;
+  const { setTurns } = useLibrary.getState();
+  setTurns(new Map(files.map(({ id, turns }) => [id, (turns + by) % 4])));
+  void turnFiles(files.map(({ path }) => path), by).catch((reason: unknown) => {
+    setTurns(new Map(files.map(({ id, turns }) => [id, turns])));
+    useNotice.getState().report(reason);
+  });
 }
 
 /** Se ve al momento; si no se pudo guardar, vuelve como estaba y se dice. */

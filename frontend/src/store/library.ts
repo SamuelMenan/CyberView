@@ -54,6 +54,7 @@ interface LibraryState {
   setCameraModel: (model: string | null) => void;
   addDetails: (items: ItemDetails[], done: boolean) => void;
   setRatings: (ratings: ReadonlyMap<string, number>) => void;
+  setTurns: (turns: ReadonlyMap<string, number>) => void;
   /** Las rutas que se acaban de copiar al PC. */
   markImported: (paths: ReadonlySet<string>) => void;
   finishScan: (totals: ScanTotals) => void;
@@ -67,6 +68,14 @@ const EMPTY_TOTALS: ScanTotals = {
   skipped: 0,
   cancelled: false,
 };
+
+/** Los que no cambian siguen siendo el mismo objeto: sus celdas no se repintan. */
+function withField(items: MediaItem[], field: "rating" | "turns", values: ReadonlyMap<string, number>): MediaItem[] {
+  return items.map((item) => {
+    const value = values.get(item.id);
+    return value === undefined || value === item[field] ? item : { ...item, [field]: value };
+  });
+}
 
 const NO_DETAILS: ReadonlyMap<string, ItemDetails> = new Map();
 
@@ -111,12 +120,8 @@ export const useLibrary = create<LibraryState>((set) => ({
     detailed,
     details: items.length === 0 ? s.details : new Map([...s.details, ...items.map((entry) => [entry.id, entry] as const)]),
   })),
-  setRatings: (ratings) => set((s) => ({
-    items: s.items.map((item) => {
-      const rating = ratings.get(item.id);
-      return rating === undefined || rating === item.rating ? item : { ...item, rating };
-    }),
-  })),
+  setRatings: (ratings) => set((s) => ({ items: withField(s.items, "rating", ratings) })),
+  setTurns: (turns) => set((s) => ({ items: withField(s.items, "turns", turns) })),
   markImported: (paths) => set((s) => ({
     items: s.items.map((item) => (item.imported || !paths.has(item.path) ? item : { ...item, imported: true })),
   })),

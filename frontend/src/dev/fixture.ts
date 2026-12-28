@@ -307,7 +307,7 @@ function photo(index: number): MediaItem {
      * comparar dos capturas. */
     size: 1_800_000 + ((index * 337_000) % 2_400_000),
     modified: Date.UTC(2011, 6, 14, 10, 5, 0) + index * 61_000,
-    kind: "image", rating: 0, imported: false,
+    kind: "image", rating: 0, turns: 0, imported: false,
   };
 }
 
@@ -319,7 +319,7 @@ function video(index: number): MediaItem {
     fileName: name,
     size: 48_000_000 + ((index * 7_100_000) % 30_000_000),
     modified: Date.UTC(2011, 6, 14, 11, 30, 0) + index * 900_000,
-    kind: "video", rating: 0, imported: false,
+    kind: "video", rating: 0, turns: 0, imported: false,
   };
 }
 
@@ -415,6 +415,7 @@ function seedMarks(): void {
     id, takenAt: `2011-07-${10 + (index % 5)}T10:0${index % 10}:00`, width: 4608, height: 3456,
     camera: index % 7 === 0 ? null : "SONY DSC-H70", duration: kind === "video" ? 40 + index : null,
   })), true);
+  library.setTurns(new Map([[ITEMS[1].id, 1], [ITEMS[3].id, 3]]));
 }
 
 function seedDrive(): void {

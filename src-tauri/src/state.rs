@@ -36,8 +36,11 @@ impl AppState {
 
     /// Las estrellas y el historial, abiertos la primera vez que hacen falta.
     pub fn marks(&self, app: &tauri::AppHandle) -> CvResult<&Marks> {
-        let folder = library::folder(app)?;
-        Ok(self.marks.get_or_init(|| Marks::open(&folder)))
+        if let Some(marks) = self.marks.get() {
+            return Ok(marks);
+        }
+        let opened = Marks::open(&library::folder(app)?)?;
+        Ok(self.marks.get_or_init(|| opened))
     }
 
     /// Un contador, no un hash de la ruta: escanear dos veces la misma

@@ -27,6 +27,8 @@ export interface TransportControls {
     rewind: () => void;
     forward: () => void;
     seek: (fraction: number) => void;
+    /** Qué momento hay en ese punto de la barra. */
+    timeAt: (fraction: number) => string;
   };
   sound?: Sound;
 }
@@ -49,7 +51,7 @@ export default function TransportBar({ progress, files, playback, sound }: Trans
 
       <div className="transport-context">
         <RoundKey glyph="rewind" label={S.rewind} onPress={playback?.rewind} />
-        <Slider value={progress ?? 0} label={S.seek} onChange={playback?.seek} className="transport-seek" />
+        <Slider value={progress ?? 0} label={S.seek} onChange={playback?.seek} hint={playback?.timeAt} className="transport-seek" />
         <RoundKey glyph="forward" label={S.forward} onPress={playback?.forward} />
       </div>
     </>

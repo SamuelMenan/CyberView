@@ -56,13 +56,18 @@
   background: var(--cv-well);
 }
 
-.compare-frame img {
+.compare-photo {
+  position: absolute;
+  inset: 0;
+  transform: var(--compare-view);
+}
+
+.compare-photo img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transform: var(--compare-view);
 }
 
 .compare-facts {

@@ -33,7 +33,7 @@ import { useUi } from "./ui";
 import type { MediaItem } from "../types/media";
 
 function item(id: string, kind: MediaItem["kind"], fileName: string): MediaItem {
-  return { id, path: `E:\\DCIM\\${fileName}`, fileName, size: 1024, modified: null, kind, rating: 0, imported: false };
+  return { id, path: `E:\\DCIM\\${fileName}`, fileName, size: 1024, modified: null, kind, rating: 0, turns: 0, imported: false };
 }
 
 /* Mezclados a propósito: con las fotos por un lado y los vídeos por otro,

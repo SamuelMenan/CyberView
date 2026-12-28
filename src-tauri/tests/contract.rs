@@ -116,6 +116,7 @@ fn the_types_have_the_same_fields() {
         modified: None,
         kind: MediaKind::Image,
         rating: 0,
+        turns: 0,
         imported: false,
     };
     let details = ItemDetails::new(String::new(), Details::default());

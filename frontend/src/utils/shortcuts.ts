@@ -12,6 +12,8 @@ export const SHORTCUTS: Partial<Record<CommandId, string>> = {
   find: "Ctrl+F",
   rescan: "F5",
   compare: "Ctrl+D",
+  turnLeft: "Ctrl+,",
+  turnRight: "Ctrl+.",
   playPause: "Ctrl+P",
   stop: "Ctrl+S",
   slow: "Ctrl+Shift+S",

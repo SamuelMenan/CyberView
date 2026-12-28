@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 import { openExternally } from "../../services/files";
 import { pixelsForUnits, wholeThumbUrl } from "../../services/thumbs";
@@ -37,13 +37,16 @@ export default function VideoViewer({ item, onEnded, src, video, playable, waiti
     if (frames > 0) report({ frameRate: frames });
   }, [rate, report, src]);
 
+  const turned = useRef(item.turns);
+  turned.current = item.turns;
   useLayoutEffect(() => {
     const element = video.current;
-    return () => noteLeaving(id, element);
+    /* Girado, su copia saldría sin girar: que se vaya sin viajar. */
+    return () => { if (turned.current === 0) noteLeaving(id, element); };
   }, [id, video, playable, src]);
   /* Una sola caja: lo de dentro cambia mientras se averigua si el vídeo
    * tiene imagen, y lo que se mueve al llegar es esto. */
-  return <div className="video-viewer">
+  return <div className="video-viewer" data-turns={item.turns || undefined}>
     {playable
       ? <video key={src} ref={video} className="viewer-media" src={src} autoPlay
         onPlay={() => report({ playing: true })} onPause={() => report({ playing: false })}

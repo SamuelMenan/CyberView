@@ -14,6 +14,7 @@ import { useQuietControls } from "./useQuietControls";
 import { useSlideshow } from "./useSlideshow";
 import { useViewer } from "./useViewer";
 import { usePicture } from "../../store/picture";
+import { turn } from "../../store/targets";
 import { useReel } from "../../store/useReel";
 import { useSettings } from "../../store/settings";
 import { useUi } from "../../store/ui";
@@ -64,7 +65,8 @@ export default function ViewerView() {
       {current.kind === "image"
         ? <PhotoViewer key={current.path} id={current.id} src={source.src} name={current.fileName}
           placeholder={wholeThumbUrl(current.path, thumbPixels)} onReady={onReady}
-          memory={keepZoom ? memory.current : null} remember={remember} controlsHost={photoTools} />
+          memory={keepZoom ? memory.current : null} remember={remember} controlsHost={photoTools}
+          turns={current.turns} onRotate={() => turn([current], 1)} />
         : <VideoViewer key={current.path} item={current} onEnded={ended} {...source} />}
       {info && <ViewerInfo item={current} />}
       {pictureVisible && <PictureSettings />}

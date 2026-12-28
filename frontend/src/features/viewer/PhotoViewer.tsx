@@ -12,12 +12,14 @@ const UNKNOWN = { width: 0, height: 0 };
 /** Lo que la miniatura aguanta debajo, para que el cambio no parpadee. */
 const OVERLAP_MS = 250;
 
-export default function PhotoViewer({ id, src, name, placeholder, onReady, memory, remember, controlsHost }: {
+export default function PhotoViewer({ id, src, name, placeholder, onReady, memory, remember, controlsHost, turns, onRotate }: {
   id?: string; src: string; name: string;
   /** La miniatura: se ve al momento, mientras la tarjeta entrega la foto. */
   placeholder?: string; onReady: (ready: boolean) => void;
   memory: PhotoMemory | null; remember: (value: PhotoMemory) => void;
   controlsHost?: HTMLElement | null;
+  /** Cómo la dejó girada quien la mira, y el aviso de que la gira más. */
+  turns?: number; onRotate?: () => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>(UNKNOWN);
@@ -25,7 +27,7 @@ export default function PhotoViewer({ id, src, name, placeholder, onReady, memor
   const [attempt, setAttempt] = useState(0);
   const ready = status === "ready";
   const [stand, setStand] = useState<"waiting" | "shown" | "gone">("waiting");
-  const zoom = useZoom(viewport, size, memory);
+  const zoom = useZoom(viewport, size, memory, turns, onRotate);
   const { scale, position, image, percent, area } = zoom;
 
   useEffect(() => { onReady(ready); }, [ready, onReady]);

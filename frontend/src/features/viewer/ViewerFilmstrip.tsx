@@ -25,7 +25,7 @@ export default function ViewerFilmstrip({ items, index, onNavigate }: { items: M
       {virtualizer.getVirtualItems().map(cell => {
         const item = items[cell.index];
         return <button key={item.id} className={`viewer-thumb ${cell.index === index ? "cv-in is-selected" : "cv-out"}`}
-          aria-label={item.fileName} aria-current={cell.index === index ? "true" : undefined} title={item.fileName}
+          data-turns={item.turns || undefined} aria-label={item.fileName} aria-current={cell.index === index ? "true" : undefined} title={item.fileName}
           style={{ left: cell.start, width: cell.size - 4 }} onClick={() => { onNavigate(); select(item.id); }}
           onKeyDown={event => {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;

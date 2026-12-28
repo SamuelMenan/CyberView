@@ -168,7 +168,7 @@ mod tests {
         let path = root.file(name, &bytes);
         MediaItem {
             id: name.into(), path, file_name: name.into(), size: bytes.len() as u64,
-            modified: Some(1000), kind: MediaKind::Image, rating: 0, imported: false,
+            modified: Some(1000), kind: MediaKind::Image, rating: 0, turns: 0, imported: false,
         }
     }
 

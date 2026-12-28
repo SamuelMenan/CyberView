@@ -7,6 +7,9 @@ import type { TransportControls } from "../shell/transport/TransportBar";
 import { usePlayable } from "../store/playable";
 import { SKIP_SECONDS, usePlayback } from "../store/playback";
 import { useReel } from "../store/useReel";
+import { formatDuration } from "../strings";
+
+const timeAt = (fraction: number) => formatDuration(fraction * usePlayback.getState().duration);
 
 export function useTransport(): TransportControls {
   const { step, canStep } = useReel();
@@ -22,7 +25,7 @@ export function useTransport(): TransportControls {
   );
   const playback = useMemo(
     () => (live
-      ? { playing, toggle, stop, rewind: () => skip(-SKIP_SECONDS), forward: () => skip(SKIP_SECONDS), seek: seekTo }
+      ? { playing, toggle, stop, rewind: () => skip(-SKIP_SECONDS), forward: () => skip(SKIP_SECONDS), seek: seekTo, timeAt }
       : undefined),
     [live, playing, seekTo, skip, stop, toggle],
   );
