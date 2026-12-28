@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 use crate::app::events::Event;
 use crate::app::jobs::Job;
 use crate::app::local_data_dir;
-use crate::error::CvResult;
+use crate::error::{CvError, CvResult};
 use crate::filesystem::scanner::MediaItem;
 use crate::library::details::Index;
 use crate::library::identity;
@@ -30,16 +30,21 @@ pub fn mark(marks: &Marks, items: &mut [MediaItem]) {
 }
 
 pub fn rate(app: &AppHandle, paths: &[PathBuf], rating: u8) -> CvResult<()> {
-    app.state::<AppState>().marks(app)?.rate(&keys_of(paths), rating)
+    app.state::<AppState>().marks(app)?.rate(&keys_of(paths)?, rating)
 }
 
 /// El giro es solo cómo se enseña: el archivo no cambia.
 pub fn turn(app: &AppHandle, paths: &[PathBuf], by: u8) -> CvResult<()> {
-    app.state::<AppState>().marks(app)?.turn(&keys_of(paths), by)
+    app.state::<AppState>().marks(app)?.turn(&keys_of(paths)?, by)
 }
 
-fn keys_of(paths: &[PathBuf]) -> Vec<String> {
-    paths.iter().filter_map(|path| identity::of(path)).collect()
+/// Los que falten se saltan; si no queda ninguno, la tarjeta ya no está.
+fn keys_of(paths: &[PathBuf]) -> CvResult<Vec<String>> {
+    let keys: Vec<String> = paths.iter().filter_map(|path| identity::of(path)).collect();
+    match paths.first() {
+        Some(path) if keys.is_empty() => Err(CvError::NotFound { path: path.clone(), detail: None }),
+        _ => Ok(keys),
+    }
 }
 
 /// Lee los datos de todo lo escaneado y los va mandando. El último aviso lleva

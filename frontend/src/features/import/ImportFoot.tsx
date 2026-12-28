@@ -4,7 +4,7 @@
 import { showInFolder } from "../../services/files";
 import { useImportRun } from "../../store/importRun";
 import { useNotice } from "../../store/notice";
-import { formatSize, STRINGS } from "../../strings";
+import { formatDuration, formatSize, STRINGS } from "../../strings";
 import Rolling from "../../ui/Rolling";
 import Slider from "../../ui/Slider";
 import type { PlanProgress } from "./usePlan";
@@ -45,16 +45,19 @@ function Copying({ onCancel }: { onCancel: () => void }) {
   const done = useImportRun((s) => s.done);
   const total = useImportRun((s) => s.total);
   const bytes = useImportRun((s) => s.bytes);
-  return <Working label={S.copying} done={done} total={total} detail={` · ${formatSize(bytes)}`} onCancel={onCancel} />;
+  const fraction = useImportRun((s) => s.fraction);
+  const left = useImportRun((s) => s.left);
+  const detail = ` · ${formatSize(bytes)}${left === null ? "" : ` · ${formatDuration(left)} ${S.left}`}`;
+  return <Working label={S.copying} done={done} total={total} fraction={fraction} detail={detail} onCancel={onCancel} />;
 }
 
-function Working({ label, done, total, detail = "", onCancel }: PlanProgress & {
-  label: string; detail?: string; onCancel: () => void;
+function Working({ label, done, total, fraction = total === 0 ? 0 : done / total, detail = "", onCancel }: PlanProgress & {
+  label: string; fraction?: number; detail?: string; onCancel: () => void;
 }) {
   return (
     <>
       <button type="button" className="cv-btn cv-out" onClick={onCancel}>{S.cancel}</button>
-      <Slider value={total === 0 ? 0 : done / total} label={label} />
+      <Slider value={fraction} label={label} />
       <span className="import-status is-running">{label} <Rolling value={done} />/{total}{detail}</span>
     </>
   );

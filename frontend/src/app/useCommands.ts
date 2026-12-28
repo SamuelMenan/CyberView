@@ -15,7 +15,7 @@ import { usePlayable } from "../store/playable";
 import { usePlayback } from "../store/playback";
 import { useSelection } from "../store/selection";
 import { useSettings } from "../store/settings";
-import { rate, targets, turn, useTargets } from "../store/targets";
+import { rate, targets, turn, undo, useHistory, useTargets } from "../store/targets";
 import { useReel } from "../store/useReel";
 import { useUi } from "../store/ui";
 import { useWindow } from "../store/window";
@@ -74,6 +74,7 @@ function useProgramCommands(): Commands {
 /** Lo que se hace con los archivos elegidos. */
 function useFileCommands(): Commands {
   const chosen = useTargets();
+  const canUndo = useHistory((s) => s.changes.length > 0);
   const { items, index } = useReel();
   const view = useUi((s) => s.view);
   /* Desde Ajustes no se ve qué hay elegido: actuar sobre ello sería a ciegas. */
@@ -95,6 +96,7 @@ function useFileCommands(): Commands {
       },
     });
     return {
+      undo: when(canUndo, () => { if (undo()) say(O.undone); }),
       turnLeft: when(files.length > 0, () => turn(targets(), 3)),
       turnRight: when(files.length > 0, () => turn(targets(), 1)),
       view: one && when(view === "library", () => useUi.getState().setView("viewer")),
@@ -108,7 +110,7 @@ function useFileCommands(): Commands {
       compare: when(view !== "compare" && pair.length === 2, () => useUi.getState().compare(pair[0].id, pair[1].id)),
       rate0: stars(0), rate1: stars(1), rate2: stars(2), rate3: stars(3), rate4: stars(4), rate5: stars(5),
     };
-  }, [chosen, index, items, view, visible]);
+  }, [canUndo, chosen, index, items, view, visible]);
 }
 
 const SORTS: [CommandId, SortKey][] = [

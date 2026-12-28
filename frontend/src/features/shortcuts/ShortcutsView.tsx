@@ -10,7 +10,7 @@ const S = STRINGS.shortcuts;
 const GROUPS: { title: string; ids: CommandId[] }[] = [
   { title: S.files, ids: ["open", "import", "rescan", "find", "selectAll", "copy", "copyPath", "compare", "turnLeft", "turnRight"] },
   { title: S.play, ids: ["playPause", "stop", "slow", "normal", "fast", "frameBack", "frameForward", "shuffle", "repeat", "snapshot", "mute", "volumeDown", "volumeUp"] },
-  { title: S.rate, ids: ["rate1", "rate2", "rate3", "rate4", "rate5", "rate0"] },
+  { title: S.rate, ids: ["rate1", "rate2", "rate3", "rate4", "rate5", "rate0", "undo"] },
 ];
 
 export default function ShortcutsView() {

@@ -34,9 +34,19 @@ pub struct ImportSummary {
     pub cancelled: bool,
 }
 
+/// Por dónde va la copia.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Progress {
+    pub done: u64,
+    pub total: u64,
+    pub bytes: u64,
+    /// Lo que se va a copiar en total: sin lo que se salta ni lo que falló.
+    pub all_bytes: u64,
+}
+
 pub trait ImportSink {
     fn file_done(&mut self, entry: &ImportEntry, outcome: FileOutcome);
-    fn progress(&mut self, done: u64, total: u64, bytes: u64);
+    fn progress(&mut self, progress: Progress);
     /// Un archivo que falló. **No aborta**: el bucle sigue.
     fn error(&mut self, entry: &ImportEntry, error: CvError);
 }
@@ -98,6 +108,8 @@ pub fn run(
     let mut summary = ImportSummary::default();
     let total = plan.entries.len() as u64;
     let mut done = 0u64;
+    let mut all_bytes: u64 =
+        plan.entries.iter().filter(|e| decide(e, resolutions) != Resolution::Skip).map(|e| e.size).sum();
 
     for entry in &plan.entries {
         if cancel.load(Ordering::Relaxed) {
@@ -114,10 +126,13 @@ pub fn run(
         };
 
         if skip {
+            if resolution != Resolution::Skip {
+                all_bytes -= entry.size;
+            }
             summary.skipped += 1;
             done += 1;
             sink.file_done(entry, FileOutcome::Skipped);
-            sink.progress(done, total, summary.bytes);
+            sink.progress(Progress { done, total, bytes: summary.bytes, all_bytes });
             continue;
         }
 
@@ -126,7 +141,9 @@ pub fn run(
             _ => Placement::KeepBoth,
         };
 
-        let outcome = copier::copy_file(&entry.source, &entry.destination, placement, verify, cancel);
+        let outcome = copier::copy_file(&entry.source, &entry.destination, placement, verify, cancel, &mut |written| {
+            sink.progress(Progress { done, total, bytes: summary.bytes + written, all_bytes });
+        });
 
         match outcome {
             Ok(_) => {
@@ -141,13 +158,14 @@ pub fn run(
             }
             Err(error) => {
                 summary.failed += 1;
+                all_bytes -= entry.size;
                 sink.error(entry, error);
                 sink.file_done(entry, FileOutcome::Failed);
             }
         }
 
         done += 1;
-        sink.progress(done, total, summary.bytes);
+        sink.progress(Progress { done, total, bytes: summary.bytes, all_bytes });
     }
 
     summary
@@ -165,15 +183,15 @@ mod tests {
     struct Recorder {
         done: Vec<(String, FileOutcome)>,
         errors: Vec<String>,
-        progress_calls: usize,
+        progress: Vec<Progress>,
     }
 
     impl ImportSink for Recorder {
         fn file_done(&mut self, entry: &ImportEntry, outcome: FileOutcome) {
             self.done.push((entry.id.clone(), outcome));
         }
-        fn progress(&mut self, _done: u64, _total: u64, _bytes: u64) {
-            self.progress_calls += 1;
+        fn progress(&mut self, progress: Progress) {
+            self.progress.push(progress);
         }
         fn error(&mut self, entry: &ImportEntry, _error: CvError) {
             self.errors.push(entry.id.clone());
@@ -208,6 +226,25 @@ mod tests {
         let mut rec = Recorder::default();
         let summary = run(plan, res, true, &AtomicBool::new(false), &mut rec);
         (summary, rec)
+    }
+
+    #[test]
+    fn the_bytes_reach_the_total_whatever_was_skipped_or_failed() {
+        let fx = TempRoot::new("run");
+        let copied = fx.file("card/A.JPG", b"cuatro");
+        let conflict = fx.file("card/B.JPG", b"conflicto");
+        let there = fx.file("out/B.JPG", b"otra cosa");
+        let mut lost = entry("lost", fx.path().join("card/NO.JPG"), fx.path().join("out/NO.JPG"), ImportStatus::New);
+        lost.size = 50;
+        let plan = plan_of(vec![
+            entry("a", copied, fx.path().join("out/A.JPG"), ImportStatus::New),
+            entry("b", conflict, there, ImportStatus::Conflict),
+            lost,
+        ], fx.path().to_path_buf());
+
+        let (_, rec) = go(&plan, &HashMap::new());
+        assert_eq!(rec.progress.first().unwrap(), &Progress { done: 1, total: 3, bytes: 6, all_bytes: 56 });
+        assert_eq!(rec.progress.last().unwrap(), &Progress { done: 3, total: 3, bytes: 6, all_bytes: 6 });
     }
 
     #[test]
@@ -437,7 +474,7 @@ mod tests {
         );
 
         let (_, rec) = go(&plan, &HashMap::new());
-        assert_eq!(rec.progress_calls, 2);
+        assert_eq!(rec.progress.len(), 2);
     }
 
     #[test]

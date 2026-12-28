@@ -22,7 +22,7 @@ use crate::log;
 use crate::import::copier::{FileOutcome, Resolution};
 use crate::import::guard::SourceGuard;
 use crate::import::planner::{self, ImportEntry, ImportPlan, ImportStatus, PlanWatch};
-use crate::import::runner::{self, ImportSink};
+use crate::import::runner::{self, ImportSink, Progress};
 use crate::import::{duplicates, layout};
 use crate::library::identity;
 use crate::state::AppState;
@@ -160,8 +160,8 @@ impl ImportSink for Reporter<'_> {
 
     /* Sin estrangular, al revés que el escaneo: aquí hay un evento por
      * archivo copiado, y el ritmo ya lo pone el disco. */
-    fn progress(&mut self, done: u64, total: u64, bytes: u64) {
-        Event::ImportProgress { plan_id: self.plan_id.clone(), done, total, bytes }.emit(self.app);
+    fn progress(&mut self, Progress { done, total, bytes, all_bytes }: Progress) {
+        Event::ImportProgress { plan_id: self.plan_id.clone(), done, total, bytes, all_bytes }.emit(self.app);
     }
 
     fn error(&mut self, entry: &ImportEntry, error: CvError) {

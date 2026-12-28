@@ -5,6 +5,7 @@ import { useLibrary } from "./library";
 import { useNotice } from "./notice";
 import { useRecent } from "./recent";
 import { useSelection } from "./selection";
+import { useHistory } from "./targets";
 
 let revision = 0;
 let release: (() => void) | null = null;
@@ -60,6 +61,8 @@ function start(begin: () => Promise<string>, label: string): Promise<void> {
     bumpRevision();
     const selection = useSelection.getState();
     selection.select(selection.selectedId);
+    /* Deshacer algo de una tarjeta que ya no se ve no se notaría. */
+    useHistory.setState({ changes: [] });
     useLibrary.getState().startScan(id,label);
     sub.attach(id);
   }).catch(reason => {

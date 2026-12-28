@@ -466,6 +466,7 @@ function seedCopying(): void {
     done: 40,
     total: 120,
     bytes: 128_450_000,
+    fraction: 1 / 3,
     failures: [],
     summary: null,
     error: null,

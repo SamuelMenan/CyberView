@@ -27,9 +27,9 @@ it("listens before copying, follows the progress and lets go at the end", async 
   run.getState().start("plan", {});
   await settle();
   expect(api.subscribeToImport.mock.invocationCallOrder[0]).toBeLessThan(api.executeImport.mock.invocationCallOrder[0]);
-  handlers.onProgress?.({ planId: "plan", done: 1, total: 2, bytes: 10 });
+  handlers.onProgress?.({ planId: "plan", done: 1, total: 2, bytes: 10, allBytes: 40 });
   handlers.onError?.({ planId: "plan", entryId: "e", fileName: "A.JPG", code: "unreadable" });
-  expect(run.getState()).toMatchObject({ status: "running", done: 1, total: 2, failures: ["A.JPG"] });
+  expect(run.getState()).toMatchObject({ status: "running", done: 1, total: 2, fraction: 0.25, left: null, failures: ["A.JPG"] });
   handlers.onFinished?.({ planId: "plan", summary });
   expect(run.getState()).toMatchObject({ status: "done", summary });
   expect(release).toHaveBeenCalledOnce();
@@ -56,4 +56,12 @@ it("can start again after a copy that could not begin", async () => {
   expect(run.getState()).toMatchObject({ status: "idle", error });
   run.getState().start("plan", {});
   expect(run.getState()).toMatchObject({ status: "running", error: null });
+});
+
+it("says how long is left once the pace is known", async () => {
+  const { secondsLeft } = await import("./importRun");
+  expect(secondsLeft(100, 400, 10_000)).toBe(30);
+  expect(secondsLeft(100, 400, 500)).toBeNull();
+  expect(secondsLeft(0, 400, 10_000)).toBeNull();
+  expect(secondsLeft(400, 400, 10_000)).toBeNull();
 });

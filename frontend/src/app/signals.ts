@@ -22,7 +22,7 @@ export function startSignals(): void {
 
   let shown: number | null = null;
   useImportRun.subscribe((now, before) => {
-    const percent = now.status !== "running" ? null : now.total === 0 ? 0 : Math.round((now.done / now.total) * 100);
+    const percent = now.status !== "running" ? null : Math.round(now.fraction * 100);
     if (percent !== shown) {
       shown = percent;
       void setTaskbarProgress(percent).catch(() => {});

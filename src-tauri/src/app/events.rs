@@ -50,7 +50,7 @@ pub enum Event {
 
     ImportPlanning { request_id: String, done: u64, total: u64 },
     ImportFile { plan_id: String, entry_id: String, outcome: FileOutcome },
-    ImportProgress { plan_id: String, done: u64, total: u64, bytes: u64 },
+    ImportProgress { plan_id: String, done: u64, total: u64, bytes: u64, all_bytes: u64 },
     ImportError { plan_id: String, entry_id: String, file_name: String, code: &'static str },
     ImportFinished { plan_id: String, summary: ImportSummary },
 

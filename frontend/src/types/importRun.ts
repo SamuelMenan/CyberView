@@ -27,6 +27,8 @@ export interface ImportProgress {
   done: number;
   total: number;
   bytes: number;
+  /** Lo que se va a copiar en total. */
+  allBytes: number;
 }
 
 export interface ImportError {

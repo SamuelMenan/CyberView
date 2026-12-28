@@ -28,17 +28,29 @@ import { useLibrary } from "./library";
 
 export type RunStatus = "idle" | "running" | "done";
 
+export interface RunOptions {
+  verify: boolean;
+  /** La ruta de origen de cada entrada. */
+  sources: ReadonlyMap<string, string>;
+  /** Las que ya estaban en el destino: también cuentan como importadas. */
+  already: string[];
+}
+
 interface ImportRunState {
   status: RunStatus;
   done: number;
   total: number;
   bytes: number;
+  /** 0–1, por bytes: un vídeo pesa como cientos de fotos. */
+  fraction: number;
+  /** Segundos que faltan, o `null` si aún no se puede decir. */
+  left: number | null;
   /** Nombres de archivo que fallaron, para el resumen. */
   failures: string[];
   summary: ImportSummary | null;
   error: CvErrorPayload | null;
   /** `sources` dice de qué archivo de la tarjeta sale cada entrada. */
-  start: (planId: string, resolutions: Record<string, Resolution>, options?: { verify: boolean; sources: ReadonlyMap<string, string> }) => void;
+  start: (planId: string, resolutions: Record<string, Resolution>, options?: RunOptions) => void;
   cancel: () => void;
   /** Olvidar el resultado anterior al replanificar. */
   reset: () => void;
@@ -49,6 +61,8 @@ const IDLE = {
   done: 0,
   total: 0,
   bytes: 0,
+  fraction: 0,
+  left: null,
   failures: [] as string[],
   summary: null,
   error: null,
@@ -56,6 +70,14 @@ const IDLE = {
 
 /* Fuera del store: son cosas del transporte, no estado que nadie pinte.
  * Meterlas dentro obligaría a re-renderizar por guardar una función. */
+/** Antes de esto, el ritmo de la copia todavía no dice nada. */
+const SETTLE_MS = 3000;
+
+export function secondsLeft(bytes: number, all: number, elapsed: number): number | null {
+  if (elapsed < SETTLE_MS || bytes <= 0 || bytes >= all) return null;
+  return Math.ceil((elapsed * (all - bytes)) / bytes / 1000);
+}
+
 let unlisten: (() => void) | null = null;
 let running: string | null = null;
 
@@ -67,7 +89,7 @@ function stopListening(): void {
 export const useImportRun = create<ImportRunState>((set) => ({
   ...IDLE,
 
-  start: (planId, resolutions, { verify, sources } = { verify: false, sources: new Map() }) => {
+  start: (planId, resolutions, { verify, sources, already } = { verify: false, sources: new Map(), already: [] }) => {
     /* Dos copias a la vez escribirían en el mismo estado y la barra
      * saltaría entre las dos. */
     if (running !== null) return;
@@ -78,13 +100,18 @@ export const useImportRun = create<ImportRunState>((set) => ({
     /* Se escucha ANTES de arrancar, como en el escaneo: aquí el id ya se
      * conoce, así que no hace falta buffer, pero sí llegar a tiempo — un
      * plan de tres archivos termina en milisegundos. */
-    const copied = new Set<string>();
+    const copied = new Set(already);
+    const began = performance.now();
     void subscribeToImport(planId, {
       onFile: ({ entryId, outcome }) => {
         const source = sources.get(entryId);
         if (outcome === "copied" && source !== undefined) copied.add(source);
       },
-      onProgress: ({ done, total, bytes }) => set({ done, total, bytes }),
+      onProgress: ({ done, total, bytes, allBytes }) => set({
+        done, total, bytes,
+        fraction: allBytes > 0 ? bytes / allBytes : total > 0 ? done / total : 0,
+        left: secondsLeft(bytes, allBytes, performance.now() - began),
+      }),
       onError: ({ fileName }) =>
         set((state) => ({ failures: state.failures.concat(fileName) })),
       onFinished: ({ summary }) => {

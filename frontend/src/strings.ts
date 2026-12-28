@@ -48,6 +48,7 @@ export const STRINGS = {
     import: "Import…",
     importSelected: "Import Selected…",
     exit: "Exit",
+    undo: "Undo Rating or Rotation",
     copy: "Copy",
     copyPath: "Copy File Path",
     selectAll: "Select All",
@@ -110,6 +111,7 @@ export const STRINGS = {
   },
 
   osd: {
+    undone: "UNDONE",
     copied: "COPIED",
     pathCopied: "PATH COPIED",
     frameSaved: "FRAME SAVED",
@@ -493,6 +495,7 @@ export const STRINGS = {
     start: "COPY",
     cancel: "CANCEL",
     copying: "COPYING",
+    left: "LEFT",
     done: "IMPORT COMPLETE",
     stopped: "IMPORT CANCELLED",
     /* El final feliz: la cifra va encima, en grande. */

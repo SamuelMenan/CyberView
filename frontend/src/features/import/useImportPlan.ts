@@ -29,6 +29,7 @@ export function useImportPlan(items: MediaItem[]) {
     if (canStart) useImportRun.getState().start(plan.id, resolutions, {
       verify: useSettings.getState().verifyCopies,
       sources: new Map(plan.entries.map(({ id, source }) => [id, source])),
+      already: plan.entries.filter(({ status }) => status === "identicalDuplicate").map(({ source }) => source),
     });
   }, [canStart, plan, resolutions]);
 

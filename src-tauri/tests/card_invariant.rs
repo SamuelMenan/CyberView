@@ -13,7 +13,7 @@ use std::time::SystemTime;
 use cyberview_lib::error::CvError;
 use cyberview_lib::import::copier::{FileOutcome, Resolution};
 use cyberview_lib::import::planner::{self, ImportEntry};
-use cyberview_lib::import::runner::{self, ImportSink};
+use cyberview_lib::import::runner::{self, ImportSink, Progress};
 
 /// Los únicos que pueden escribir, y dónde lo hacen.
 const WRITERS: [&str; 6] = [
@@ -70,7 +70,7 @@ struct Silent;
 
 impl ImportSink for Silent {
     fn file_done(&mut self, _: &ImportEntry, _: FileOutcome) {}
-    fn progress(&mut self, _: u64, _: u64, _: u64) {}
+    fn progress(&mut self, _: Progress) {}
     fn error(&mut self, _: &ImportEntry, _: CvError) {}
 }
 

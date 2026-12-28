@@ -33,14 +33,7 @@ impl Marks {
     /// guardar la primera estrella.
     pub fn open(folder: &Path) -> CvResult<Self> {
         let path = folder.join("marks.json");
-        let saved = match std::fs::read(&path) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Saved::default(),
-            Err(e) => return Err(CvError::from_io(&path, &e)),
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|_| {
-                let _ = file::replace(&folder.join("marks.damaged.json"), &bytes);
-                Saved::default()
-            }),
-        };
+        let saved = read(&path)?.unwrap_or_default();
         Ok(Self { path, saved: Mutex::new(saved) })
     }
 
@@ -87,7 +80,9 @@ impl Marks {
 
     fn change(&self, edit: impl FnOnce(&mut Saved)) -> CvResult<()> {
         let mut saved = self.lock();
-        let mut next = saved.clone();
+        /* Desde lo que hay en el disco: otra ventana de CyberView abierta a la
+         * vez puede haber puntuado también, y no hay que borrárselo. */
+        let mut next = read(&self.path)?.unwrap_or_else(|| saved.clone());
         edit(&mut next);
         file::replace(&self.path, &serde_json::to_vec(&next).unwrap_or_default())?;
         /* Solo si quedó escrito: lo que se ve es lo que hay en el disco. */
@@ -97,6 +92,18 @@ impl Marks {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Saved> {
         self.saved.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// `None` si todavía no hay archivo.
+fn read(path: &Path) -> CvResult<Option<Saved>> {
+    match std::fs::read(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(CvError::from_io(path, &e)),
+        Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+            let _ = file::replace(&path.with_file_name("marks.damaged.json"), &bytes);
+            Saved::default()
+        }))),
     }
 }
 
@@ -138,6 +145,16 @@ mod tests {
         root.file("marks.json", br#"{"ratings":{"a":3},"imported":["a"]}"#);
         let marks = Marks::open(root.path()).unwrap();
         assert_eq!((marks.rating("a"), marks.turns("a")), (3, 0));
+    }
+
+    #[test]
+    fn two_windows_do_not_erase_each_other() {
+        let root = TempRoot::new("marcas");
+        let (one, two) = (Marks::open(root.path()).unwrap(), Marks::open(root.path()).unwrap());
+        one.rate(&["a".into()], 5).unwrap();
+        two.rate(&["b".into()], 2).unwrap();
+        let after = Marks::open(root.path()).unwrap();
+        assert_eq!((after.rating("a"), after.rating("b")), (5, 2));
     }
 
     #[test]

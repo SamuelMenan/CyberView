@@ -70,6 +70,7 @@ function useImportReadout(): Readout | null {
   const done = useImportRun((s) => s.done);
   const total = useImportRun((s) => s.total);
   const bytes = useImportRun((s) => s.bytes);
+  const fraction = useImportRun((s) => s.fraction);
   if (!running) return null;
   return {
     status: STRINGS.import.copying,
@@ -77,7 +78,7 @@ function useImportReadout(): Readout | null {
     totalLabel: STRINGS.foot.total,
     totalValue: formatSize(bytes),
     running: true,
-    progress: total === 0 ? 0 : done / total,
+    progress: fraction,
   };
 }
 

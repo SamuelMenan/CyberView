@@ -6,6 +6,7 @@ import type { CommandId } from "../types/menu";
 export const SHORTCUTS: Partial<Record<CommandId, string>> = {
   open: "Ctrl+O",
   import: "Ctrl+I",
+  undo: "Ctrl+Z",
   copy: "Ctrl+C",
   copyPath: "Ctrl+Shift+C",
   selectAll: "Ctrl+A",

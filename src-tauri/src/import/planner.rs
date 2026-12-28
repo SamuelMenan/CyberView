@@ -360,6 +360,7 @@ mod tests {
             crate::import::copier::copy_file(
                 &entry.source, &entry.destination, crate::import::copier::Placement::KeepBoth, false,
                 &std::sync::atomic::AtomicBool::new(false),
+                &mut |_| {},
             ).unwrap();
         }
         assert_eq!(go().totals.duplicates, 2);
@@ -493,6 +494,7 @@ mod tests {
                 crate::import::copier::Placement::KeepBoth,
                 false,
                 &std::sync::atomic::AtomicBool::new(false),
+                &mut |_| {},
             )
             .unwrap();
         }
@@ -514,6 +516,7 @@ mod tests {
                 crate::import::copier::Placement::KeepBoth,
                 false,
                 &std::sync::atomic::AtomicBool::new(false),
+                &mut |_| {},
             )
             .unwrap();
         }

@@ -169,7 +169,7 @@ fn the_types_have_the_same_fields() {
         ),
         (
             "ImportProgress",
-            keys(&Event::ImportProgress { plan_id: String::new(), done: 0, total: 0, bytes: 0 }),
+            keys(&Event::ImportProgress { plan_id: String::new(), done: 0, total: 0, bytes: 0, all_bytes: 0 }),
         ),
         (
             "ImportError",

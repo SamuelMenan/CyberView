@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import "./Histogram.css";
 import { readHistogram } from "../../services/files";
+import { withRevision } from "../../services/revision";
 import { STRINGS } from "../../strings";
 import type { Histogram as Levels } from "../../types/metadata";
 import { Recent } from "../../utils/recent";
@@ -17,10 +18,12 @@ export default function Histogram({ path }: { path: string }) {
   useEffect(() => {
     let live = true;
     const show = (levels: Levels) => { if (live) setFound({ path, levels }); };
-    const cached = known.get(path);
+    /* Con el escaneo: otra tarjeta puede traer otra foto en la misma ruta. */
+    const key = withRevision(path);
+    const cached = known.get(key);
     if (cached) { show(cached); return; }
     const timer = setTimeout(() => {
-      readHistogram(path).then((levels) => { known.set(path, levels); show(levels); }, () => {});
+      readHistogram(path).then((levels) => { known.set(key, levels); show(levels); }, () => {});
     }, DELAY_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [path]);

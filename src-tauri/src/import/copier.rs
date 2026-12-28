@@ -84,6 +84,9 @@ pub enum FileOutcome {
 /// importado se ordene por fecha de captura y no por fecha de copia. Sin
 /// esto, una biblioteca importada sale toda con la fecha de hoy.
 ///
+/// `on_bytes` recibe cuánto lleva de este archivo, solo en los grandes: un
+/// vídeo de 2 GB tarda minutos y la barra tiene que moverse.
+///
 /// Devuelve la ruta final, que puede no ser `destination` si hubo que
 /// buscar hueco para KEEP BOTH.
 pub fn copy_file(
@@ -92,6 +95,7 @@ pub fn copy_file(
     placement: Placement,
     verify: bool,
     cancel: &AtomicBool,
+    on_bytes: &mut dyn FnMut(u64),
 ) -> CvResult<PathBuf> {
     let parent = destination
         .parent()
@@ -106,7 +110,7 @@ pub fn copy_file(
     let partial = with_partial_extension(destination);
 
     // Si algo falla a partir de aquí, el parcial no se queda tirado.
-    let result = write_partial(source, &partial, expected, cancel)
+    let result = write_partial(source, &partial, expected, cancel, on_bytes)
         .and_then(|_| verify_size(&partial, expected))
         .and_then(|_| seal(source, &partial))
         .and_then(|_| if verify { verify_content(source, &partial) } else { Ok(()) })
@@ -204,6 +208,7 @@ fn write_partial(
     partial: &Path,
     size: u64,
     cancel: &AtomicBool,
+    on_bytes: &mut dyn FnMut(u64),
 ) -> CvResult<()> {
     if size < SMALL_FILE_LIMIT {
         // `CopyFileExW` por debajo: no hay forma de ganarle a mano.
@@ -211,17 +216,18 @@ fn write_partial(
         return Ok(());
     }
 
-    copy_in_blocks(source, partial, cancel)
+    copy_in_blocks(source, partial, cancel, on_bytes)
 }
 
 /// Copia en bloques para poder atender la cancelación.
 ///
 /// `source` solo se abre para lectura. Es la única cosa que este módulo
 /// le hace jamás.
-fn copy_in_blocks(source: &Path, partial: &Path, cancel: &AtomicBool) -> CvResult<()> {
+fn copy_in_blocks(source: &Path, partial: &Path, cancel: &AtomicBool, on_bytes: &mut dyn FnMut(u64)) -> CvResult<()> {
     let mut input = File::open(source).map_err(|e| CvError::from_io(source, &e))?;
     let mut output = File::create(partial).map_err(|e| CvError::from_io(partial, &e))?;
     let mut buffer = vec![0u8; BLOCK];
+    let mut written = 0u64;
 
     loop {
         if cancel.load(Ordering::Relaxed) {
@@ -236,6 +242,8 @@ fn copy_in_blocks(source: &Path, partial: &Path, cancel: &AtomicBool) -> CvResul
         output
             .write_all(&buffer[..read])
             .map_err(|e| CvError::from_io(partial, &e))?;
+        written += read as u64;
+        on_bytes(written);
     }
 
     Ok(())
@@ -433,7 +441,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"unos bytes");
         let dest = fx.path().join("out/2012/September/DSC01234.JPG");
 
-        let landed = copy_file(&source, &dest, Placement::Replace, false, &no_cancel()).unwrap();
+        let landed = copy_file(&source, &dest, Placement::Replace, false, &no_cancel(), &mut |_| {}).unwrap();
 
         assert_eq!(landed, dest);
         assert_eq!(fs::read(&dest).unwrap(), b"unos bytes");
@@ -448,7 +456,7 @@ mod tests {
         let before = fs::metadata(&source).unwrap();
         let (size, mtime) = (before.len(), before.modified().unwrap());
 
-        copy_file(&source, &fx.path().join("out/DSC01234.JPG"), Placement::Replace, false, &no_cancel()).unwrap();
+        copy_file(&source, &fx.path().join("out/DSC01234.JPG"), Placement::Replace, false, &no_cancel(), &mut |_| {}).unwrap();
 
         let after = fs::metadata(&source).expect("el origen sigue existiendo");
         assert_eq!(after.len(), size);
@@ -464,7 +472,7 @@ mod tests {
 
         // Un destino imposible: el padre es un archivo, no una carpeta.
         let blocker = fx.file("out", b"no soy una carpeta");
-        let result = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, false, &no_cancel());
+        let result = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, false, &no_cancel(), &mut |_| {});
 
         assert!(result.is_err());
         assert!(source.exists(), "el origen sobrevive al fallo");
@@ -480,7 +488,7 @@ mod tests {
         let expected = fs::metadata(&source).unwrap().modified().unwrap();
 
         let dest = fx.path().join("out/DSC01234.JPG");
-        copy_file(&source, &dest, Placement::Replace, false, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::Replace, false, &no_cancel(), &mut |_| {}).unwrap();
 
         assert_eq!(fs::metadata(&dest).unwrap().modified().unwrap(), expected);
     }
@@ -496,7 +504,7 @@ mod tests {
         fs::set_permissions(&source, permissions).unwrap();
 
         let dest = fx.path().join("out/DSC01234.JPG");
-        copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel(), &mut |_| {}).unwrap();
 
         assert_eq!(fs::read(&dest).unwrap(), b"protegida");
         assert!(!fs::metadata(&dest).unwrap().permissions().readonly());
@@ -509,7 +517,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"nueva");
         let dest = fx.file("out/DSC01234.JPG", b"la que estaba");
 
-        let landed = copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel()).unwrap();
+        let landed = copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel(), &mut |_| {}).unwrap();
 
         assert!(landed.ends_with("DSC01234 (2).JPG"));
         assert_eq!(fs::read(&dest).unwrap(), b"la que estaba");
@@ -523,7 +531,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let dest = fx.path().join("c".repeat(120)).join("d".repeat(120)).join("DSC01234.JPG");
 
-        assert!(copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel()).is_ok());
+        assert!(copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel(), &mut |_| {}).is_ok());
         assert!(dest.exists());
     }
 
@@ -534,7 +542,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let blocker = fx.file("out", b"archivo, no carpeta");
 
-        let _ = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, false, &no_cancel());
+        let _ = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, false, &no_cancel(), &mut |_| {});
 
         let leftovers: Vec<_> = walkdir::WalkDir::new(fx.path())
             .into_iter()
@@ -559,7 +567,7 @@ mod tests {
         // entero: la cancelación solo corta en el camino por bloques.
         // Lo que importa es que si falla, el destino no exista.
         let blocker = fx.file("blocked", b"archivo");
-        let _ = copy_file(&source, &blocker.join("x.JPG"), Placement::Replace, false, &cancel);
+        let _ = copy_file(&source, &blocker.join("x.JPG"), Placement::Replace, false, &cancel, &mut |_| {});
 
         assert!(!dest.exists());
     }
@@ -653,8 +661,18 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let dest = fx.path().join("out/2012/September/Photos/DSC01234.JPG");
 
-        copy_file(&source, &dest, Placement::Replace, false, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::Replace, false, &no_cancel(), &mut |_| {}).unwrap();
 
         assert!(dest.exists());
+    }
+
+    #[test]
+    fn a_big_file_says_how_far_it_got() {
+        let fx = TempRoot::new("copier");
+        let source = fx.file("card/MOV.AVI", &vec![7u8; BLOCK * 2 + 10]);
+        let mut heard = Vec::new();
+        copy_in_blocks(&source, &fx.path().join("MOV.cvpart"), &no_cancel(), &mut |b| heard.push(b)).unwrap();
+        assert!(heard.len() >= 3 && heard.is_sorted());
+        assert_eq!(heard.last(), Some(&(BLOCK as u64 * 2 + 10)));
     }
 }
