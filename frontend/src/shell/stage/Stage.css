@@ -31,7 +31,7 @@
   position: absolute;
   inset: calc(10 * var(--cv-u));
   pointer-events: none;
-  z-index: 1;
+  z-index: var(--cv-z-mark);
   opacity: 0.5;
   background:
     linear-gradient(var(--cv-osd), var(--cv-osd)) left top / var(--af)

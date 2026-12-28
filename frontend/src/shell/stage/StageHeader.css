@@ -7,7 +7,7 @@
 .stage-head {
   position: relative;
   /* Por encima de los corchetes de visor, que van en el ::before. */
-  z-index: 2;
+  z-index: var(--cv-z-control);
   flex: 0 0 auto;
   padding: calc(7 * var(--cv-u)) calc(8 * var(--cv-u));
   font-size: var(--cv-fs-ui);

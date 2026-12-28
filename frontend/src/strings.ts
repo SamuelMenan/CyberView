@@ -137,7 +137,6 @@ export const STRINGS = {
     zoom: "PHOTO ZOOM",
     zoomIn: "ZOOM IN (+)",
     zoomOut: "ZOOM OUT (−)",
-    actual: "1:1",
     actualSize: "ACTUAL PIXELS (1)",
     fit: "FIT",
     fitHint: "FIT ENTIRE PHOTO (0)",
@@ -216,13 +215,10 @@ export const STRINGS = {
    * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
    * no se rompe nada por no haber EXIF, solo cambia el título. */
   meta: {
-    noCamera: "NO CAMERA DATA",
     noCameraConnected: "NO CAMERA CARD",
     detectingCamera: "DETECTING CAMERA",
     unknownCamera: "UNKNOWN CAMERA",
     exposure: "EXPOSURE",
-    allExif: "ALL EXIF DATA",
-    fileDetails: "FILE DETAILS",
     path: "PATH",
     format: "FORMAT",
     modified: "MODIFIED",

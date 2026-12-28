@@ -3,7 +3,7 @@
 
 .side-label {
   position: absolute;
-  z-index: 1;
+  z-index: var(--cv-z-mark);
   inset: 0 0 auto;
   height: var(--casing-pitch);
   display: flex;
@@ -44,7 +44,7 @@
 /* Con el panel cerrado, en la esquina del centro. */
 .side-toggle.is-floating {
   position: absolute;
-  z-index: 3;
+  z-index: var(--cv-z-handle);
   top: calc(2 * var(--cv-u));
   right: 0;
 }

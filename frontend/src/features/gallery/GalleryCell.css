@@ -17,7 +17,7 @@
  * tamaño predecible. */
 .cell {
   position: relative;
-  z-index: 1;
+  z-index: var(--cv-z-mark);
   width: var(--gallery-cell-width);
   flex-shrink: 0;
   display: flex;

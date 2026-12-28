@@ -311,6 +311,18 @@
   --cv-grid-3: calc(12 * var(--cv-u));
   --cv-grid-4: calc(16 * var(--cv-u));
 
+  /* ─── Quién tapa a quién ─────────────────────────────────────────
+   *
+   * Dentro de un hueco de la carcasa, de abajo arriba. El orden entre los
+   * huecos es otro y vive en `shell/casing/Casing.tsx`. */
+  --cv-z-mark: 1;
+  --cv-z-control: 2;
+  --cv-z-handle: 3;
+  --cv-z-readout: 5;
+  --cv-z-strip: 10;
+  --cv-z-dock: 60;
+  --cv-z-menu: 100;
+
   /* ─── Tipo (§5.1, §5.2) — nada por debajo de 10px ───────────────── */
   --cv-fs-ui: calc(11 * var(--cv-u));
   --cv-fs-tech: calc(10 * var(--cv-u));

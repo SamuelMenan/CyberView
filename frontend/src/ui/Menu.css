@@ -59,7 +59,7 @@
   border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
   box-shadow: var(--cv-shell-shade);
   /* Por encima del escenario y del riel. */
-  z-index: 10;
+  z-index: var(--cv-z-menu);
 }
 
 .menu-item {
