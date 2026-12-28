@@ -464,7 +464,7 @@ Lo que funcionó, en orden de utilidad:
   Hace falta `core:window:allow-set-fullscreen` en
   `capabilities/default.json`: no viene en `core:window:default`, y las
   capabilities se compilan dentro del binario.
-- **Zoom** en el visor. `PLAN.md` §15 lo dejó abierto a propósito.
+- ~~**Zoom** en el visor.~~ Implementado; ver «Visor fotográfico — septiembre 2026» al final.
 - ~~**Progreso de importación**.~~ Hecho. La barra segmentada subió al
   kit como `.cv-progress` —la tenía `TransportBar` en privado y la copia
   la necesitaba igual— y el avance vive en `store/importRun.ts`, no en un
@@ -479,3 +479,127 @@ Lo que funcionó, en orden de utilidad:
   abre bien sobre el escritorio real. El riesgo que Chrome no podía
   descartar queda descartado: `decorations: false` + `transparent: true`
   se comportan como se esperaba en WebView2.
+
+## Visor fotográfico — septiembre 2026
+
+El visor mide un viewport con límites propios. La imagen es absoluta dentro
+de esa caja: sus dimensiones intrínsecas no participan en el tamaño de una
+rejilla. FIT usa el mínimo entre las dos escalas disponibles y se recalcula
+con ResizeObserver. Cambiar de modo no remonta la imagen ni el vídeo.
+
+- `features/viewer/geometry.ts`: ajuste, anclaje del zoom, límites del
+  desplazamiento, giro y encuadre del navegador. Funciones puras probadas.
+- `PhotoViewer.tsx`: rueda/trackpad, arrastre con captura del puntero,
+  doble clic FIT/1:1, niveles de zoom, giro temporal y carga/error/reintento.
+  1:1 significa un píxel de origen por píxel físico, descontando DPR.
+- `ViewerControls.tsx`: navegación, contador, miniaturas, menú de opciones
+  y salida. El menú reutiliza Radix y el aspecto del menú del shell.
+- `ViewerFilmstrip.tsx`: tira virtualizada; solo pide miniaturas cercanas.
+- `ViewerInfo.tsx`: lectura opcional de los metadatos existentes, también
+  disponible a pantalla completa.
+- `ViewerView.tsx`: presentación de fotos a 3/5/10 segundos, precarga de
+  una vecina tras cargar la actual y controles por inactividad. La
+  presentación espera la carga, omite vídeos y se pausa con navegación
+  manual. Escape pausa, luego sale de pantalla completa y luego del visor.
+- Al regresar a la biblioteca se recuperan scroll, filtro y selección;
+  si cambió la foto o el número de columnas, se lleva la selección a vista.
+
+### Diseño aplicado
+
+La referencia mínima sigue siendo `referenciafinal copy.jpg`; la completa,
+`Windows-Media-Player-9.png`; el material y paleta, `windows-media-player.webp`.
+La inspiración vaporwave queda en la nostalgia del aparato y sus superficies
+azules, manteniendo el escenario negro y el registro OSD blanco/ámbar.
+
+Los controles del visor pertenecen al INTERIOR: cuadrados, biseles cv-out /
+cv-in, sin nuevos halos ni sombras. La franja de herramientas reserva altura
+para no tapar la imagen. En espacios estrechos se adapta a varias filas;
+el porcentaje tiene ancho estable y las dimensiones son información secundaria.
+El transporte de la carcasa conserva sus discos y su material aerografiado.
+
+El zoom por botón transita 140 ms. La rueda y el arrastre responden sin
+interpolación que añada retraso. Los controles desaparecen sin alterar el
+encuadre y se mantienen visibles con foco de teclado, interacción o menú
+abierto. `prefers-reduced-motion` elimina las transiciones.
+
+Referencias de interacción externas:
+- Apple Photos: https://support.apple.com/en-sa/guide/photos/pht8b9ba4aa9/mac
+  (zoom, arrastre y tira de miniaturas opcional).
+- Sony Cyber-shot: https://helpguide.sony.net/dsc/1210/v1/en/contents/03/01/02/02.html
+  (indicador de la región visible al ampliar).
+- XnView: https://www.xnview.com/en/jpeg-viewer/
+  (navegación, zoom y presentación).
+
+Toda transformación es de visualización. No se modifica el archivo original
+ni se añade una dependencia o una capacidad de red.
+
+### Verificación de esta entrega
+
+- `npm run build`: correcto; TypeScript estricto y compilación de producción.
+- `npm test`: 172 pruebas correctas en 27 archivos.
+- Edge headless, con imágenes de prueba de 4000×3000, 3000×4000,
+  6000×1000 y 640×480: FIT sin recorte en las cajas de los tres modos.
+- Comprobados rueda, arrastre mediante eventos de ratón, doble clic,
+  navegación, retorno al scroll de la biblioteca, menú, presentación a
+  3 segundos, pausa con Escape y conservación explícita del zoom.
+- 1:1 comprobado a DPR 1.25, 1.5 y 2; controles dentro de un escenario
+  de 340×380, ocultación por inactividad y movimiento reducido.
+- Capturas revisadas en claro y oscuro. Esta comprobación de navegador
+  no sustituye la validación de la región Win32, gestos de un trackpad
+  físico ni lectura de fotografías desde una tarjeta real en Tauri.
+
+## Mandos del visor en el transporte
+
+Al abrir una foto, el transporte inferior recibe presentación/paro,
+anterior/siguiente, zoom, tamaño real, FIT, giro, miniaturas y opciones.
+El alojamiento del visor ocupa la misma barra de la carcasa: la pila de
+controles es un solo dispositivo WMP, no una fila de botones flotando sobre
+la foto. La lectura del nombre y el contador, junto a pantalla completa y
+cerrar, se quedan como OSD compacto dentro del escenario.
+
+Los mandos inferiores son discos como los de WMP9, con la misma superficie
+perlosa del chasis, un reflejo radial y un filo azul de 1px. El brillo solo
+cambia al pasar o pulsar; la selección activa sigue en ámbar. Pantalla
+completa usa una franja inferior temporal con ese mismo material y conserva
+el escenario sin paneles laterales. La tira opcional reserva su propio alto
+para que los mandos de esquina nunca tapen una miniatura.
+
+### Contenedor de la cinta inferior
+
+`.body-transport` abarca ahora toda la superficie del transporte en mínimo,
+incluido el extremo ancho. Sus medidas salen de `transportBounds()` y su
+recorte usa el mismo `transportSurface` que pinta `ShellSurface`, trasladado
+al origen del contenedor. No se dibuja una segunda curva ni se desplaza la
+cinta cuando se oculta el riel. `.body-transport-controls` coloca la fila
+en el tramo fino y centra el grupo Play/Stop/Previous/Next en el extremo ancho; ya no depende de un
+margen negativo. En modo completo la cinta sigue siendo rectangular.
+
+### Coherencia entre inicio, fotos y vídeos
+
+`TransportBar.css` define los discos de las tres barras: Play de 30du,
+teclas de 18du, el mismo relieve, foco y respuesta al puntero. El grupo
+Play/Stop/Previous/Next mantiene su orden y separación de 4du al cambiar
+de medio. El área central recibe zoom o reproducción sin desplazar ese
+grupo. El volumen usa también un disco; sus niveles siguen en un pozo.
+`MediaGlyph` comparte los iconos de línea entre inicio, foto y vídeo.
+Los controles deshabilitados conservan las mismas medidas y el movimiento
+de pulsación respeta `prefers-reduced-motion`.
+
+El indicador de tamaño o tiempo ya no ocupa la cinta. El volumen aparece
+inmediatamente después de Siguiente cuando se reproduce un vídeo; el bloque
+de saltos y progreso se alinea a la derecha y gana el espacio restante.
+
+Miniaturas y Opciones viven en el extremo izquierdo del escenario;
+Pantalla completa y Cerrar quedan en el extremo derecho. Los dos grupos
+se reflejan a ambos lados de la franja, en fotos y vídeos.
+
+Al visualizar una foto, el panel lateral omite la miniatura y la fila con
+el nombre, que ya aparecen en el escenario. EXPOSURE y CAPTURE ocupan el
+panel desde arriba; en biblioteca se conserva la vista previa habitual.
+
+La franja de estado inicia oculta. El LED de su antigua primera fila ahora
+es el botón situado antes de Miniaturas; revela u oculta la franja. Cuando
+está oculta, el escenario recupera su alto reservado; al mostrarla, vuelve
+a cederle su espacio. La tira de miniaturas ocupa la misma posición y alto
+que la franja, y ambas opciones son excluyentes. El LED permanece accesible
+en fotos y vídeos. Al salir del visor se cierran las dos franjas.

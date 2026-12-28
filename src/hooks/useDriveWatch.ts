@@ -17,8 +17,9 @@
 import { useEffect } from "react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
-import { listDrives, subscribeToDrives } from "../services/drives";
+import { cameraCards, detectCamera, listDrives, subscribeToDrives } from "../services/drives";
 import { useDrives } from "../store/drives";
+import type { Drive } from "../types/media";
 
 export function useDriveWatch(): void {
   useEffect(() => {
@@ -27,12 +28,33 @@ export function useDriveWatch(): void {
      * ya nadie mira, que es la fuga clásica de un efecto asíncrono. */
     let cancelled = false;
     let unlisten: UnlistenFn | null = null;
+    let receivedEvent = false;
+    const probes = new Map<string, symbol>();
+    const update = (drives: Drive[]) => {
+      if (cancelled) return;
+      useDrives.getState().setDrives(drives);
+      const cards = cameraCards(drives);
+      for (const mount of probes.keys()) {
+        if (!cards.some((card) => card.mount === mount)) probes.delete(mount);
+      }
+      for (const card of cards) {
+        if (probes.has(card.mount)) continue;
+        const generation = Symbol(card.mount);
+        probes.set(card.mount, generation);
+        void detectCamera(card.mount).catch(() => null).then((model) => {
+          if (!cancelled && probes.get(card.mount) === generation) {
+            useDrives.getState().setCameraModel(card.mount, model);
+          }
+        });
+      }
+    };
 
     /* Escuchar ANTES de preguntar: si una tarjeta se enchufa entre la
      * foto y la suscripción, el evento que lo cuenta no lo oiría nadie y
      * el panel se quedaría con la lista vieja hasta el siguiente cambio. */
     void subscribeToDrives((drives) => {
-      if (!cancelled) useDrives.getState().setDrives(drives);
+      receivedEvent = true;
+      update(drives);
     })
       .then((off) => {
         if (cancelled) {
@@ -47,7 +69,7 @@ export function useDriveWatch(): void {
 
     void listDrives()
       .then((drives) => {
-        if (!cancelled) useDrives.getState().setDrives(drives);
+        if (!receivedEvent) update(drives);
       })
       .catch(() => {});
 

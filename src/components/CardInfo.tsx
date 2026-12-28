@@ -1,14 +1,15 @@
 import "./CardInfo.css";
 
-import MetaPanel from "./MetaPanel";
 import VideoThumb from "./VideoThumb";
+import PhotoDetails from "./PhotoDetails";
 import { useMetadata } from "../hooks/useMetadata";
 import { cameraCards } from "../services/drives";
 import { originalUrl } from "../services/media";
-import { pixelsFor, thumbUrl } from "../services/thumbs";
+import { pixelsFor, wholeThumbUrl } from "../services/thumbs";
 import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useSelection } from "../store/selection";
+import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
 import type { Drive } from "../types/media";
 
@@ -29,7 +30,7 @@ import type { Drive } from "../types/media";
  * ═══════════════════════════════════════════════════════════════════════ */
 
 /** El paso grande: esta miniatura es la única de la pantalla que se mira. */
-const ART_STEP = 192;
+const ART_STEP = 256;
 
 /** Para la tira de película del vídeo: `MOV001.MPG` -> `MPG`. */
 function extensionOf(fileName: string): string | undefined {
@@ -79,16 +80,18 @@ function CardSpace({ drive }: { drive: Drive }) {
 export default function CardInfo() {
   const items = useLibrary((s) => s.items);
   const selectedId = useSelection((s) => s.selectedId);
+  const view = useUi((s) => s.view);
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
-  const { meta, labels } = useMetadata(selected);
+  const detailsFirst = view === "viewer" && selected?.kind === "image";
+  const { meta, labels, fields } = useMetadata(selected);
 
   /* La tarjeta puesta, si la hay. Casi siempre cero o una. */
   const drives = useDrives((s) => s.drives);
   const card = cameraCards(drives)[0] ?? null;
 
   return (
-    <div className="card">
+    <div className={`card${detailsFirst ? " is-details-first" : ""}`}>
       {/* El pozo y la fila están SIEMPRE, con archivo o sin él.
 
           Antes el panel entero no existía hasta que había datos, y con él
@@ -101,25 +104,25 @@ export default function CardInfo() {
           trae nombre recortado por el medio, banda de vídeo y estados de
           selección, y ninguno significa nada en un panel que ya dice cuál
           es el archivo. */}
-      <div className="side-art cv-in">
+      {!detailsFirst && <div className="side-art cv-in">
         {/* El vídeo también se ve aquí, parado en un fotograma. Antes este
             pozo se quedaba negro con un vídeo elegido, y un panel que se
             vacía justo cuando eliges algo se lee como que ha fallado.
             Ver `VideoPoster`. */}
         {selected !== null &&
           (selected.kind === "image" ? (
-            <img src={thumbUrl(selected.path, pixelsFor(ART_STEP))} alt="" />
+            <img src={wholeThumbUrl(selected.path, pixelsFor(ART_STEP))} alt={selected.fileName} />
           ) : (
             <VideoThumb
               key={selected.path}
-              thumb={thumbUrl(selected.path, pixelsFor(ART_STEP))}
+              thumb={wholeThumbUrl(selected.path, pixelsFor(ART_STEP))}
               original={originalUrl(selected.path)}
               label={extensionOf(selected.fileName)}
             />
           ))}
-      </div>
+      </div>}
 
-      {selected !== null ? (
+      {!detailsFirst && (selected !== null ? (
         /* A sangre en `--cv-select`: en la referencia el azul toca los
            dos bordes del panel, sin margen. Es lo que la hace leer como
            "esto es lo seleccionado" y no como una fila más. */
@@ -133,12 +136,14 @@ export default function CardInfo() {
         <div className="side-row is-empty">
           <span className="side-name">{STRINGS.meta.noSelection}</span>
         </div>
-      )}
+      ))}
 
       {/* La ficha, solo con archivo. Una ficha EXIF sin sujeto son
           rótulos sueltos, y su propio mensaje de "sin datos" hablaría de
           una foto que no existe. */}
-      {selected !== null && <MetaPanel meta={meta} labels={labels} />}
+      {selected !== null && (
+        <PhotoDetails meta={meta} labels={labels} fields={fields} />
+      )}
 
       {/* El medidor de la tarjeta, solo SIN archivo elegido.
 

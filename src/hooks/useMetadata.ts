@@ -97,19 +97,21 @@ function labelsFor(exif: ExifData | null): MetaLabels {
 export function useMetadata(item: MediaItem | null): {
   meta: MediaMeta;
   labels: MetaLabels;
+  fields: NonNullable<ExifData["fields"]>;
 } {
-  const [exif, setExif] = useState<ExifData | null>(null);
+  const [result, setResult] = useState<{ path: string; data: ExifData } | null>(null);
+  const exif = result?.path === item?.path ? result?.data ?? null : null;
   const cache = useRef(new Map<string, ExifData>());
 
   useEffect(() => {
     if (item === null) {
-      setExif(null);
+      setResult(null);
       return;
     }
 
     const cached = cache.current.get(item.path);
     if (cached !== undefined) {
-      setExif(cached);
+      setResult({ path: item.path, data: cached });
       return;
     }
 
@@ -120,12 +122,12 @@ export function useMetadata(item: MediaItem | null): {
     readMetadata(item.path)
       .then((data) => {
         cache.current.set(item.path, data);
-        if (current) setExif(data);
+        if (current) setResult({ path: item.path, data });
       })
       /* Que no se pueda leer la ficha no es motivo para interrumpir al
        * usuario: el panel se queda con lo que sabe el escaneo. */
       .catch(() => {
-        if (current) setExif(null);
+        if (current) setResult(null);
       });
 
     return () => {
@@ -136,5 +138,6 @@ export function useMetadata(item: MediaItem | null): {
   return {
     meta: item === null ? EMPTY : compose(item, exif),
     labels: labelsFor(exif),
+    fields: item === null ? [] : exif?.fields ?? [],
   };
 }

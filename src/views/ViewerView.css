@@ -1,240 +1,181 @@
-/* CyberView — el visor.
- *
- * Vive dentro del escenario, que ya es negro: aquí no se pinta fondo, se
- * usa el que hay. Es lo que hace que una foto se lea como mirada por un
- * visor y no como una imagen puesta en una página.
- */
-
+/* The viewport has definite bounds. Intrinsic media dimensions never size its grid. */
 .viewer {
-  position: relative;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-}
-
-/* El hueco de la imagen se lleva todo lo que sobra. `min-height: 0`
- * porque un hijo flex no encoge por debajo de su contenido sin él, y una
- * foto de 4000px lo empujaría todo fuera del escenario. */
-.viewer-frame {
-  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
-  display: grid;
-  place-items: center;
-  /* 16du por arriba y por los lados, y no 12: los corchetes de visor del
-   * escenario van a `inset: 10du` con brazos de 14, así que una foto a
-   * 12 se los come. Son una de las señas del diseño y con el visor
-   * abierto es cuando más sentido tienen — literalmente es lo que se
-   * está mirando por ellos.
-   *
-   * Abajo, lo que ocupa el rótulo flotante, para que no tape la parte
-   * baja de la foto. Eran 44du cuando ahí había además una fila de cinco
-   * botones; ahora es una sola línea de texto. Los dos iconos de las
-   * esquinas NO se descuentan a propósito: descontarlos por la derecha
-   * descentraría la foto, y en una esquina apenas tapan nada. */
-  padding: calc(16 * var(--cv-u)) calc(16 * var(--cv-u)) calc(30 * var(--cv-u));
+  overflow: hidden;
+  container: viewer / inline-size;
+  background: var(--cv-stage);
 }
-
-/* Entra entera, sin recortar, y **se ajusta al hueco en los dos
- * sentidos**: se encoge si no cabe y se agranda si sobra sitio.
- *
- * La primera versión solo encogía, con el argumento de que agrandar
- * ablanda. Es cierto y da igual: este programa mira tarjetas de compactas
- * de los 2000, donde una foto son 640×480, y con esa regla se quedaba del
- * tamaño de un sello en mitad de un escenario de dos mil píxeles. La
- * cámara de la que salió la enseñaba a pantalla completa, y `SPEC.md`
- * §12 pide que ocupe la mayor parte del centro.
- *
- * `contain` y no `cover`: recortar la foto del usuario para que llene el
- * hueco es exactamente lo que no debe hacer un visor. */
-.viewer-media {
+.viewer-frame {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.viewer-media, .viewer-still {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-
-/* La barra flota sobre el escenario en vez de ocupar una franja propia.
- * Una franja le quitaría alto a la foto, que es lo único que esta
- * pantalla tiene que enseñar.
- *
- * El velo es la banda semitransparente que ya usa la celda de vídeo para
- * poner texto sobre una miniatura cualquiera: aquí el problema es el
- * mismo, porque debajo puede haber una foto clara. */
-.viewer-bar {
-  position: absolute;
-  left: 50%;
-  bottom: var(--cv-grid-3);
-  transform: translateX(-50%);
-  /* `max-content` con tope: la barra mide lo que mide su fila más ancha,
-   * y no lo que el navegador adivine para una caja absoluta. Sin esto, el
-   * ajuste automático le daba la mitad del ancho disponible y la fila de
-   * mandos se partía en tres aunque cupiera entera. */
-  width: max-content;
-  max-width: calc(100% - 2 * var(--cv-grid-3));
-  /* UNA fila: el nombre y el contador.
-   *
-   * Eran dos, con los mandos debajo, y hubo que separarlas porque el
-   * nombre —lo único que encoge— se quedaba en cero píxeles y salía
-   * "M..". Ahora los mandos no están: son dos iconos en las esquinas, así
-   * que el rótulo vuelve a tener su fila entera para él y el problema se
-   * fue con la causa. */
-  display: flex;
-  align-items: baseline;
-  gap: var(--cv-grid-2);
-  padding: var(--cv-grid) var(--cv-grid-2);
-  background: var(--cv-band);
-}
-
-.viewer-name {
-  /* Puede encoger porque ya no compite con los botones: en su fila solo
-   * está el contador, que es corto. Los puntos suspensivos son ahora para
-   * un nombre de verdad largo, que es para lo que se pusieron. */
+.photo-viewer { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.photo-viewport {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--cv-fs-ui);
-  /* Sobre escenario, luego OSD. */
-  color: var(--cv-osd);
+  touch-action: none;
+  user-select: none;
 }
-
-.viewer-count {
-  flex: 0 0 auto;
-  margin-left: auto;
-  font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
-  /* Tabular: el contador cambia al pasar y las cifras no pueden bailar. */
-  font-variant-numeric: tabular-nums;
-  color: var(--cv-osd-dim);
-}
-
-/* ── Los dos mandos de las esquinas ──────────────────────────────────
- *
- * Cerrar arriba a la derecha y pantalla completa abajo a la derecha, los
- * dos solo con su icono.
- *
- * # Por qué en las esquinas y no en una barra
- *
- * Porque lo que hay debajo es la foto, y una barra de cinco botones
- * rotulados en mitad del borde inferior le comía una franja entera. En
- * las esquinas ocupan el sitio donde una foto centrada con `contain` casi
- * nunca tiene nada que mirar.
- *
- * # Por qué cuadrados
- *
- * Porque `CLAUDE.md` deja cinco excepciones al `border-radius: 0` y esta
- * no es una de ellas: son controles de interior sobre el escenario, no
- * teclas de un aparato como las del transporte. `.cv-out` les da el bisel
- * duro de 1px del kit, que es el mismo relieve que tenían de botones
- * rotulados — lo que cambia es el contenido, no el sistema.
- */
-.viewer-key {
-  position: absolute;
-  z-index: 2;
-  /* Arriba el de cerrar; abajo, en la otra esquina, el de pantalla
-   * completa. Es el reparto de cualquier visor: salir arriba, ver más
-   * abajo. */
-  top: var(--cv-grid-3);
-  right: var(--cv-grid-3);
-  width: calc(24 * var(--cv-u));
-  height: calc(24 * var(--cv-u));
-  display: grid;
-  place-items: center;
-  /* Ni `border` ni `border-radius` aquí: los pone `.cv-out`, y esta hoja
-   * se carga DESPUÉS de `chrome.css`, así que declararlos borraría el
-   * bisel del kit en vez de completarlo. Lo único que falta es la
-   * superficie, que `.cv-out` no pinta. */
-  padding: 0;
-  background: var(--cv-face-grad);
-  color: var(--cv-ink);
-  cursor: default;
-}
-
-.viewer-key.is-foot {
-  top: auto;
-  bottom: var(--cv-grid-3);
-}
-
-.viewer-key:hover {
-  background: var(--cv-light);
-}
-
-.viewer-key svg {
-  width: calc(14 * var(--cv-u));
-  height: calc(14 * var(--cv-u));
-  display: block;
-}
-
-.viewer-key:focus-visible {
-  outline: var(--cv-hairline) dotted var(--cv-focus);
-  outline-offset: calc(-3 * var(--cv-u));
-}
-
-/* La última salida, dentro del aviso que la explica.
- *
- * El aviso lleva `pointer-events: none` para no robarle el clic al
- * escenario —que reproduce y pausa—, así que el botón tiene que
- * recuperarlo para sí mismo. */
-.viewer-escape {
-  pointer-events: auto;
-  margin-top: var(--cv-grid);
-}
-
-.viewer-notice-text {
-  margin: 0;
-}
-
-/* "Suena pero no se ve".
- *
- * Arriba y con velo, no centrado y suelto.
- *
- * Estaba en mitad del escenario, que era donde no estorbaba cuando debajo
- * solo había negro. Ahora debajo hay un fotograma —el que saca Windows—
- * así que el aviso cae justo encima de la imagen: tapa lo que se quiere
- * mirar y además se vuelve ilegible sobre cualquier cosa clara. Arriba
- * deja la imagen libre, y el velo es el mismo `--cv-band` que ya usa la
- * celda de vídeo para poner texto sobre una miniatura cualquiera.
- *
- * `pointer-events: none` porque el clic en el escenario reproduce y pausa,
- * y este aviso no puede robar ese gesto. */
-.viewer-notice {
+.photo-viewport[data-pan] { cursor: grab; }
+.photo-viewport[data-dragging] { cursor: grabbing; }
+.photo-image {
   position: absolute;
   left: 50%;
-  top: var(--cv-grid-3);
-  transform: translateX(-50%);
-  max-width: calc(100% - 2 * var(--cv-grid-3));
-  padding: var(--cv-grid) var(--cv-grid-2);
-  background: var(--cv-band);
-  text-align: center;
-  font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
-  letter-spacing: 0.06em;
-  color: var(--cv-osd);
+  top: 50%;
+  max-width: none;
+  max-height: none;
+  transform-origin: center;
+  image-orientation: from-image;
   pointer-events: none;
 }
-
-/* Las dos capas del marco —el `<video>` y, si no hay imagen que
- * decodificar, el fotograma fijo— van en la MISMA celda de la rejilla.
- * Sin esto, `display: grid` le da una fila a cada una y el fotograma
- * aparecería debajo del vídeo en vez de encima. */
-.viewer-frame > * {
-  grid-area: 1 / 1;
+.photo-image.is-animated { transition: transform 140ms ease-out; }
+.photo-tools {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: calc(32 * var(--cv-u));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cv-grid);
+  padding: var(--cv-grid);
+  background: var(--cv-stage);
 }
-
-/* El fotograma fijo ocupa el escenario, y `contain` lo mantiene entero.
- *
- * Ha pasado por los dos extremos. Primero se estiraba, porque la miniatura
- * venía recortada en cuadrado y se pintaba en una caja apaisada. Se
- * arregló por partida doble: el recorte se quitó en Rust —el visor pide la
- * miniatura ENTERA, con el segmento `whole`— y aquí se dejó a tamaño
- * natural para no ampliarla.
- *
- * Y con las dos cosas se pasó de frenada: el Shell puede devolver 256px, y
- * a tamaño natural eso es un sello en mitad de un escenario de mil y pico.
- *
- * Lo correcto es lo de en medio: que llene el hueco, con `contain`, que
- * escala sin deformar. Ampliar ablanda un poco; enseñar un sello es peor. */
-.viewer-still {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.viewer-tool {
+  flex: 0 0 auto;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  height: calc(24 * var(--cv-u));
+  min-width: calc(24 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  background: var(--cv-face-grad);
+  color: var(--cv-ink);
+  font-family: var(--cv-font-ui);
+  font-size: var(--cv-fs-ui);
+  line-height: 1;
+  cursor: default;
+  transition: background-color 100ms ease-out;
+}
+.viewer-tool.cv-out:active { padding: 1px calc(var(--cv-grid) - 1px) 0 calc(var(--cv-grid) + 1px); }
+.viewer-tool:hover:not(:disabled) { background: var(--cv-light); }
+.viewer-tool:disabled { color: var(--cv-shadow); }
+.viewer-tool svg { width: calc(14 * var(--cv-u)); height: calc(14 * var(--cv-u)); }
+.viewer-tool:focus-visible, .photo-zoom:focus-visible, .viewer-thumb:focus-visible {
+  outline: 1px dotted var(--cv-focus);
+  outline-offset: -3px;
+}
+.photo-zoom {
+  width: calc(60 * var(--cv-u));
+  height: calc(24 * var(--cv-u));
+  background: var(--cv-stage);
+  color: var(--cv-active);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  text-align: right;
+  border-radius: 0;
+}
+.photo-resolution {
+  margin-left: auto;
+  color: var(--cv-osd);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  text-align: right;
+  white-space: nowrap;
+}
+.viewer-controls {
+  position: absolute;
+  z-index: 2;
+  right: var(--cv-grid-2);
+  bottom: calc(2 * var(--cv-u));
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  max-width: calc(100% - 2 * var(--cv-grid-2));
+  height: calc(18 * var(--cv-u));
+  padding: 0;
+  background: var(--cv-band);
+}
+.viewer-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cv-osd); font-size: var(--cv-fs-ui); }
+.viewer-count { flex: 0 0 auto; color: var(--cv-osd); font-family: var(--cv-font-tech); font-size: var(--cv-fs-tech); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.viewer-controls .viewer-name { min-width: calc(100 * var(--cv-u)); max-width: calc(170 * var(--cv-u)); padding-left: var(--cv-grid-2); }
+.viewer-stage-key { flex: 0 0 auto; width: calc(16 * var(--cv-u)); height: calc(16 * var(--cv-u)); display: grid; place-items: center; padding: 0; background: var(--cv-face-grad); color: var(--cv-ink); cursor: default; }
+.viewer-controls .viewer-stage-key:last-child { margin-right: calc(2 * var(--cv-u)); }
+.viewer-stage-key svg { width: calc(10 * var(--cv-u)); height: calc(10 * var(--cv-u)); }
+.viewer-stage-key:active { padding: 1px 0 0 1px; }
+.viewer-transport-host { display: contents; }
+.transport-standard { display: contents; }
+.body-transport:has(.viewer-dock[data-photo]) .transport-standard { display: none; }
+.viewer-dock { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: calc(4 * var(--cv-u)); }
+.viewer-stage-options { position: absolute; z-index: 2; left: var(--cv-grid-2); bottom: calc(2 * var(--cv-u)); display: flex; align-items: center; gap: var(--cv-grid); }
+.viewer-stage-options [aria-pressed="true"] { background: var(--cv-select); }
+.viewer-status-toggle .status-led { display: block; }
+.body-transport .viewer-dock:not([data-photo]) { flex: 0 0 auto; margin-left: auto; }
+.photo-tools-slot { flex: 1 1 auto; min-width: 0; }
+.viewer-dock .photo-tools { min-height: 0; height: auto; flex-wrap: nowrap; justify-content: center; padding: 0; gap: calc(4 * var(--cv-u)); background: transparent; }
+.viewer-dock .photo-zoom { width: calc(45 * var(--cv-u)); height: calc(18 * var(--cv-u)); padding: 0 calc(3 * var(--cv-u)); text-align: center; }
+.viewer-dock .photo-resolution { color: var(--cv-ink); margin: 0; padding: 0 calc(4 * var(--cv-u)); }
+.viewer-fullscreen-dock[hidden] { display: none; }
+.viewer-fullscreen-dock:not([hidden]) { position: fixed; z-index: 60; right: 0; bottom: 0; left: 0; min-height: calc(44 * var(--cv-u)); display: flex; align-items: center; padding: 0 calc(12 * var(--cv-u)); background: var(--cv-chrome-grad); border-top: var(--cv-hairline) solid var(--cv-shell-edge); box-shadow: var(--cv-chrome-lift); transition: transform 200ms ease-out, opacity 200ms ease-out; }
+.viewer.is-quiet .viewer-fullscreen-dock { transform: translateY(100%); opacity: 0; pointer-events: none; }
+.viewer-fullscreen-dock .viewer-dock[data-photo] { gap: calc(8 * var(--cv-u)); }
+.viewer-fullscreen-dock .transport-key { width: calc(22 * var(--cv-u)); height: calc(22 * var(--cv-u)); }
+.viewer-fullscreen-dock .photo-zoom { width: calc(54 * var(--cv-u)); height: calc(20 * var(--cv-u)); }
+.viewer-chrome { transition: opacity 140ms ease-out; }
+.viewer.is-quiet .viewer-chrome { opacity: 0; pointer-events: none; }
+.viewer-dock.is-quiet { opacity: 0; pointer-events: none; }
+.viewer.is-quiet { cursor: none; }
+.viewer.is-quiet .photo-viewport { cursor: none; }
+.viewer:focus { outline: none; }
+.viewer-menu { z-index: 100; max-width: calc(100vw - 16px); }
+.viewer-menu-label { padding: var(--cv-grid) var(--cv-grid-2); font-size: var(--cv-fs-tech); color: var(--cv-ink-dim); }
+.viewer-menu .menu-item[data-disabled] { opacity: 0.5; }
+.viewer-info { position: absolute; z-index: 5; top: var(--cv-grid-2); right: var(--cv-grid-2); max-width: 75%; padding: var(--cv-grid-2); background: transparent; color: var(--cv-osd); font-family: var(--cv-font-tech); font-size: var(--cv-fs-tech); text-align: right; pointer-events: none; }
+.photo-message, .viewer-notice { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: var(--cv-grid-3); color: var(--cv-osd); font-size: var(--cv-fs-ui); text-align: center; }
+.viewer-notice { inset: var(--cv-grid-2) auto auto 50%; transform: translateX(-50%); width: max-content; max-width: 85%; background: var(--cv-band); }
+.photo-map { position: absolute; bottom: calc(24 * var(--cv-u)); right: var(--cv-grid-2); width: 72px; max-height: 80px; background: var(--cv-stage); pointer-events: none; }
+.photo-map-area { position: absolute; border: 1px solid var(--cv-active); }
+.viewer-filmstrip { width: 100%; height: var(--cv-h-readout); overflow: auto hidden; background: var(--cv-stage); z-index: 10; transition: transform 200ms ease-out, opacity 200ms ease-out; }
+.shell[data-fullscreen] .viewer-filmstrip { position: absolute; bottom: 0; left: 0; right: 0; }
+.shell[data-fullscreen] .viewer:has(.viewer-fullscreen-dock:not([hidden])) .viewer-filmstrip { bottom: calc(44 * var(--cv-u)); }
+.viewer.is-quiet .viewer-filmstrip { transform: translateY(100%); opacity: 0; pointer-events: none; }
+.viewer-filmstrip-runway { position: relative; height: 100%; }
+.viewer-thumb { position: absolute; top: calc(2 * var(--cv-u)); height: calc(100% - 4 * var(--cv-u)); padding: 2px; background: var(--cv-stage); color: var(--cv-osd); overflow: hidden; }
+.viewer-thumb.cv-out:active { padding: 2px; }
+.viewer-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.viewer-thumb span { position: absolute; bottom: 1px; right: 1px; min-width: 20px; padding: 2px; background: var(--cv-stage); font-family: var(--cv-font-tech); font-size: max(10px, var(--cv-fs-tech)); text-align: right; }
+.viewer-thumb.is-selected span { color: var(--cv-active); }
+.viewer-thumb.is-selected { outline: 1px solid var(--cv-active); outline-offset: -3px; }
+@container viewer (max-width: 520px) {
+  .photo-resolution { display: none; }
+  .viewer-controls .viewer-name { min-width: 0; max-width: 112px; }
+}
+@container viewer (max-width: 340px) {
+  .photo-tools { gap: 2px; }
+  .viewer-tool { min-width: 24px; height: 28px; }
+  .photo-zoom { width: 64px; }
+  .viewer-controls .viewer-name { display: none; }
+  .photo-tools-slot { flex: 0 1 auto; }
+  .viewer-dock .photo-tools { gap: 2px; }
+  .viewer-dock .photo-zoom { width: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-image.is-animated, .viewer-chrome, .viewer-tool { transition: none; }
 }

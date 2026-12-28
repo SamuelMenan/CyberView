@@ -34,10 +34,6 @@ export default function StatusStrip({
   return (
     <div className="status">
       <div className="status-row">
-        {/* La lámpara de acceso de una cámara: ámbar mientras trabaja,
-            verde cuando está lista. Es el reparto de señal de CLAUDE.md
-            dicho con luz en vez de con una palabra. */}
-        <span className={lit ? "status-led is-busy" : "status-led"} aria-hidden="true" />
         <span className={lit ? "status-key is-running" : "status-key"}>{status}</span>
         {totalLabel !== undefined && <span className="status-val">{totalLabel}</span>}
       </div>

@@ -1,9 +1,11 @@
 import { useCallback, type ReactNode } from "react";
 
 import CardInfo from "./CardInfo";
+import MediaGlyph from "./MediaGlyph";
 import LibraryRail from "./LibraryRail";
 import OrbMenu from "./OrbMenu";
 import ShellBody from "./ShellBody";
+import ShellNotice from "./ShellNotice";
 import ShellChrome from "./ShellChrome";
 import ShellFrame from "./ShellFrame";
 import ShellToolbar from "./ShellToolbar";
@@ -42,6 +44,10 @@ export default function Shell({ children }: { children: ReactNode }) {
   const root = useLibrary((s) => s.root);
   const view = useUi((s) => s.view);
   const fullscreen = useUi((s) => s.fullscreen);
+  const statusVisible = useUi((s) => s.statusVisible);
+  const filmstripVisible = useUi((s) => s.filmstripVisible);
+  const cardInfoVisible = useUi((s) => s.cardInfoVisible);
+  const setCardInfoVisible = useUi((s) => s.setCardInfoVisible);
   const { tabs, active, select } = useShellRail(hasMedia);
   const menu = useShellMenu();
   const mode = useWindowMode();
@@ -69,10 +75,8 @@ export default function Shell({ children }: { children: ReactNode }) {
    * apunte al escenario para soltar una carpeta sería una puntería que
    * nadie tiene por qué tener.
    *
-   * Los errores van a la consola, como los del menú: el chasis no tiene
-   * dónde enseñarlos, y la pantalla de origen ya los enseña cuando el
-   * escaneo se pide desde allí. */
-  const { openDropped } = useScan((error) => console.error(error.message));
+   * Los errores se muestran en ShellNotice sobre el escenario. */
+  const { openDropped } = useScan();
   const drop = useDropTarget(useCallback((paths) => void openDropped(paths), [openDropped]));
 
   /* El chasis está ENTERO desde el primer segundo.
@@ -95,7 +99,7 @@ export default function Shell({ children }: { children: ReactNode }) {
        cambia es que el escenario sube por encima de todo y la ventana
        deja de recortarse a la silueta. */
     <ShellFrame
-      className={drop.over ? "app-shell is-drop" : "app-shell"}
+      className={`app-shell${drop.over ? " is-drop" : ""}${statusVisible || (filmstripVisible && !fullscreen) ? " has-readout" : ""}`}
       mode={mode}
       fullscreen={fullscreen}
     >
@@ -167,14 +171,27 @@ export default function Shell({ children }: { children: ReactNode }) {
 
              DIAGNOSTICS sí la lleva, y ahí es al revés de útil: lo que
              enseña es justamente qué pasó al escanear ESA carpeta. */
-          root !== null && view !== "settings" && view !== "cache" ? (
+          <><ShellNotice />{root !== null && view !== "settings" && view !== "cache" ? (
             <StageHeader path={root} />
-          ) : undefined
+          ) : null}</>
         }
         stage={children}
-        side={<CardInfo />}
+        side={cardInfoVisible ? <CardInfo /> : undefined}
         sideLabel={STRINGS.meta.card}
-        status={
+        sideToggle={
+          <button
+            type="button"
+            className="body-side-toggle cv-out"
+            aria-expanded={cardInfoVisible}
+            aria-controls={cardInfoVisible ? "body-side-panel" : undefined}
+            title={cardInfoVisible ? STRINGS.meta.hideCardInfo : STRINGS.meta.showCardInfo}
+            aria-label={cardInfoVisible ? STRINGS.meta.hideCardInfo : STRINGS.meta.showCardInfo}
+            onClick={() => setCardInfoVisible(!cardInfoVisible)}
+          >
+            <MediaGlyph name={cardInfoVisible ? "collapseSide" : "expandSide"} />
+          </button>
+        }
+        status={statusVisible ? (
           <StatusStrip
             status={foot.status}
             counts={foot.counts}
@@ -182,11 +199,10 @@ export default function Shell({ children }: { children: ReactNode }) {
             totalValue={foot.totalValue}
             lit={foot.running}
           />
-        }
+        ) : undefined}
         transport={
           <TransportBar
             progress={foot.progress}
-            readout={foot.readout}
             playing={foot.playing}
             onPlay={foot.onPlay}
             onStop={foot.onStop}
@@ -211,6 +227,9 @@ export default function Shell({ children }: { children: ReactNode }) {
             unmuteLabel={STRINGS.foot.unmute}
           />
         }
+        brand={mode === "min" ? (
+          <img className="shell-brand" src="/icon.png" alt="CyberView" />
+        ) : undefined}
       />
     </ShellFrame>
   );

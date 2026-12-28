@@ -41,6 +41,14 @@ export async function listDrives(): Promise<Drive[]> {
   }
 }
 
+export async function detectCamera(mount: string): Promise<string | null> {
+  try {
+    return await invoke<string | null>("detect_camera", { mount });
+  } catch (rejection) {
+    throw toCvError(rejection);
+  }
+}
+
 /**
  * Escucha los cambios del conjunto de unidades.
  *

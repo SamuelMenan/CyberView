@@ -31,6 +31,7 @@ export type MediaFilter = "all" | "image" | "video";
  * búsqueda sí se queda: dura lo que dura la sesión y guardarla haría que
  * el programa abriera filtrado sin que nadie se lo pidiera. */
 interface UiState {
+  libraryScroll: { key: string; offset: number; selectedId: string | null; columns: number } | null;
   view: View;
   filter: MediaFilter;
   /** Lo tecleado en la búsqueda, en crudo: filtrar es cosa de la vista. */
@@ -44,28 +45,41 @@ interface UiState {
    * de ser una silueta recortada (ver `Shell`).
    */
   fullscreen: boolean;
+  statusVisible: boolean;
+  filmstripVisible: boolean;
+  cardInfoVisible: boolean;
   setView: (view: View) => void;
   setFilter: (filter: MediaFilter) => void;
   setSearch: (search: string) => void;
   setFullscreen: (on: boolean) => void;
+  setStatusVisible: (visible: boolean) => void;
+  setFilmstripVisible: (visible: boolean) => void;
+  setCardInfoVisible: (visible: boolean) => void;
 }
 
 export const useUi = create<UiState>((set, get) => ({
+  libraryScroll: null,
   view: "home",
   filter: "all",
   search: "",
   fullscreen: false,
+  statusVisible: false,
+  filmstripVisible: false,
+  cardInfoVisible: true,
   /* Salir del visor sale de pantalla completa. Quedarse a pantalla
    * completa sobre la biblioteca sería una ventana sin bordes, sin barra
    * de tareas y sin nada que la explicara. */
   setView: (view) => {
     if (view !== "viewer") get().setFullscreen(false);
-    set({ view });
+    set({ view, ...(view !== "viewer" ? { statusVisible: false, filmstripVisible: false } : {}) });
   },
   /* Elegir un filtro lleva a la biblioteca: pulsar PHOTOS desde la
    * pantalla de origen y no ir a ninguna parte sería desconcertante. */
   setFilter: (filter) => set({ filter, view: "library" }),
   setSearch: (search) => set({ search }),
+  setStatusVisible: (visible) => set({ statusVisible: visible, ...(visible ? { filmstripVisible: false } : {}) }),
+  setFilmstripVisible: (visible) => set({ filmstripVisible: visible, ...(visible ? { statusVisible: false } : {}) }),
+  setCardInfoVisible: (visible) => set({ cardInfoVisible: visible }),
 
   /* El indicador se mueve ANTES de que responda la ventana, y no después.
    *

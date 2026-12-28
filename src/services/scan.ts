@@ -30,6 +30,7 @@ import {
   type ScanStarted,
 } from "../types/ipc";
 import { toCvError } from "./errors";
+import { listenAll } from "./events";
 
 export interface ScanHandlers {
   onStarted?: (event: ScanStarted) => void;
@@ -139,7 +140,7 @@ export function subscribeToScan(handlers: ScanHandlers): Promise<ScanSubscriptio
       handler?.(payload);
     };
 
-  return Promise.all([
+  return listenAll([
     listen<ScanStarted>(SCAN_EVENTS.started, (e) => route(handlers.onStarted)(e.payload)),
     listen<ScanBatch>(SCAN_EVENTS.batch, (e) => route(handlers.onBatch)(e.payload)),
     listen<ScanProgress>(SCAN_EVENTS.progress, (e) => route(handlers.onProgress)(e.payload)),

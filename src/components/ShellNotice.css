@@ -1,0 +1,9 @@
+.shell-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-grid-2);
+  padding: var(--cv-grid-2);
+  flex: 0 0 auto;
+  background: var(--cv-stage);
+}

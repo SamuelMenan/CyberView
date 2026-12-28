@@ -23,10 +23,8 @@ export function useShellMenu(): ShellMenuActions {
   const setView = useUi((s) => s.setView);
   const setFilter = useUi((s) => s.setFilter);
 
-  /* Escanear es lo único de aquí que toca el disco. Los errores van a la
-   * consola: el menú no tiene dónde enseñarlos, y `HomeView` ya los
-   * enseña cuando el escaneo se pide desde allí. */
-  const { openSource, pickAndScan } = useScan((error) => console.error(error.message));
+  // Menú y arrastre comparten sesión y avisos de error.
+  const { openSource, pickAndScan, rescan } = useScan();
 
   /* La primera tarjeta puesta. Son casi siempre cero o una; con dos
    * lectores, abrir la primera es mejor que no hacer nada, y la pantalla
@@ -40,10 +38,8 @@ export function useShellMenu(): ShellMenuActions {
       onOpenCamera: () => {
         if (card !== null) void openSource(card.mount);
       },
-      /* "Volver a escanear" es, por ahora, elegir carpeta otra vez. La
-       * ruta anterior está en el store, pero re-escanearla sin preguntar
-       * necesita su propio camino y todavía no existe. */
-      onRescan: () => void pickAndScan(),
+      // Repite el origen anterior, incluso si era una selección de rutas.
+      onRescan: () => void rescan(),
       onImport: () => setView("import"),
       onSettings: () => setView("settings"),
       onCache: () => setView("cache"),
@@ -55,6 +51,6 @@ export function useShellMenu(): ShellMenuActions {
       onExit: () => void closeWindow(),
       onFilter: setFilter,
     }),
-    [card, openSource, pickAndScan, setFilter, setView],
+    [card, openSource, pickAndScan, rescan, setFilter, setView],
   );
 }

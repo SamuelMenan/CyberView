@@ -97,7 +97,7 @@
   background: var(--cv-rail-grad);
   /* Excepción 2 de 3 al border-radius: redondeado solo por la derecha,
    * contra el escenario. */
-  border-radius: 0 var(--cv-radius-tab) var(--cv-radius-tab) var(--cv-radius-chrome);
+  border-radius: var(--cv-radius-chrome) 0 0 var(--cv-radius-chrome);
   }
 
 .rail-tab {
@@ -120,6 +120,66 @@
  * activa se distingue por el peso del trazo, nada más. */
 .rail-tab.is-active {
   font-weight: 700;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-tab {
+  flex: 0 0 auto;
+}
+
+.rail-camera {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin: auto 0 var(--cv-grid);
+}
+
+.rail-camera-title,
+.rail-camera-model {
+  color: var(--cv-ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+}
+.rail-camera-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: calc(8 * var(--cv-u));
+  text-align: left;
+  font-size: var(--cv-fs-ui);
+  letter-spacing: 0;
+}
+.rail-camera-device {
+  display: grid;
+  justify-items: center;
+  gap: var(--cv-grid);
+  margin-bottom: var(--cv-grid-2);
+  padding: 0 var(--cv-grid);
+}
+.rail-camera-icon {
+  width: calc(32 * var(--cv-u));
+  height: var(--cv-tab-pitch);
+  color: var(--cv-tile-ink);
+}
+
+.rail-camera-device:last-child {
+  margin-bottom: 0;
+}
+
+.rail .rail-section-title {
+  width: 100%;
+  height: var(--cv-tab-pitch);
+  flex-shrink: 0;
+  background: var(--cv-panel);
+  color: var(--cv-ink-on-select);
+  font-weight: 700;
+  padding: 0 0 0 calc(8 * var(--cv-u));
 }
 
 /* Las pestañas eran `div` en la muestra, que no se podían pulsar ni

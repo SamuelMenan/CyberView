@@ -25,6 +25,8 @@
  */
 
 export interface ExifData {
+  /** Every tag interpreted by the EXIF reader; absent with older app binaries. */
+  fields?: { tag: string; ifd: string; value: string }[];
   make: string | null;
   model: string | null;
   width: number | null;

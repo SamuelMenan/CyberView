@@ -21,6 +21,7 @@
   --body-foot: calc(
     var(--cv-h-transport) + var(--cv-h-readout) + 5 * var(--cv-u)
   );
+  --body-stage-foot: var(--body-foot);
 
   /* Modo mínimo: sin bandas de título ni de menú encima. */
   --body-top: calc(var(--cv-h-orb-row) + 6 * var(--cv-u));
@@ -90,18 +91,6 @@
   --cv-h-transport: calc(44 * var(--cv-u));
 }
 
-/* El pomo redondo deja de descolgarse.
- *
- * En modo mínimo sobresale 9du por debajo de su caja a propósito: cabalga
- * la junta entre la barra y el marco, y una pieza que cabalga una junta
- * se lee levantada. A tamaño completo esa junta no existe —la barra es un
- * rectángulo que muere contra el borde— así que el pomo no cabalgaba
- * nada: se salía de la ventana y quedaba cortado por abajo. Dentro de una
- * banda de 44du sobra sitio para centrarlo. */
-.shell[data-mode="full"] .transport-btn {
-  margin-bottom: 0;
-}
-
 /* Y la franja de estado deja de morder la barra. Los 2du de solape son,
  * otra vez, del modo mínimo: allí la barra sube por encima de su caja y
  * el solape evita que asome un hilo de chasis entre las dos. Aquí solo
@@ -131,8 +120,6 @@
    * alineada con el escenario, porque es lectura y pertenece al negro. */
   left: 0;
   right: 0;
-  padding: 0 var(--cv-grid-3);
-  gap: var(--cv-grid-3);
   background: var(--cv-chrome-grad);
   border-top: var(--cv-hairline) solid var(--cv-shell-edge);
   box-shadow: var(--cv-chrome-lift);
@@ -148,9 +135,11 @@
   z-index: 1;
   left: calc(var(--cv-wing-out) + var(--cv-x-stage));
   /* El panel derecho más su canal. */
-  right: calc(var(--cv-w-panel-right) + 14 * var(--cv-u));
+  right: calc(
+    var(--cv-w-panel-right) + var(--cv-x-rail) + 6 * var(--cv-u)
+  );
   top: var(--body-top);
-  bottom: calc(var(--cv-lip) + var(--body-foot));
+  bottom: calc(var(--cv-lip) + var(--body-stage-foot));
   overflow: hidden;
   background: var(--cv-stage);
 
@@ -169,28 +158,55 @@
   min-height: 0;
 }
 
-/* El rótulo impreso en el chasis. La negrita no es decoración: es lo que
- * mete este texto en el umbral de "texto grande" de AA (≥18.66px en
- * negrita), donde basta 3:1. Con peso normal haría falta 4.5:1 y ningún
- * azul aciano llega ahí. */
+/* La banda CARD INFO sigue el tratamiento de los títulos del riel: tinta
+ * oscura sobre el azul del panel, con la acción integrada en el extremo. */
 .body-side-label {
   position: absolute;
-  z-index: 1;
-  right: calc(8 * var(--cv-u));
+  z-index: 2;
+  right: var(--cv-x-rail);
   width: var(--cv-w-panel-right);
   top: calc(var(--body-top) + 2 * var(--cv-u));
-  text-align: center;
+  height: var(--cv-tab-pitch);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(4 * var(--cv-u)) 0 calc(8 * var(--cv-u));
+  background: var(--cv-panel);
+  color: var(--cv-ink-on-select);
   font-size: var(--cv-fs-ui);
   font-weight: 700;
-  letter-spacing: calc(1 * var(--cv-u));
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.body-side-toggle {
+  width: var(--cv-tab-pitch);
+  height: var(--cv-tab-pitch);
+  flex: 0 0 var(--cv-tab-pitch);
+  display: grid;
+  place-items: center;
+  padding: 0;
   color: var(--cv-ink-on-select);
-  text-shadow: 0 var(--cv-hairline) 0 var(--cv-shell-edge);
+  cursor: pointer;
+}
+
+.body-side-toggle svg {
+  width: calc(12 * var(--cv-u));
+  height: calc(12 * var(--cv-u));
+}
+
+.body-side-collapsed-toggle {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--body-top) + 2 * var(--cv-u));
+  right: calc(8 * var(--cv-u));
 }
 
 .body-side {
   position: absolute;
   z-index: 1;
-  right: calc(8 * var(--cv-u));
+  right: var(--cv-x-rail);
   width: var(--cv-w-panel-right);
   top: var(--body-side-top);
   bottom: calc(var(--cv-lip) + var(--body-foot));
@@ -241,7 +257,7 @@
  * esto, la pantalla de origen —que no tiene riel porque no hay nada
  * escaneado— deja un margen azul de 111du a la izquierda que parece un
  * error de pintado. */
-:is(.body-stage, .body-status, .body-transport).is-flush {
+:is(.body-stage, .body-status).is-flush {
   left: calc(var(--cv-wing-out) + var(--cv-x-rail));
 }
 
@@ -257,10 +273,11 @@
   height: var(--cv-h-readout);
   background: var(--cv-stage);
 }
+.shell:not(.has-readout) .body-status { display: none; }
+.viewer-filmstrip-host { display: contents; }
 
-/* Sin fondo, sin borde y sin sombra: la barra la PINTA ShellFrame. Esta
- * caja solo coloca los controles, y abarca el tramo FINO — el grueso de
- * la izquierda asoma por debajo, que es donde cae el botón redondo. */
+/* La caja abarca toda la cinta. En mínimo se recorta con el MISMO path
+ * que pinta ShellFrame, trasladado al origen de esta caja. */
 .body-transport {
   position: absolute;
   z-index: 1;
@@ -268,10 +285,66 @@
   right: calc(8 * var(--cv-u));
   bottom: var(--cv-lip);
   height: var(--cv-h-transport);
+}
+
+/* Hidden status readout returns its reserved height to the stage. */
+.shell:not(.has-readout) {
+  --body-stage-foot: calc(var(--cv-h-transport) + 5 * var(--cv-u));
+}
+
+.shell[data-mode="min"] .body-transport {
+  left: var(--body-transport-x);
+  top: var(--body-transport-y);
+  right: auto;
+  bottom: auto;
+  width: var(--body-transport-width);
+  height: var(--body-transport-height);
+  clip-path: var(--body-transport-clip);
+}
+
+/* La fila sigue el tramo fino; el grupo de reproducción se centra en el ancho. */
+.body-transport-controls {
+  height: 100%;
   display: flex;
   align-items: center;
   gap: var(--cv-grid-2);
   padding: 0 var(--cv-grid-2) 0 calc(6 * var(--cv-u));
+}
+
+.shell[data-mode="full"] .body-transport-controls {
+  padding: 0 var(--cv-grid-3);
+  gap: calc(4 * var(--cv-u));
+}
+
+.body-transport .transport-btn { margin: 0; }
+
+.shell[data-mode="min"] .body-transport-controls {
+  height: var(--body-transport-thin-height);
+}
+
+.shell[data-mode="min"] .body-transport :is(
+  .transport-group:has(> .transport-btn),
+  .volume
+) {
+  transform: translateY(calc(
+    (var(--body-transport-height) - var(--body-transport-thin-height)) / 2
+  ));
+}
+
+/* Brand mark on the lower shell shelf, clear of the rail and transport. */
+.shell-brand {
+  position: absolute;
+  z-index: 2;
+  left: calc(
+    var(--cv-wing-out) + var(--cv-x-rail) +
+      (var(--cv-w-rail) - 48 * var(--cv-u)) / 2
+  );
+  bottom: calc(4 * var(--cv-u));
+  width: calc(48 * var(--cv-u));
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 
 /* ── Pantalla completa ──────────────────────────────────────────────────

@@ -99,7 +99,9 @@ function GalleryCell({
       className={classes.join(" ")}
       style={{ "--cell-thumb": `var(--cv-thumb-${size})` } as CSSProperties}
       tabIndex={0}
-      aria-current={state === "selected" ? "true" : undefined}
+      role="button"
+      aria-label={name}
+      aria-pressed={state === "selected"}
       onClick={() => onSelect?.(id ?? "")}
       onDoubleClick={() => onOpen?.(id ?? "")}
       /* La celda ya era enfocable, así que tiene que responder al teclado

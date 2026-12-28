@@ -12,6 +12,7 @@
  */
 
 import type { CvErrorPayload } from "../types/ipc";
+import { STRINGS } from "../strings";
 
 /**
  * El código que se usa cuando el rechazo no viene de `CvError`. Es el
@@ -20,7 +21,7 @@ import type { CvErrorPayload } from "../types/ipc";
  */
 export const UNEXPECTED = "unexpected";
 
-const UNEXPECTED_MESSAGE = "Something went wrong inside CyberView.";
+const UNEXPECTED_MESSAGE = STRINGS.common.unexpected;
 
 function isCvError(value: unknown): value is CvErrorPayload {
   return (

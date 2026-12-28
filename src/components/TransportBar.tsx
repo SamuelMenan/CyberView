@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import MediaGlyph, { type MediaGlyphName } from "./MediaGlyph";
 
 import "./TransportBar.css";
 
@@ -44,44 +44,6 @@ import { fractionAt } from "../utils/track";
  * mandan sobre un vídeo y sin vídeo salen apagados.
  * ═══════════════════════════════════════════════════════════════════════ */
 
-/* Los glifos se DIBUJAN, no se escriben.
- *
- * Mismo criterio que `LibraryRail`: `▶` y `◀◀` salen de una fuente
- * distinta en cada equipo, con una caja que no se puede centrar y un
- * tamaño que no se puede predecir. Rejilla de 16 y `currentColor`, para
- * que el glifo herede el color del botón —incluido el apagado. */
-const GLYPHS: Record<string, ReactNode> = {
-  /* Un cuadrado. Es el paro desde que existen los casetes. */
-  stop: <rect x="4" y="4" width="8" height="8" />,
-  /* Triángulo contra su tope: «hasta el principio de lo anterior». */
-  previous: (
-    <>
-      <rect x="3.4" y="4" width="1.8" height="8" />
-      <path d="M12.6 4 6.2 8l6.4 4z" />
-    </>
-  ),
-  next: (
-    <>
-      <path d="M3.4 4 9.8 8l-6.4 4z" />
-      <rect x="10.8" y="4" width="1.8" height="8" />
-    </>
-  ),
-  /* Dos triángulos sin tope: el salto no llega a ninguna parte concreta,
-   * solo corre. Es lo que los distingue de los de arriba de un vistazo. */
-  rewind: (
-    <>
-      <path d="M7.7 4.4 2.2 8l5.5 3.6z" />
-      <path d="M13.8 4.4 8.3 8l5.5 3.6z" />
-    </>
-  ),
-  forward: (
-    <>
-      <path d="M2.2 4.4 7.7 8l-5.5 3.6z" />
-      <path d="M8.3 4.4 13.8 8l-5.5 3.6z" />
-    </>
-  ),
-};
-
 /* Una tecla del transporte: redonda, con la misma carcasa que el pomo
  * grande y la mitad de tamaño, como en la referencia.
  *
@@ -93,7 +55,7 @@ function TransportKey({
   label,
   onPress,
 }: {
-  glyph: keyof typeof GLYPHS;
+  glyph: MediaGlyphName;
   label: string;
   onPress?: () => void;
 }) {
@@ -106,16 +68,13 @@ function TransportKey({
       disabled={onPress === undefined}
       onClick={onPress}
     >
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        {GLYPHS[glyph]}
-      </svg>
+      <MediaGlyph name={glyph} />
     </button>
   );
 }
 
 export default function TransportBar({
   progress,
-  readout,
   onPlay,
   playLabel,
   seekLabel,
@@ -141,7 +100,6 @@ export default function TransportBar({
 }: {
   /** 0–1, o `null` si no hay nada en curso. */
   progress: number | null;
-  readout?: string;
   /** Sin manejador, el botón existe pero está deshabilitado. */
   onPlay?: () => void;
   playLabel: string;
@@ -188,18 +146,7 @@ export default function TransportBar({
 
   return (
     <>
-      {/* El botón redondo. Quinta excepción al `border-radius: 0` que
-          CLAUDE.md reconoce: la forma ES el significado del control.
-          
-          Sobresale por debajo de la barra —`margin-bottom` negativo—
-          porque en la referencia se apoya en el tramo GRUESO del marco,
-          que ShellFrame dibuja asomando bajo el tramo fino. No es un
-          desalineado: es la pieza encajando en el hueco que el chasis le
-          deja.
-          
-          Va deshabilitado mientras no haya reproductor: un botón de play
-          que no reproduce nada sería la misma mentira que un menú que no
-          abre. */}
+      <div className="transport-group">
       <button
         type="button"
         className="transport-btn"
@@ -208,7 +155,7 @@ export default function TransportBar({
         disabled={onPlay === undefined}
         onClick={onPlay}
       >
-        <i className={playing ? "transport-glyph is-pause" : "transport-glyph"} />
+        <MediaGlyph name={playing ? "pause" : "play"} />
       </button>
 
       {/* El grupo de teclas, pegado al pomo y en el orden de la
@@ -218,6 +165,21 @@ export default function TransportBar({
       <TransportKey glyph="stop" label={stopLabel} onPress={onStop} />
       <TransportKey glyph="previous" label={previousLabel} onPress={onPrevious} />
       <TransportKey glyph="next" label={nextLabel} onPress={onNext} />
+      </div>
+
+      {volume !== undefined && onVolume !== undefined && onToggleMute !== undefined && (
+        <VolumeControl
+          volume={volume}
+          muted={muted}
+          onVolume={onVolume}
+          onToggleMute={onToggleMute}
+          volumeLabel={volumeLabel}
+          muteLabel={muteLabel}
+          unmuteLabel={unmuteLabel}
+        />
+      )}
+
+      <div className="transport-context">
 
       {/* Los dos saltos flanquean la barra, que es la posición que tienen
           en la fila de arriba de la referencia. Puestos junto a anterior
@@ -255,25 +217,7 @@ export default function TransportBar({
 
       <TransportKey glyph="forward" label={forwardLabel} onPress={onForward} />
 
-      {readout !== undefined && <span className="transport-time">{readout}</span>}
-
-      {/* El volumen solo aparece con un vídeo abierto, y no por ahorrar
-          píxeles: el pie es de tres inquilinos —reproducción, copia,
-          escaneo— y un mando de volumen junto a una barra que cuenta
-          archivos copiados diría que se puede bajar el volumen de una
-          importación. El pomo se queda siempre porque es la seña del
-          transporte; el altavoz no lo es. */}
-      {volume !== undefined && onVolume !== undefined && onToggleMute !== undefined && (
-        <VolumeControl
-          volume={volume}
-          muted={muted}
-          onVolume={onVolume}
-          onToggleMute={onToggleMute}
-          volumeLabel={volumeLabel}
-          muteLabel={muteLabel}
-          unmuteLabel={unmuteLabel}
-        />
-      )}
+      </div>
     </>
   );
 }

@@ -73,6 +73,11 @@
   will-change: transform;
 }
 
+.library-row > .cell {
+  width: var(--gallery-cell-width);
+  flex-shrink: 0;
+}
+
 /* Cuadrícula y ficha, lado a lado. */
 .library-body {
   display: flex;

@@ -19,6 +19,7 @@ import {
   type Resolution,
 } from "../types/importRun";
 import { toCvError } from "./errors";
+import { listenAll } from "./events";
 
 /**
  * El nivel 3 de duplicados: mira el contenido, no el reloj.
@@ -115,7 +116,7 @@ export async function subscribeToImport(
       handler?.(payload);
     };
 
-  const unlisteners = await Promise.all([
+  const unlisteners = await listenAll([
     listen<ImportFile>(IMPORT_EVENTS.file, (e) => mine(handlers.onFile)(e.payload)),
     listen<ImportProgress>(IMPORT_EVENTS.progress, (e) => mine(handlers.onProgress)(e.payload)),
     listen<ImportError>(IMPORT_EVENTS.error, (e) => mine(handlers.onError)(e.payload)),

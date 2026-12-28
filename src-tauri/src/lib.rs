@@ -40,6 +40,7 @@ pub fn run() {
             commands::cache::cache_report,
             commands::cache::clear_thumb_cache,
             commands::drives::list_drives,
+            commands::drives::detect_camera,
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
             commands::scan::open_paths,

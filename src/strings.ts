@@ -14,6 +14,7 @@
  */
 
 export const STRINGS = {
+  common: { dismiss: "DISMISS", unexpected: "Something went wrong inside CyberView." },
   app: {
     name: "CYBERVIEW",
   },
@@ -130,6 +131,29 @@ export const STRINGS = {
   /* El visor. `SPEC.md` §12 los pide en mayúsculas, como el resto de
    * rótulos de control del aparato. */
   viewer: {
+    loading: "LOADING PHOTO…",
+    imageError: "CyberView couldn't display this photo. Try again or move to the next photo.",
+    retry: "TRY AGAIN",
+    zoom: "PHOTO ZOOM",
+    zoomIn: "ZOOM IN (+)",
+    zoomOut: "ZOOM OUT (−)",
+    actual: "1:1",
+    actualSize: "ACTUAL PIXELS (1)",
+    fit: "FIT",
+    fitHint: "FIT ENTIRE PHOTO (0)",
+    rotate: "ROTATE VIEW — DOES NOT CHANGE THE FILE",
+    navigator: "VISIBLE AREA OF THE PHOTO",
+    thumbnails: "THUMBNAILS",
+    showStatus: "SHOW STATUS STRIP",
+    hideStatus: "HIDE STATUS STRIP",
+    tools: "VIEWER OPTIONS",
+    keepZoom: "KEEP ZOOM BETWEEN PHOTOS",
+    slideshow: "START SLIDESHOW",
+    pauseSlideshow: "PAUSE SLIDESHOW",
+    interval: "SLIDESHOW INTERVAL",
+    seconds: "SECONDS",
+    info: "PHOTO INFORMATION",
+    controls: "VIEWER CONTROLS",
     previous: "PREVIOUS",
     next: "NEXT",
     close: "CLOSE",
@@ -190,12 +214,31 @@ export const STRINGS = {
    * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
    * no se rompe nada por no haber EXIF, solo cambia el título. */
   meta: {
+    noCamera: "NO CAMERA DATA",
+    noCameraConnected: "NO CAMERA CARD",
+    detectingCamera: "DETECTING CAMERA",
+    unknownCamera: "UNKNOWN CAMERA",
+    exposure: "EXPOSURE",
+    allExif: "ALL EXIF DATA",
+    fileDetails: "FILE DETAILS",
+    path: "PATH",
+    format: "FORMAT",
+    modified: "MODIFIED",
     /* El panel esta siempre, asi que tiene que saber decir que todavia
      * no hay nada elegido. */
     noSelection: "NO FILE SELECTED",
     /* Serigrafiado en el chasis sobre el panel, como en la referencia. */
     card: "CARD INFO",
-    camera: "CAMERA INFORMATION",
+    hideCardInfo: "HIDE CARD INFO",
+    showCardInfo: "SHOW CARD INFO",
+    camera: "CAMERA:",
+    capture: "CAPTURE",
+    lens: "LENS",
+    compensation: "EXPOSURE COMP.",
+    whiteBalance: "WHITE BALANCE",
+    metering: "METERING",
+    flash: "FLASH",
+    focalEquivalent: "35 MM EQUIV.",
     file: "FILE INFORMATION",
     empty: "NO FILE SELECTED",
     iso: "ISO",
@@ -237,6 +280,7 @@ export const STRINGS = {
   /* La importación. Fase 1: se enseña lo que VA a pasar, y solo
    * después se escribe. `PLAN.md` §10. */
   import: {
+    planning: "PREPARING IMPORT PLAN…",
     action: "IMPORT",
     title: "IMPORT PLAN",
     destination: "DESTINATION",
@@ -332,6 +376,14 @@ export const STRINGS = {
 
 /** Unidades en base 1024, como las cuenta Windows. */
 const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+
+export function formatExactSize(bytes: number): string {
+  return `${formatSize(bytes)} (${bytes.toLocaleString()} B)`;
+}
+
+export function formatModified(milliseconds: number): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" }).format(milliseconds);
+}
 
 /**
  * Tamaño legible para un pozo de lectura.

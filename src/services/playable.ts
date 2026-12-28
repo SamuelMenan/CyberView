@@ -23,6 +23,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 import { toCvError } from "./errors";
+import { listenAll } from "./events";
 
 export interface PlayableJob {
   jobId: string;
@@ -110,7 +111,7 @@ export function subscribeToPlayable(handlers: PlayableHandlers): Promise<Playabl
       handler(payload);
     };
 
-  return Promise.all([
+  return listenAll([
     listen<{ jobId: string; fraction: number }>("playable:progress", (e) =>
       route<{ jobId: string; fraction: number }>((p) => handlers.onProgress(p.fraction))(e.payload),
     ),

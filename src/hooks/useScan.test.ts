@@ -34,8 +34,10 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => listen
 
 const { useScan } = await import("./useScan");
 const { useLibrary } = await import("../store/library");
+const { disposeScanSession } = await import("../store/scanSession");
 
-beforeEach(() => {
+beforeEach(async () => {
+  await disposeScanSession();
   invoke.mockReset();
   listen.mockReset();
   listen.mockResolvedValue(vi.fn());
@@ -131,5 +133,38 @@ describe("useScan", () => {
 
     expect(seen).toEqual([{ code: "not-found", message: "CyberView couldn't find it." }]);
     expect(useLibrary.getState().scanId).toBeNull();
+  });
+});
+
+describe("shared scan lifetime", () => {
+  it("keeps listening after the initiating view unmounts and rejects old batches", async () => {
+    const callbacks = new Map<string, (event: {payload:unknown})=>void>();
+    const stops: ReturnType<typeof vi.fn>[] = [];
+    listen.mockImplementation(async (name: string, callback: (event:{payload:unknown})=>void) => {
+      callbacks.set(name,callback);const off=vi.fn();stops.push(off);return off;
+    });
+    invoke.mockResolvedValue("scan-a");
+    const first=renderHook(()=>useScan());
+    await act(async()=>{await first.result.current.openSource("E:/");});
+    const oldBatch=callbacks.get("scan:batch")!;
+    first.unmount();
+    act(()=>oldBatch({payload:{scanId:"scan-a",items:[{id:"a"}]}}));
+    expect(useLibrary.getState().items).toHaveLength(1);
+    const second=renderHook(()=>useScan());
+    invoke.mockResolvedValue("scan-b");
+    await act(async()=>{await second.result.current.openSource("F:/");});
+    expect(stops.slice(0,6).every(off=>off.mock.calls.length===1)).toBe(true);
+    act(()=>oldBatch({payload:{scanId:"scan-a",items:[{id:"stale"}]}}));
+    expect(useLibrary.getState().items).toHaveLength(0);
+    second.unmount();
+  });
+
+  it("reports subscription errors through the same callback as command errors", async () => {
+    listen.mockRejectedValue("raw IPC failure");
+    const errors=vi.fn();
+    const {result}=renderHook(()=>useScan(errors));
+    await act(async()=>{await result.current.openSource("E:/");});
+    expect(errors).toHaveBeenCalledWith(expect.objectContaining({code:"unexpected"}));
+    expect(invoke).not.toHaveBeenCalled();
   });
 });

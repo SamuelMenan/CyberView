@@ -16,6 +16,8 @@ import type { Drive } from "../types/media";
 
 interface DrivesState {
   drives: Drive[];
+  cameraModels: Record<string, string | null>;
+  setCameraModel: (mount: string, model: string | null) => void;
   /**
    * Si ya se preguntó alguna vez.
    *
@@ -30,10 +32,19 @@ interface DrivesState {
 
 export const useDrives = create<DrivesState>((set) => ({
   drives: [],
+  cameraModels: {},
   known: false,
 
   /* Reemplaza, no acumula: el evento trae el estado completo, no un
    * incremento. Una unidad que ya no está en la lista es una unidad que
    * se retiró. */
-  setDrives: (drives) => set({ drives, known: true }),
+  setDrives: (drives) => set((state) => ({
+    drives, known: true,
+    cameraModels: Object.fromEntries(Object.entries(state.cameraModels)
+      .filter(([mount]) => drives.some((drive) => drive.mount === mount && drive.removable && drive.hasDcim))),
+  })),
+  setCameraModel: (mount, model) => set((state) =>
+    state.drives.some((drive) => drive.mount === mount && drive.removable && drive.hasDcim)
+      ? { cameraModels: { ...state.cameraModels, [mount]: model } }
+      : state),
 }));

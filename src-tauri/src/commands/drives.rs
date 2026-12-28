@@ -45,6 +45,19 @@ pub fn list_drives() -> Vec<Drive> {
     drives::list()
 }
 
+#[tauri::command]
+pub async fn detect_camera(mount: std::path::PathBuf) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let connected = drives::list().iter().any(|drive| {
+            drive.is_camera_card() && std::path::Path::new(&drive.mount) == mount
+        });
+        connected.then(|| crate::metadata::model::probe_card(&mount)).flatten()
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
 /// Arranca el sondeo. Se llama una vez, desde el `setup` de `lib.rs`.
 ///
 /// No lleva bandera de cancelación ni registro en `AppState`, al revés

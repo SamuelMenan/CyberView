@@ -76,6 +76,6 @@
  * hueco, en vez de meter un LED invisible: un elemento que solo existe
  * para empujar es peor de mantener que un margen con un motivo. */
 .status-count {
-  margin-left: calc(6 * var(--cv-u) + var(--cv-grid));
+  margin-left: 0;
   color: var(--cv-phosphor);
 }

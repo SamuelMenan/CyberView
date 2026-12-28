@@ -22,7 +22,6 @@ export interface ShellFoot {
   running: boolean;
   /** 0–1, o `null` si no hay nada en curso. */
   progress: number | null;
-  readout?: string;
   /** Con un vídeo abierto, el pomo y la barra dejan de ser una lectura. */
   playing?: boolean;
   onPlay?: () => void;
@@ -117,7 +116,6 @@ export function useShellFoot(): ShellFoot {
         counts: `${formatDuration(position)} / ${formatDuration(length)}`,
         running: playing,
         progress: length === 0 ? 0 : position / length,
-        readout: formatDuration(length - position),
         playing,
         onPlay: toggle,
         /* Estos tres SÍ van dentro: paro y saltos sobre una foto no
@@ -145,7 +143,6 @@ export function useShellFoot(): ShellFoot {
          * importación conoce su total desde el primer archivo porque el
          * plan ya está calculado. */
         progress: runTotal === 0 ? 0 : done / runTotal,
-        readout: formatSize(runBytes),
       };
     }
 
@@ -191,7 +188,6 @@ export function useShellFoot(): ShellFoot {
       totalValue: formatSize(totals.bytes),
       running,
       progress: running ? 1 : null,
-      readout: formatSize(totals.bytes),
     };
   }, [
     active,

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import RailCameraInfo from "./RailCameraInfo";
 
 import "./LibraryRail.css";
 
@@ -144,7 +145,7 @@ export default function LibraryRail<T extends string>({
           <button
             key={tab.id}
             type="button"
-            className={tab.id === active ? "rail-tab is-active" : "rail-tab"}
+            className={`rail-tab${tab.id === active ? " is-active" : ""}${tab.id === "all" ? " rail-section-title" : ""}`}
             aria-current={tab.id === active ? "page" : undefined}
             /* Apagada, no escondida. Que la entrada exista dice qué va a
                poder hacerse; que esté apagada dice que todavía no. Es el
@@ -160,6 +161,7 @@ export default function LibraryRail<T extends string>({
             {tab.label}
           </button>
         ))}
+        <RailCameraInfo />
       </nav>
     </>
   );

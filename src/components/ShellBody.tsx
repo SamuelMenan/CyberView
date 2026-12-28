@@ -18,7 +18,7 @@ import "./ShellBody.css";
  * La barra de transporte no lleva fondo: la dibuja `ShellFrame` como
  * `<path>`, porque su canto inferior es el perfil del marco desplazado y
  * escribirlo dos veces garantiza que las dos copias se separen. Esta caja
- * solo coloca los controles encima.
+ * abarca el contorno completo; una fila interior coloca los controles.
  * ═══════════════════════════════════════════════════════════════════════ */
 
 export default function ShellBody({
@@ -27,8 +27,10 @@ export default function ShellBody({
   stage,
   side,
   sideLabel,
+  sideToggle,
   status,
   transport,
+  brand,
 }: {
   rail?: ReactNode;
   /** La ruta, flotando sobre el campo negro. Parte del escenario, no de
@@ -38,8 +40,11 @@ export default function ShellBody({
   side?: ReactNode;
   /** El rótulo impreso en el chasis sobre el panel. */
   sideLabel?: string;
+  /** Control para contraer o recuperar el panel derecho. */
+  sideToggle?: ReactNode;
   status?: ReactNode;
   transport?: ReactNode;
+  brand?: ReactNode;
 }) {
   /* Reservarle sitio a algo que no está deja una franja de chasis vacía,
    * y se lee como un fallo de pintado. Pasa por los dos lados: sin panel
@@ -63,13 +68,28 @@ export default function ShellBody({
           en el aparato, como la serigrafía de una cámara. */}
       {side !== undefined && (
         <>
-          <div className="body-side-label">{sideLabel}</div>
-          <aside className="body-side">{side}</aside>
+          <div className="body-side-label">
+            <span>{sideLabel}</span>
+            {sideToggle}
+          </div>
+          <aside className="body-side" id="body-side-panel">{side}</aside>
         </>
       )}
+      {side === undefined && sideToggle !== undefined && (
+        <div className="body-side-collapsed-toggle">{sideToggle}</div>
+      )}
 
-      {status !== undefined && <div className={`body-status ${flush}`}>{status}</div>}
-      {transport !== undefined && <div className={`body-transport ${flush}`}>{transport}</div>}
+      <div className={`body-status ${flush}`}>
+        {status}
+        <div id="viewer-filmstrip-host" className="viewer-filmstrip-host" />
+      </div>
+      {transport !== undefined && <div className="body-transport">
+        <div className="body-transport-controls">
+          <div className="transport-standard">{transport}</div>
+          <div id="viewer-transport-host" className="viewer-transport-host" />
+        </div>
+      </div>}
+      {brand}
     </>
   );
 }

@@ -1,154 +1,70 @@
-/* CyberView — la barra de transporte.
- *
- * Mudada desde StyleSample.css. El relleno es INTERIOR: hundido,
- * cuadrado, bisel duro de 1px vía chrome.css.
- */
-
-/* El botón redondo, apoyado en el tramo grueso del marco. Es CARCASA:
- * redondo, con brillo blando y sin bisel duro. Se hunde con luz, porque
- * invertir un bisel de 1px en una pieza redonda mezclaría los dos
- * sistemas de profundidad. */
-.transport-btn {
+/* Shared appliance controls for startup, photo and video transport.
+ * The shell owns the curved surface; wells retain the square cv-in bevel. */
+.transport-group {
   flex: 0 0 auto;
-  width: calc(28 * var(--cv-u));
-  height: calc(28 * var(--cv-u));
-  margin-bottom: calc(-9 * var(--cv-u));
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--cv-u));
+}
+
+.transport-context {
+  flex: 0 1 calc(435 * var(--cv-u));
+  margin-left: auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--cv-u));
+}
+
+.transport-context > .cv-progress {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.transport-btn, .transport-key {
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
   padding: 0;
   border-radius: 50%;
-  border: var(--cv-hairline) solid var(--cv-shadow);
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
   background: var(--cv-gloss), var(--cv-knob-grad);
+  color: var(--cv-ink);
+  box-shadow: inset 1px 1px 0 var(--cv-shell-rim), inset -1px -1px 0 var(--cv-shell-edge), 0 1px 0 var(--cv-shell-edge);
   cursor: default;
+  transition: filter 100ms ease-out, translate 70ms ease-out;
 }
 
-.transport-btn:active:not(:disabled) {
-  filter: brightness(0.94);
+.transport-btn {
+  width: calc(30 * var(--cv-u));
+  height: calc(30 * var(--cv-u));
+  margin: 0;
+  align-self: center;
 }
 
-.transport-btn:disabled .transport-glyph {
-  border-left-color: var(--cv-ink-dim);
-}
-
-.transport-btn:focus-visible {
-  outline: var(--cv-hairline) dotted var(--cv-focus);
-  outline-offset: calc(2 * var(--cv-u));
-}
-
-/* El triángulo se DIBUJA con bordes, no se escribe: el glifo ▶ sale de
- * una fuente distinta en cada equipo y con una caja que no se puede
- * centrar. Tres bordes y una caja de 0×0 dan siempre el mismo triángulo.
- *
- * El margen izquierdo compensa el centro óptico: un triángulo centrado
- * geométricamente se ve desplazado a la izquierda dentro de un círculo. */
-.transport-glyph {
-  width: 0;
-  height: 0;
-  margin-left: calc(2 * var(--cv-u));
-  border-top: calc(4 * var(--cv-u)) solid transparent;
-  border-bottom: calc(4 * var(--cv-u)) solid transparent;
-  border-left: calc(7 * var(--cv-u)) solid var(--cv-ink);
-}
-
-/* Las teclas pequeñas: paro, anterior, siguiente y los dos saltos.
- *
- * Misma carcasa que el pomo —redondas, brillo blando, sin bisel duro— y
- * a 18du contra los 28 del pomo, que es la proporción que tienen en
- * `Windows-Media-Player-9.png` (16 contra 24 sobre una ventana de 659px).
- *
- * Son la excepción del `border-radius: 0` ampliada a la fila entera, y
- * está escrita en CLAUDE.md y en VISUAL.md §6. No es un rectángulo
- * redondeado: es un disco, y la forma es lo que dice que esto son las
- * teclas de un aparato y no los botones de un diálogo.
- *
- * No reutilizan `.cv-out` a propósito, y no es saltarse la regla del
- * relieve: `.cv-out` es INTERIOR —bisel duro de 1px y esquina cuadrada— y
- * estas piezas pertenecen al mismo sistema que el pomo que tienen al
- * lado, que es CARCASA. Mezclar los dos en una misma fila es exactamente
- * lo que CLAUDE.md llama convertir esto en un diálogo de Windows 2000. */
 .transport-key {
-  flex: 0 0 auto;
   width: calc(18 * var(--cv-u));
   height: calc(18 * var(--cv-u));
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 50%;
-  border: var(--cv-hairline) solid var(--cv-shadow);
-  background: var(--cv-gloss), var(--cv-knob-grad);
-  color: var(--cv-ink);
-  cursor: default;
 }
 
-/* El glifo ocupa poco más de la mitad del disco: con el dibujo a ras del
- * borde, cinco discos en fila se leen como una mancha. */
-.transport-key svg {
-  width: calc(10 * var(--cv-u));
-  height: calc(10 * var(--cv-u));
-  display: block;
+.transport-btn svg { width: 40%; height: 40%; display: block; }
+.transport-key svg { width: calc(10 * var(--cv-u)); height: calc(10 * var(--cv-u)); display: block; }
+
+:is(.transport-btn, .transport-key):hover:not(:disabled) { filter: brightness(1.08); }
+:is(.transport-btn, .transport-key):active:not(:disabled) { filter: brightness(0.94); translate: 0 1px; }
+:is(.transport-btn, .transport-key):disabled { color: var(--cv-ink-dim); }
+.transport-key[aria-pressed="true"] { filter: brightness(1.08); }
+:is(.transport-btn, .transport-key):focus-visible {
+  outline: 1px dotted var(--cv-focus);
+  outline-offset: -3px;
 }
 
-.transport-key:hover:not(:disabled) {
-  filter: brightness(1.06);
-}
-
-.transport-key:active:not(:disabled) {
-  filter: brightness(0.94);
-}
-
-/* Apagada, el glifo se apaga con ella: hereda `currentColor`, así que
- * basta cambiar el color del botón. */
-.transport-key:disabled {
-  color: var(--cv-ink-dim);
-}
-
-.transport-key:focus-visible {
-  outline: var(--cv-hairline) dotted var(--cv-focus);
-  outline-offset: calc(2 * var(--cv-u));
-}
-
-/* La barra en sí es `.cv-progress` del kit: la misma que usa la
- * importación. Aquí ya no hay copia que se desincronice. */
-
-.transport-time {
-  flex: 0 0 auto;
-  min-width: calc(30 * var(--cv-u));
-  text-align: right;
-  font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
-  font-variant-numeric: tabular-nums;
-  color: var(--cv-ink);
-}
-
-/* La pausa: dos barras, dibujadas con bordes como el triángulo y por el
- * mismo motivo — el glifo ⏸ sale de un tamaño distinto en cada fuente de
- * la pila y aquí tiene que caber en un pomo de 28du.
- *
- * Una caja de 3du de ancho con borde a los dos lados da dos barras con su
- * hueco, y el hueco es el propio ancho de la caja: no hay ningún número
- * elegido a ojo. */
-.transport-glyph.is-pause {
-  width: calc(3 * var(--cv-u));
-  height: calc(9 * var(--cv-u));
-  /* El triángulo compensaba el centro óptico; dos barras son simétricas y
-   * no lo necesitan. */
-  margin-left: 0;
-  border: 0;
-  border-left: calc(3 * var(--cv-u)) solid var(--cv-ink);
-  border-right: calc(3 * var(--cv-u)) solid var(--cv-ink);
-}
-
-/* El pomo manda sobre algo, así que se comporta como un botón vivo. */
-.transport-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
-}
-
-/* La barra, cuando además busca. */
-.cv-progress[role="slider"] {
-  cursor: default;
-}
-
+.cv-progress[role="slider"] { cursor: default; }
 .cv-progress[role="slider"]:focus-visible {
-  outline: var(--cv-hairline) dotted var(--cv-focus);
-  outline-offset: calc(2 * var(--cv-u));
+  outline: 1px dotted var(--cv-focus);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transport-btn, .transport-key { transition: none; }
 }

@@ -1,13 +1,15 @@
 import "./VolumeControl.css";
+import "./TransportBar.css";
+import MediaGlyph from "./MediaGlyph";
 
 import { clampFraction, fractionAt, VOLUME_STEP } from "../utils/track";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * VolumeControl — el altavoz y su barra.
  *
- * En la referencia el volumen va al final del transporte, a la derecha del
- * tiempo, y es exactamente donde se monta aquí. `SPEC.md` §13 lo pide en
- * la lista del reproductor.
+ * En el transporte de CyberView va junto al grupo de archivo, justo después
+ * de Siguiente. Así queda a mano mientras el bloque de búsqueda se desplaza
+ * hacia la derecha.
  *
  * # Por qué es un componente y no marcado dentro de TransportBar
  *
@@ -54,13 +56,13 @@ export default function VolumeControl({
     <div className="volume">
       <button
         type="button"
-        className="volume-mute"
+        className="transport-key volume-mute"
         title={label}
         aria-label={label}
         aria-pressed={silent}
         onClick={onToggleMute}
       >
-        <Speaker silent={silent} />
+        <MediaGlyph name={silent ? "muted" : "speaker"} />
       </button>
 
       {/* Mismo trato que la barra de búsqueda: es un mando de verdad, así
@@ -95,32 +97,5 @@ export default function VolumeControl({
         <div className="cv-progress-fill" style={{ width: `${silent ? 0 : pct}%` }} />
       </div>
     </div>
-  );
-}
-
-/* El altavoz, dibujado como los iconos del riel: un `viewBox` de 16 y
- * `currentColor`. Las ondas van a trazo y el cono a relleno, que es cómo
- * se dibuja un altavoz sin que las ondas se conviertan en medias lunas
- * rellenas imposibles de leer a 16px. */
-function Speaker({ silent }: { silent: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <path d="M1.6 6h2.8L8.2 2.6v10.8L4.4 10H1.6z" />
-      {silent ? (
-        <path
-          d="M10.6 5.8 14.4 10.2M14.4 5.8 10.6 10.2"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-        />
-      ) : (
-        <path
-          d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.6a6.4 6.4 0 0 1 0 8.8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-        />
-      )}
-    </svg>
   );
 }

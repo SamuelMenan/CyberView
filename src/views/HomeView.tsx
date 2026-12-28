@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import "./HomeView.css";
 
@@ -9,7 +9,6 @@ import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { formatSize, STRINGS } from "../strings";
-import type { CvErrorPayload } from "../types/ipc";
 
 /* La pantalla de origen: elegir carpeta y ver el escaneo.
  *
@@ -24,12 +23,7 @@ export default function HomeView() {
   const items = useLibrary((s) => s.items);
   const cameraModel = useLibrary((s) => s.cameraModel);
 
-  /* El error del comando se muestra tal cual: Rust ya garantiza que es
-   * una frase humana. Traducirlo por su `code` llegará con el español. */
-  const [error, setError] = useState<CvErrorPayload | null>(null);
-
-  const handleError = useCallback((next: CvErrorPayload) => setError(next), []);
-  const { openSource, pickAndScan, cancel } = useScan(handleError);
+  const { openSource, pickAndScan, cancel } = useScan();
   const setView = useUi((s) => s.setView);
 
   /* Las tarjetas detectadas. El store lo llena `useDriveWatch`, montado
@@ -39,7 +33,6 @@ export default function HomeView() {
 
   const open = useCallback(
     (path: string) => {
-      setError(null);
       void openSource(path);
     },
     [openSource],
@@ -48,7 +41,6 @@ export default function HomeView() {
   const scanning = status === "scanning";
 
   const choose = useCallback(() => {
-    setError(null);
     void pickAndScan();
   }, [pickAndScan]);
 
@@ -111,15 +103,6 @@ export default function HomeView() {
         </>
       )}
 
-      {/* En rojo y con `role="alert"`: era una pista más, del mismo color
-          que el texto de ayuda, así que un fallo de lectura se leía como
-          una instrucción. `--cv-red` y no `--cv-red-ink` porque esto cae
-          sobre el escenario negro. */}
-      {error !== null && (
-        <p className="cv-err" role="alert">
-          {error.message}
-        </p>
-      )}
 
       <div className="home-actions">
         <button

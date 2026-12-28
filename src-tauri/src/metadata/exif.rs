@@ -31,6 +31,7 @@ use serde::Serialize;
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExifData {
+    pub fields: Vec<ExifField>,
     pub make: Option<String>,
     pub model: Option<String>,
     pub width: Option<u32>,
@@ -49,6 +50,13 @@ pub struct ExifData {
     /// `true` si `taken_at` salió del mtime y no del EXIF. La ficha lo
     /// marca con ° para no dar por buena una fecha que no es de captura.
     pub date_is_fallback: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct ExifField {
+    pub tag: String,
+    pub ifd: String,
+    pub value: String,
 }
 
 impl ExifData {
@@ -127,6 +135,17 @@ fn from_exif(path: &Path) -> Option<ExifData> {
     };
 
     Some(ExifData {
+        fields: exif.fields().map(|field| {
+            let value = match &field.value {
+                Value::Undefined(bytes, _) => format!("{} bytes", bytes.len()),
+                _ => field.display_value().with_unit(&exif).to_string(),
+            };
+            // Bound unusually long comments; vendor blobs are represented by their size.
+            let mut chars = value.chars();
+            let mut value: String = chars.by_ref().take(2048).collect();
+            if chars.next().is_some() { value.push('\u{2026}'); }
+            ExifField { tag: field.tag.to_string(), ifd: field.ifd_num.to_string(), value }
+        }).collect(),
         make: text(Tag::Make),
         model: text(Tag::Model),
         width: uint(Tag::PixelXDimension),

@@ -16,8 +16,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import type { UnlistenFn } from "@tauri-apps/api/event";
+import { subscribeToDropEvents } from "../services/drop";
 
 interface DropTarget {
   /** Hay algo encima de la ventana esperando a soltarse. */
@@ -29,7 +28,7 @@ export function useDropTarget(onDrop: (paths: string[]) => void): DropTarget {
 
   useEffect(() => {
     let cancelled = false;
-    let unlisten: UnlistenFn | null = null;
+    let unlisten: (() => void) | null = null;
 
     /* Fuera de Tauri —el `?demo=1` de Chrome— no existe este canal, y eso
      * no es un fallo que enseñar: el programa funciona igual con el botón.
@@ -43,8 +42,7 @@ export function useDropTarget(onDrop: (paths: string[]) => void): DropTarget {
      * límite de fallos y la ventana entera salía en CYBERVIEW STOPPED —
      * justo en `?demo=1`, que es donde se revisa lo visual. */
     try {
-      void getCurrentWebview()
-        .onDragDropEvent((event) => {
+      void subscribeToDropEvents((event) => {
           if (cancelled) return;
 
           switch (event.payload.type) {
