@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import "../../ui/Menu.css";
 import "../../ui/TransportKeys.css";
+import Led from "../../ui/Led";
 import MediaGlyph from "../../ui/MediaGlyph";
 import { useUi } from "../../store/ui";
 import { STRINGS } from "../../strings";
@@ -23,8 +24,9 @@ export default function ViewerControls({ fullscreen, onFullscreen, close, step, 
 }) {
   const statusVisible = useUi((state) => state.statusVisible);
   const setStatusVisible = useUi((state) => state.setStatusVisible);
-  const dock = <div className={`viewer-dock viewer-chrome${quiet ? " is-quiet" : ""}`} data-photo={isPhoto || undefined} role="group" aria-label={S.controls}>
-    {(isPhoto || fullscreen) && <div className="transport-group">
+  const dock = <div className={`viewer-dock viewer-chrome${quiet ? " is-quiet" : ""}`} data-photo={isPhoto || undefined}
+    data-docked={!fullscreen || undefined} data-replaces-standard={(!fullscreen && isPhoto) || undefined} role="group" aria-label={S.controls}>
+    {(isPhoto || fullscreen) && <div className="transport-group" data-lead={isPhoto || undefined}>
       {isPhoto && <>
         <button type="button" className="transport-btn viewer-play" title={slideshow ? S.pauseSlideshow : S.slideshow}
           aria-label={slideshow ? S.pauseSlideshow : S.slideshow} disabled={count < 2} onClick={() => setSlideshow(!slideshow)}>
@@ -49,7 +51,7 @@ export default function ViewerControls({ fullscreen, onFullscreen, close, step, 
       <button type="button" className="viewer-stage-key cv-out viewer-status-toggle" aria-pressed={statusVisible}
         title={statusVisible ? S.hideStatus : S.showStatus} aria-label={statusVisible ? S.hideStatus : S.showStatus}
         onClick={() => { const next = !statusVisible; if (next) setThumbs(false); setStatusVisible(next); }}>
-        <span className="status-led" aria-hidden="true" />
+        <Led />
       </button>
       <button type="button" className="viewer-stage-key cv-out" aria-pressed={thumbs} title={S.thumbnails} aria-label={S.thumbnails} onClick={() => { const next = !thumbs; if (next) setStatusVisible(false); setThumbs(next); }}><MediaGlyph name="thumbnails" /></button>
       <Dropdown.Root onOpenChange={onMenuOpen}>

@@ -32,29 +32,6 @@
   letter-spacing: calc(1 * var(--cv-u));
 }
 
-/* QUINTA excepción al `border-radius: 0`, y la última.
- *
- * Redondo porque la forma ES el significado: un LED cuadrado no es un
- * LED. Y es el único sitio del programa con halo — CLAUDE.md lo dice
- * así: un LED es una luz y florece, un número en una pantalla no. Si
- * aparece un `box-shadow` de emisión en cualquier otra parte, está mal.
- *
- * Verde en reposo, que es "lista", y no apagado: una lámpara apagada
- * dice avería, no calma. */
-.status-led {
-  flex: 0 0 auto;
-  width: calc(6 * var(--cv-u));
-  height: calc(6 * var(--cv-u));
-  border-radius: 50%;
-  background: var(--cv-phosphor);
-  box-shadow: var(--cv-glow-lock);
-}
-
-.status-led.is-busy {
-  background: var(--cv-active);
-  box-shadow: var(--cv-glow-amber);
-}
-
 .status-key {
   color: var(--cv-osd);
 }

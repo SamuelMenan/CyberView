@@ -95,3 +95,10 @@
   background: var(--cv-shadow);
   box-shadow: 0 1px 0 var(--cv-hilite);
 }
+
+/* La entrada que ya está activa, en la lista. Negrita y no un check: una
+ * marca pediría una columna de marcas, y estas cuatro entradas son
+ * excluyentes, no casillas. */
+.menu-item.is-on {
+  font-weight: 700;
+}

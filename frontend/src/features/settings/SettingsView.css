@@ -64,7 +64,7 @@
   padding: var(--cv-pad-panel-lg);
 }
 
-:is(.settings-row, .settings-dest) .cv-chk {
+:is(.settings-row, .settings-dest) label {
   color: var(--cv-osd);
 }
 

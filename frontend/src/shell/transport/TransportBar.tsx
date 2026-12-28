@@ -146,7 +146,7 @@ export default function TransportBar({
 
   return (
     <>
-      <div className="transport-group">
+      <div className="transport-group" data-lead>
       <button
         type="button"
         className="transport-btn"
@@ -194,6 +194,7 @@ export default function TransportBar({
           callejón sin salida. */}
       <div
         className="cv-progress cv-in"
+        data-fills
         role={onSeek ? "slider" : undefined}
         tabIndex={onSeek ? 0 : undefined}
         aria-label={onSeek ? seekLabel : undefined}

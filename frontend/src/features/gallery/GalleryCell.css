@@ -11,17 +11,6 @@
  * fila) solo se sostiene si las dos van juntas.
  */
 
-.cells {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--cv-grid-3);
-  padding: var(--cv-grid-3);
-  background: var(--cv-stage);
-  outline: var(--cv-hairline) solid var(--cv-stage-edge, transparent);
-}
-
 /* El ancho lo fija la miniatura, no el contenido: si la etiqueta pudiera
  * ensanchar la celda, una fila con un nombre largo desalinearía toda la
  * cuadrícula — y el virtualizador de la sesión 5 necesita celdas de
@@ -29,7 +18,8 @@
 .cell {
   position: relative;
   z-index: 1;
-  width: var(--cell-thumb);
+  width: var(--gallery-cell-width);
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: calc(3 * var(--cv-u));

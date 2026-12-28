@@ -53,7 +53,7 @@ export default function VolumeControl({
   const label = silent ? unmuteLabel : muteLabel;
 
   return (
-    <div className="volume">
+    <div className="volume" data-lead>
       <button
         type="button"
         className="transport-key volume-mute"

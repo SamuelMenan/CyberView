@@ -57,12 +57,6 @@ for (const [, source] of FILES) {
   for (const match of source.matchAll(DECLARATION)) declared.add(match[1]);
 }
 
-/* `GalleryCell.tsx` escribe `var(--cv-thumb-${size})`, así que lo que hay
- * en el archivo es el prefijo a secas: ni aparece nunca el literal
- * completo, ni el trozo que aparece es un token. Es el único caso del
- * programa y se nombra aquí, en vez de aflojar el test para todos. */
-const DYNAMIC = /^--cv-thumb-$/;
-
 describe("tokens", () => {
   /* El guardia del guardia: sin esto, leer cero archivos deja los otros
    * dos casos en verde sin haber mirado nada. */
@@ -77,7 +71,7 @@ describe("tokens", () => {
     for (const [path, source] of FILES) {
       for (const match of source.matchAll(REFERENCE)) {
         const token = match[1];
-        if (!declared.has(token) && !DYNAMIC.test(token)) {
+        if (!declared.has(token)) {
           missing.push(`${token} en ${path}`);
         }
       }
@@ -93,7 +87,7 @@ describe("tokens", () => {
     const used = new Set(FILES.flatMap(([, source]) =>
       [...source.matchAll(REFERENCE)].map((match) => match[1])));
     const idle = [...declared].filter((token) =>
-      !used.has(token) && !reserved.has(token) && !token.startsWith("--cv-thumb-") && token !== "--cv-scale");
+      !used.has(token) && !reserved.has(token) && token !== "--cv-scale");
 
     expect(idle).toEqual([]);
   });

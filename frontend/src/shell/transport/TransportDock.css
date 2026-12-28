@@ -10,8 +10,11 @@
 
 /* En la ventana pequeña la barra es más honda a la izquierda, y el grupo
  * del pomo se centra en ese ancho. */
-.transport-row :is(.transport-group:has(> .transport-btn), .volume) {
+.transport-row [data-lead] {
   transform: var(--slot-shift);
 }
 
 .transport-standard { display: contents; }
+
+/* Una vista puede traer sus propios mandos en lugar de los de siempre. */
+.transport-row:has([data-replaces-standard]) .transport-standard { display: none; }

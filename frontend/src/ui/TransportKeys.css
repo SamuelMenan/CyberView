@@ -16,7 +16,7 @@
   gap: calc(4 * var(--cv-u));
 }
 
-.transport-context > .cv-progress {
+.transport-context > [data-fills] {
   flex: 1 1 0;
   min-width: 0;
 }
@@ -55,12 +55,6 @@
 :is(.transport-btn, .transport-key):disabled { color: var(--cv-ink-dim); }
 .transport-key[aria-pressed="true"] { filter: brightness(1.08); }
 :is(.transport-btn, .transport-key):focus-visible {
-  outline: 1px dotted var(--cv-focus);
-  outline-offset: -3px;
-}
-
-.cv-progress[role="slider"] { cursor: default; }
-.cv-progress[role="slider"]:focus-visible {
   outline: 1px dotted var(--cv-focus);
   outline-offset: -3px;
 }

@@ -25,28 +25,9 @@
 }
 
 .library.is-empty {
-  display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.library-empty {
-  font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
-  color: var(--cv-osd-dim);
-}
-
-.library.is-empty {
-  flex-direction: column;
   gap: var(--cv-grid-3);
-}
-
-/* La barra de vuelta. Provisional: cuando exista la banda superior de la
- * carcasa, navegar es cosa del riel y esta barra desaparece. */
-.library-bar {
-  flex: 0 0 auto;
-  padding: var(--cv-grid-2);
-  background: var(--cv-stage);
 }
 
 /* La pista del virtualizador: su alto es el de TODAS las filas, aunque
@@ -73,30 +54,3 @@
   will-change: transform;
 }
 
-.library-row > .cell {
-  width: var(--gallery-cell-width);
-  flex-shrink: 0;
-}
-
-/* Cuadrícula y ficha, lado a lado. */
-.library-body {
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-/* 216px de PLAN §5, en unidades de diseño para que escale con el chasis.
- * `flex-shrink: 0` porque si encogiera, los rótulos de la ficha —que son
- * de ancho fijo— desbordarían antes de que la cuadrícula cediera. */
-.library-side {
-  flex: 0 0 auto;
-  width: calc(216 * var(--cv-u));
-  overflow-y: auto;
-  padding: var(--cv-grid-2);
-  background: var(--cv-stage);
-}
-
-.library-bar {
-  display: flex;
-  gap: var(--cv-grid-2);
-}

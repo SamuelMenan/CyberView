@@ -56,25 +56,6 @@
   outline-offset: -3px;
 }
 
-/* Deshabilitado: texto GRABADO, no texto gris.
- *
- * La convención de la época no baja la opacidad — dibuja el texto en la
- * sombra y repite una copia 1px abajo a la derecha en la luz, con lo que
- * la etiqueta parece hundida en la chapa. Es el mismo relieve de
- * desplazamientos duros de 1px que el resto del sistema, aplicado a
- * glifos en vez de a cajas, y por eso vive aquí y no suelto en un
- * componente.
- *
- * Ojo con el contraste: --cv-shadow sobre --cv-face da 1.97:1, que NO
- * cumple AA. No es un descuido — un control deshabilitado está fuera del
- * flujo de interacción y WCAG 1.4.3 lo exceptúa expresamente. Lo que no
- * se puede hacer es usar esta clase para texto secundario vivo; para eso
- * está --cv-ink-dim, que sí cumple. */
-.cv-engraved {
-  color: var(--cv-shadow);
-  text-shadow: 1px 1px 0 var(--cv-hilite);
-}
-
 /* ─── Barra de desplazamiento ───────────────────────────────────────
  * El único control que dibuja el motor por nosotros, así que se le aplica
  * el sistema de relieve desde fuera. Se queda en este archivo justamente
@@ -107,24 +88,6 @@
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
-/* ── La barra, dentro del escenario ──────────────────────────────────
- * Las reglas de arriba están calibradas para el chasis pálido: pista
- * hundida y pulgar en --cv-face. Sobre el negro del escenario ese pulgar
- * es un bloque blanco, y era lo único luminoso de toda la pantalla — en
- * la cuadrícula llena se veía antes que las miniaturas.
- *
- * Aquí la barra pertenece al escenario, así que se viste con sus valores:
- * pista negra, pulgar en el navy del panel. El bisel de 1px se quita
- * porque sus dos cantos son colores de chasis y sobre negro se invierten,
- * o sea que el relieve saldría del revés. El filete de --cv-osd-dim no es
- * una costura decorativa: es el borde del propio control, y es lo que le
- * da los 3:1 que un control necesita contra su fondo. */
-
-
-
-
-
-
 /* ═══════════════════════════════════════════════════════════════════════
  * El kit de interior: botón, pozo y campo.
  *
@@ -167,15 +130,13 @@
 }
 
 /* Lo que las tres copias perdieron. */
-.cv-btn:hover:not(:disabled),
-.cv-btn.is-hover {
+.cv-btn:hover:not(:disabled) {
   background: var(--cv-light);
 }
 
 /* Desplaza el contenido 1px en diagonal manteniendo la caja del mismo
  * tamaño: el gesto de hundirse sin que la fila se mueva. */
-.cv-btn:active:not(:disabled),
-.cv-btn.is-pressed {
+.cv-btn:active:not(:disabled) {
   padding:
     calc(var(--btn-pad-y) + var(--cv-hairline))
     calc(var(--btn-pad-x) - var(--cv-hairline))
@@ -187,16 +148,6 @@
   color: var(--cv-ink-dim);
 }
 
-/* El botón por defecto de un diálogo: un anillo de 1px por fuera del
- * bisel, que es como lo marcaba Windows antes de inventarse el azul. */
-.cv-btn--primary {
-  box-shadow:
-    inset 1px 1px 0 var(--cv-light),
-    inset -1px -1px 0 var(--cv-shadow),
-    0 0 0 var(--cv-hairline) var(--cv-dark);
-  font-weight: 700;
-}
-
 /* ── El pozo ───────────────────────────────────────────────────────────
  * Campo hundido para lecturas. Va con `.cv-in`. Las filas se separan con
  * un filete, no con espacio: es lo que hace que un pozo de seis valores
@@ -205,18 +156,6 @@
 .cv-well {
   padding: var(--cv-pad-panel-lg);
   background: var(--cv-well);
-}
-
-.cv-well-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--cv-grid-3);
-  padding: calc(2 * var(--cv-u)) 0;
-}
-
-.cv-well-row + .cv-well-row {
-  border-top: var(--cv-hairline) solid var(--cv-well-line);
 }
 
 .cv-well-key {
@@ -291,7 +230,6 @@
   opacity: 0;
 }
 
-.cv-chk-box,
 .cv-rad-box {
   flex: 0 0 auto;
   position: relative;
@@ -311,29 +249,13 @@
   border-radius: 50%;
 }
 
-.cv-chk input:disabled ~ .cv-chk-box,
 .cv-chk input:disabled ~ .cv-rad-box {
   background: var(--cv-face);
 }
 
-.cv-chk input:focus-visible ~ .cv-chk-box,
 .cv-chk input:focus-visible ~ .cv-rad-box {
   outline: var(--cv-hairline) dotted var(--cv-focus);
   outline-offset: calc(2 * var(--cv-u));
-}
-
-/* La marca: dos cantos de una caja girada 45°, que es como se dibuja un
- * tick sin depender de una fuente. */
-.cv-chk input:checked ~ .cv-chk-box::after {
-  content: "";
-  position: absolute;
-  left: calc(4 * var(--cv-u));
-  top: calc(1 * var(--cv-u));
-  width: calc(4 * var(--cv-u));
-  height: calc(8 * var(--cv-u));
-  border: solid var(--cv-ink);
-  border-width: 0 calc(2 * var(--cv-u)) calc(2 * var(--cv-u)) 0;
-  transform: rotate(45deg);
 }
 
 .cv-chk input:checked ~ .cv-rad-box::after {
@@ -430,9 +352,9 @@
   );
 }
 
-
-
-
-
-
-
+/* Cuando la barra es además un mando. */
+.cv-progress[role="slider"] { cursor: default; }
+.cv-progress[role="slider"]:focus-visible {
+  outline: 1px dotted var(--cv-focus);
+  outline-offset: -3px;
+}

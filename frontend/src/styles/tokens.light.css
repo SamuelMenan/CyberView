@@ -215,7 +215,6 @@
    * como pantalla empotrada mejor que con el chasis plateado (12.6:1). */
   --cv-stage: #000000;
   --cv-well: #12161F;
-  --cv-well-line: #2A3348;
 
   /* ─── Acento ──────────────────────────────────────────────────────
    * Era una rampa de cuatro —deep, medio, lit, select— de las que se
@@ -269,7 +268,6 @@
    * CRT encima de una foto no tiene sentido— y la retícula era relleno
    * de plantilla. */
   --cv-glow-lock: 0 0 calc(4 * var(--cv-u)) rgb(111 224 138 / 55%);
-  --cv-glow-amber: 0 0 calc(4 * var(--cv-u)) rgb(255 158 44 / 55%);
 
   /* ─── Tinta ─────────────────────────────────────────────────────── */
   --cv-ink: #121620;
@@ -318,12 +316,6 @@
   --cv-fs-tech: calc(10 * var(--cv-u));
   --cv-lh-ui: calc(14 * var(--cv-u));
   --cv-lh-tech: calc(12 * var(--cv-u));
-
-  /* Miniaturas en tres pasos desde el toolbar (§5.6). `GalleryCell` arma
-   * el nombre con el tamaño, así que buscarlos enteros no los encuentra. */
-  --cv-thumb-sm: calc(128 * var(--cv-u));
-  --cv-thumb-md: calc(192 * var(--cv-u));
-  --cv-thumb-lg: calc(256 * var(--cv-u));
 
   /* ─── Geometría (§5.4) ──────────────────────────────────────────
    * border-radius: 0 en todos los controles interiores: botones,

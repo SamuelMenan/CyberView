@@ -1,0 +1,11 @@
+/* La lámpara. Redonda porque la forma es el significado: un LED cuadrado
+ * no es un LED. Y es lo único del programa que brilla. */
+.led {
+  display: block;
+  flex: 0 0 auto;
+  width: calc(6 * var(--cv-u));
+  height: calc(6 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-phosphor);
+  box-shadow: var(--cv-glow-lock);
+}

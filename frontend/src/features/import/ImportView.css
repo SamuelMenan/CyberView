@@ -141,7 +141,7 @@
  * `.cv-progress` ya trae `flex: 1 1 auto`, así que aquí solo se fijan
  * los que NO crecen — sin esto la lectura de bytes se encoge al cambiar
  * de "1.2 MB" a "340.5 MB" y el texto baila mientras copia. */
-.import-foot > .cv-btn,
+.import-foot > button,
 .import-foot > .import-status {
   flex: 0 0 auto;
 }

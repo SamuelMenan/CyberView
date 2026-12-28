@@ -1,5 +1,4 @@
 import { memo } from "react";
-import type { CSSProperties } from "react";
 import "./GalleryCell.css";
 
 import VideoThumb from "../shared/VideoThumb";
@@ -25,7 +24,6 @@ import VideoThumb from "../shared/VideoThumb";
 
 export type CellKind = "photo" | "video";
 export type CellState = "idle" | "selected" | "loading";
-export type CellSize = "sm" | "md" | "lg";
 
 /* El nombre se recorta POR EL MEDIO, no por el final.
  *
@@ -46,7 +44,6 @@ function GalleryCell({
   kind = "photo",
   state = "idle",
   duration,
-  size = "md",
   src,
   preview,
   poster,
@@ -59,7 +56,6 @@ function GalleryCell({
   kind?: CellKind;
   state?: CellState;
   duration?: string;
-  size?: CellSize;
   src?: string;
   /**
    * La vista previa del EXIF, si el archivo la tiene. Se dibuja debajo de
@@ -90,14 +86,12 @@ function GalleryCell({
   onOpen?: (id: string) => void;
 }) {
   const [head, tail] = splitName(name);
-  const classes = ["cell", `is-${size}`];
+  const classes = ["cell"];
   if (state === "selected") classes.push("is-selected");
-  if (state === "loading") classes.push("is-loading");
 
   return (
     <figure
       className={classes.join(" ")}
-      style={{ "--cell-thumb": `var(--cv-thumb-${size})` } as CSSProperties}
       tabIndex={0}
       role="button"
       aria-label={name}

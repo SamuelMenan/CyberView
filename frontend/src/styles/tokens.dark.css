@@ -133,19 +133,6 @@
    * visible, que es su único trabajo. */
   --cv-focus: #C6DAFB;
 
-  /* ─── DERIVADO, no está en §5.7 ─────────────────────────────────
-   * En claro, el escenario (#000000) se lee como pantalla empotrada
-   * porque contrasta 19:1 con el interior pálido. En oscuro el interior
-   * baja a #323D5E y quedan a 1.96:1: el pozo deja de ser un aparato y
-   * se funde con la carcasa.
-   *
-   * Este hilo claro le devuelve el canto. Se aplica con `outline`, NO
-   * con `border`: un borde que solo existe en oscuro desplazaría el
-   * layout 1px y rompería la invariante de que alternar tema no mueve
-   * un píxel. En claro el token no existe y el fallback lo resuelve a
-   * `transparent`, así tokens.light.css no se toca. */
-  --cv-stage-edge: #5A6A94;
-
   /* ─── Flotantes ─────────────────────────────────────────────────
    * El tooltip amarillo pálido sobre un escritorio oscuro grita. Se baja
    * a un ámbar apagado, que es lo que hacía el propio Windows en sus
@@ -154,7 +141,7 @@
    * azul claro; --cv-band no se redefine: va sobre la miniatura, que es
    * la misma foto en los dos temas. */
 
-  /* Escenario (--cv-stage, --cv-well, --cv-well-line), acentos
+  /* Escenario (--cv-stage, --cv-well), acentos
    * (--cv-blue*, --cv-select), OSD (--cv-osd, --cv-osd-dim,
    * --cv-active, --cv-phosphor, --cv-amber, --cv-red), emisión
    * (--cv-glow-*) y --cv-ink-stage NO se redefinen: heredan de

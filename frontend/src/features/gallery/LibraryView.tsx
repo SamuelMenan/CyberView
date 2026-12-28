@@ -11,7 +11,6 @@ import { useSettings } from "../../store/settings";
 import { useUi } from "../../store/ui";
 import { formatSize, STRINGS } from "../../strings";
 
-const SIZE_FOR_STEP = { 128: "sm", 192: "md", 256: "lg" } as const;
 
 export default function LibraryView() {
   const root = useLibrary((s) => s.root);
@@ -76,7 +75,6 @@ export default function LibraryView() {
 
   return (
     <div className="library">
-      <div className="library-body">
         <div className="library-scroll" ref={scrollRef}>
 
           <div className="library-runway" style={{ height: virtualizer.getTotalSize() }}>
@@ -98,7 +96,6 @@ export default function LibraryView() {
                     name={item.fileName}
                     meta={formatSize(item.size)}
                     kind={item.kind === "video" ? "video" : "photo"}
-                    size={SIZE_FOR_STEP[step]}
                     state={item.id === selectedId ? "selected" : "idle"}
                     id={item.id}
 
@@ -117,7 +114,6 @@ export default function LibraryView() {
           </div>
         </div>
 
-      </div>
     </div>
   );
 }
