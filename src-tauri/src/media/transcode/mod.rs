@@ -48,6 +48,8 @@
 #[cfg(windows)]
 mod audio;
 #[cfg(windows)]
+mod frame;
+#[cfg(windows)]
 mod pump;
 #[cfg(windows)]
 mod reader;
@@ -89,5 +91,16 @@ pub fn to_playable(
     _cancel: &AtomicBool,
     _on_progress: &mut dyn FnMut(f64),
 ) -> CvResult<()> {
+    Err(CvError::UnsupportedFormat { path: source.to_path_buf() })
+}
+
+/// El fotograma que se ve en el segundo `at`, a su tamaño real.
+#[cfg(windows)]
+pub fn frame_at(source: &Path, at: f64) -> CvResult<image::RgbImage> {
+    frame::grab(source, at)
+}
+
+#[cfg(not(windows))]
+pub fn frame_at(source: &Path, _at: f64) -> CvResult<image::RgbImage> {
     Err(CvError::UnsupportedFormat { path: source.to_path_buf() })
 }

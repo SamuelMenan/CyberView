@@ -460,6 +460,7 @@ mod tests {
                 &entry.source,
                 &entry.destination,
                 crate::import::copier::Placement::KeepBoth,
+                false,
                 &std::sync::atomic::AtomicBool::new(false),
             )
             .unwrap();
@@ -480,6 +481,7 @@ mod tests {
                 &entry.source,
                 &entry.destination,
                 crate::import::copier::Placement::KeepBoth,
+                false,
                 &std::sync::atomic::AtomicBool::new(false),
             )
             .unwrap();

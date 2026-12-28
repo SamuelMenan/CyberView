@@ -6,6 +6,7 @@ pub mod commands;
 pub mod error;
 pub mod filesystem;
 pub mod import;
+pub mod library;
 pub mod log;
 pub mod media;
 pub mod metadata;
@@ -58,6 +59,14 @@ pub fn run() {
             commands::cache::clear_thumb_cache,
             commands::drives::list_drives,
             commands::drives::detect_camera,
+            commands::files::copy_files,
+            commands::files::show_in_folder,
+            commands::files::open_externally,
+            commands::files::show_properties,
+            commands::files::save_snapshot,
+            commands::files::read_histogram,
+            commands::files::launch_paths,
+            commands::library::rate_files,
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
             commands::scan::open_paths,
@@ -72,7 +81,6 @@ pub fn run() {
             commands::import::verify_entries,
             commands::playable::prepare_playable,
             commands::playable::cancel_playable,
-            commands::playable::open_in_system_player,
             commands::window::set_window_shape,
             commands::window::clear_window_shape,
             commands::window::conceal_window,

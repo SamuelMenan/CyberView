@@ -47,9 +47,10 @@ pub async fn execute_import(
     app: AppHandle,
     plan_id: String,
     resolutions: HashMap<String, Resolution>,
+    verify: bool,
 ) -> CvResult<String> {
     app::blocking(move || {
-        app::import::start(app, &plan_id, resolutions)?;
+        app::import::start(app, &plan_id, resolutions, verify)?;
         Ok(plan_id)
     })
     .await

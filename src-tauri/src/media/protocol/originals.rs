@@ -53,10 +53,13 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use tauri::http::{Request, Response, StatusCode};
-use tauri::{AppHandle, UriSchemeResponder};
+use tauri::{AppHandle, Manager, UriSchemeResponder};
 
 use super::{after_authority, media_path};
+use crate::cache::store::ThumbCache;
 use crate::error::CvError;
+use crate::media::formats::{self, MediaKind};
+use crate::media::photo;
 
 pub const SCHEME: &str = "cvmedia";
 
@@ -170,7 +173,7 @@ fn read_span(path: &Path, start: u64, end: u64) -> Result<Vec<u8>, CvError> {
 /// Todo el trabajo va a `spawn_blocking`: leer ocho megas de una tarjeta
 /// SD puede tardar decenas de milisegundos, y hacerlo en el hilo del
 /// runtime congelaría la interfaz justo mientras se pasan fotos.
-pub fn handle(_app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeResponder) {
+pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeResponder) {
     let Some(path) = parse(&request.uri().to_string()) else {
         empty(responder, StatusCode::BAD_REQUEST);
         return;
@@ -182,7 +185,9 @@ pub fn handle(_app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeR
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
 
-    tauri::async_runtime::spawn_blocking(move || match serve(&path, range.as_deref()) {
+    let cache = app.path().app_local_data_dir().map(|root| ThumbCache::new(&root));
+
+    tauri::async_runtime::spawn_blocking(move || match respond(&path, range.as_deref(), cache.ok()) {
         Ok(response) => responder.respond(response),
         // 404 y no 500: para un `<img>` o un `<video>` las dos son lo
         // mismo, y la vista ya sabe enseñar su aviso. El motivo real viaja
@@ -190,6 +195,22 @@ pub fn handle(_app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeR
         Err(_) => empty(responder, StatusCode::NOT_FOUND),
     });
 }
+
+/// Una foto que el navegador no sabe abrir se le da convertida.
+fn respond(path: &Path, range: Option<&str>, cache: Option<ThumbCache>) -> Result<Response<Vec<u8>>, CvError> {
+    let convert = formats::kind_for_path(path) == MediaKind::Image && !formats::shows_in_browser(path);
+    match cache {
+        Some(cache) if convert => Ok(Response::builder()
+            .header("Content-Type", "image/jpeg")
+            .header("Cache-Control", KEEP)
+            .body(photo::developed(path, &cache)?)
+            .expect("la respuesta se construye con valores fijos")),
+        _ => serve(path, range),
+    }
+}
+
+/// Una hora: la dirección lleva el número del escaneo, y otra tarjeta es otra.
+const KEEP: &str = "private, max-age=3600";
 
 fn serve(path: &Path, range: Option<&str>) -> Result<Response<Vec<u8>>, CvError> {
     let metadata = std::fs::metadata(path).map_err(|e| CvError::from_io(path, &e))?;
@@ -207,6 +228,11 @@ fn serve(path: &Path, range: Option<&str>) -> Result<Response<Vec<u8>>, CvError>
             .header("Content-Range", format!("bytes {start}-{end}/{size}"))
             .body(read_span(path, start, end)?),
         None if size == 0 => builder.status(StatusCode::OK).body(Vec::new()),
+        /* La que se dejó lista de antemano no se vuelve a leer de la tarjeta. */
+        None if size <= MAX_CHUNK && formats::kind_for_path(path) == MediaKind::Image => builder
+            .status(StatusCode::OK)
+            .header("Cache-Control", KEEP)
+            .body(std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?),
         /* Sin `Range` y con un archivo grande: se manda el PRIMER TROZO
          * como 206, no un 413.
          *

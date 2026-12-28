@@ -5,7 +5,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use crate::app::jobs::JobRegistry;
+use crate::app::library;
+use crate::error::CvResult;
 use crate::import::planner::ImportPlan;
+use crate::library::marks::Marks;
 use crate::media::pool::ThumbPool;
 
 #[derive(Default)]
@@ -15,6 +18,9 @@ pub struct AppState {
     pub imports: JobRegistry,
     pub playables: JobRegistry,
     pub plans: PlanStore,
+    /// De quién es el turno de leer los datos de los archivos.
+    pub describing: Mutex<()>,
+    marks: OnceLock<Marks>,
     next_id: AtomicU64,
 
     /* En un `OnceLock` porque crear el pool levanta hilos, y las pruebas de
@@ -26,6 +32,12 @@ impl AppState {
     /// El pool de miniaturas, creado la primera vez que se pide.
     pub fn thumb_pool(&self) -> &ThumbPool {
         self.thumbs.get_or_init(ThumbPool::new)
+    }
+
+    /// Las estrellas y el historial, abiertos la primera vez que hacen falta.
+    pub fn marks(&self, app: &tauri::AppHandle) -> CvResult<&Marks> {
+        let folder = library::folder(app)?;
+        Ok(self.marks.get_or_init(|| Marks::open(&folder)))
     }
 
     /// Un contador, no un hash de la ruta: escanear dos veces la misma

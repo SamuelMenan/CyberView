@@ -91,6 +91,7 @@ fn already_there(entry: &ImportEntry) -> bool {
 pub fn run(
     plan: &ImportPlan,
     resolutions: &HashMap<String, Resolution>,
+    verify: bool,
     cancel: &AtomicBool,
     sink: &mut impl ImportSink,
 ) -> ImportSummary {
@@ -125,7 +126,7 @@ pub fn run(
             _ => Placement::KeepBoth,
         };
 
-        let outcome = copier::copy_file(&entry.source, &entry.destination, placement, cancel);
+        let outcome = copier::copy_file(&entry.source, &entry.destination, placement, verify, cancel);
 
         match outcome {
             Ok(_) => {
@@ -205,7 +206,7 @@ mod tests {
 
     fn go(plan: &ImportPlan, res: &HashMap<String, Resolution>) -> (ImportSummary, Recorder) {
         let mut rec = Recorder::default();
-        let summary = run(plan, res, &AtomicBool::new(false), &mut rec);
+        let summary = run(plan, res, true, &AtomicBool::new(false), &mut rec);
         (summary, rec)
     }
 
@@ -416,7 +417,7 @@ mod tests {
         );
 
         let mut rec = Recorder::default();
-        let summary = run(&plan, &HashMap::new(), &AtomicBool::new(true), &mut rec);
+        let summary = run(&plan, &HashMap::new(), false, &AtomicBool::new(true), &mut rec);
 
         assert!(summary.cancelled);
         assert_eq!(summary.copied, 0);

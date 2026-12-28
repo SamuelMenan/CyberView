@@ -5,8 +5,10 @@
 
 pub mod cache;
 pub mod drives;
+pub mod files;
 pub mod formats;
 pub mod import;
+pub mod library;
 pub mod log;
 pub mod metadata;
 pub mod playable;

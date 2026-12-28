@@ -82,7 +82,7 @@ pub fn deduce(sample: &[PathBuf]) -> Option<String> {
 /// Los dos vienen con espacios de relleno a menudo —el EXIF los alinea a
 /// tamaño fijo— y algunas cámaras dejan el campo en blanco en vez de no
 /// escribirlo.
-fn label(make: Option<&str>, model: Option<&str>) -> Option<String> {
+pub(crate) fn label(make: Option<&str>, model: Option<&str>) -> Option<String> {
     let make = make.map(str::trim).filter(|s| !s.is_empty());
     let model = model.map(str::trim).filter(|s| !s.is_empty());
 

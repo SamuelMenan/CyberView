@@ -368,6 +368,53 @@ fn lo_que_no_es_video_da_error() {
 /// Es el escritor de Media Foundation otra vez, pero al revés: aquí se
 /// le dan fotogramas NV12 hechos a mano en vez de leerlos de un
 /// archivo.
+/// Una videocámara de 1440×1080 graba para verse a 1920. El escritor de Windows
+/// no guarda la forma del píxel, así que se prueba la cuenta sobre el tipo.
+#[test]
+fn a_wide_pixel_video_keeps_its_shape() {
+    use windows::Win32::Media::MediaFoundation::*;
+    let shown = |width: u64, height: u64, x: u64, y: u64| unsafe {
+        let media = MFCreateMediaType().unwrap();
+        media.SetUINT64(&MF_MT_FRAME_SIZE, width << 32 | height).unwrap();
+        media.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, x << 32 | y).unwrap();
+        super::video::display_size(&media)
+    };
+    assert_eq!(shown(1440, 1080, 4, 3), Some((1920, 1080)));
+    assert_eq!(shown(720, 480, 8, 9), Some((720, 540)));
+    assert_eq!(shown(640, 480, 1, 1), Some((640, 480)));
+    assert_eq!(shown(640, 480, 0, 0), Some((640, 480)));
+}
+
+/// Cada fotograma de prueba es un poco más claro que el anterior, así que su
+/// luz dice cuál es.
+#[test]
+fn a_snapshot_is_the_frame_on_screen() {
+    let root = TempRoot::new("fotograma");
+    let source = root.path().join("clip.mp4");
+    make_test_video(&source, 320, 240, 60);
+
+    let light = |at: f64| super::frame_at(&source, at).unwrap().get_pixel(160, 120).0[1];
+    let expected = |frame: f64| (frame * 3.0 * 255.0 / 219.0) as i32;
+    for (at, frame) in [(0.0, 0.0), (0.51, 15.0), (1.01, 30.0), (1.51, 45.0)] {
+        let found = i32::from(light(at));
+        assert!((found - expected(frame)).abs() <= 6, "en {at}: {found}, se esperaba {}", expected(frame));
+    }
+    assert!(light(99.0) > light(1.51), "más allá del final vale el último");
+}
+
+/// Los datos que enseña la ficha, contra un archivo de verdad.
+#[test]
+fn windows_knows_what_the_video_is() {
+    let root = TempRoot::new("ficha");
+    let source = root.path().join("clip.mp4");
+    make_test_video(&source, 320, 240, 60);
+
+    let info = crate::metadata::video::read(&source);
+    assert_eq!((info.width, info.height), (Some(320), Some(240)));
+    assert!((info.duration.unwrap() - 2.0).abs() < 0.1, "{info:?}");
+    assert_eq!(info.codec.as_deref(), Some("H.264"));
+}
+
 fn make_test_video(path: &Path, width: u32, height: u32, frames: u32) {
     make_test_media(path, width, height, frames, None, 0);
 }
@@ -505,6 +552,18 @@ fn make_test_media(
     audio_cfg: Option<(u32, u32)>,
     audio_frames: u32,
 ) {
+    make_shaped_media(path, (width, height), (1, 1), frames, audio_cfg, audio_frames);
+}
+
+/// Y con la forma de píxel que se pida: `(4, 3)` son píxeles anchos.
+fn make_shaped_media(
+    path: &Path,
+    (width, height): (u32, u32),
+    pixel: (u32, u32),
+    frames: u32,
+    audio_cfg: Option<(u32, u32)>,
+    audio_frames: u32,
+) {
     use windows::core::HSTRING;
     use windows::Win32::Media::MediaFoundation::*;
     use windows::Win32::System::Com::{
@@ -529,7 +588,7 @@ fn make_test_media(
         out.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32).unwrap();
         out.SetUINT64(&MF_MT_FRAME_SIZE, pack(width, height)).unwrap();
         out.SetUINT64(&MF_MT_FRAME_RATE, pack(30, 1)).unwrap();
-        out.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, pack(1, 1)).unwrap();
+        out.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, pack(pixel.0, pixel.1)).unwrap();
         let stream = writer.AddStream(&out).unwrap();
 
         let input = MFCreateMediaType().unwrap();
@@ -538,7 +597,7 @@ fn make_test_media(
         input.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32).unwrap();
         input.SetUINT64(&MF_MT_FRAME_SIZE, pack(width, height)).unwrap();
         input.SetUINT64(&MF_MT_FRAME_RATE, pack(30, 1)).unwrap();
-        input.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, pack(1, 1)).unwrap();
+        input.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, pack(pixel.0, pixel.1)).unwrap();
         writer.SetInputMediaType(stream, &input, None).unwrap();
 
         /* La pista de sonido, cuando se pide. Silencio: lo que se

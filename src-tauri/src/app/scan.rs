@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::app::events::Event;
 use crate::app::jobs::Job;
+use crate::app::library;
 use crate::app::PROGRESS_INTERVAL;
 use crate::error::{CvError, CvResult};
 use crate::filesystem::scanner::{self, MediaItem, ScanSink, ScanTotals};
@@ -70,6 +71,7 @@ fn run(app: &AppHandle, roots: &[PathBuf], job: &Job) {
         scan_id: job.id().to_string(),
         last_progress: Instant::now(),
         sample: Vec::with_capacity(model::SAMPLE_SIZE),
+        found: Vec::new(),
     };
 
     let totals = scanner::scan_many(roots, job.cancel_flag(), &mut reporter);
@@ -85,6 +87,8 @@ fn run(app: &AppHandle, roots: &[PathBuf], job: &Job) {
      * desde un lector USB 2.0 puede ser medio segundo. Un rótulo puede
      * llegar tarde; la galería no. */
     Event::ScanCamera { scan_id, model: model::deduce(&reporter.sample) }.emit(app);
+    /* Y lo último, leer los datos de todos: son miles de archivos. */
+    library::describe(app, &reporter.found, job);
 }
 
 /// Qué ruta se enseña como origen: la única, o la carpeta común, que es de
@@ -107,10 +111,15 @@ struct Reporter<'a> {
     /// EXIF aquí metería una apertura de archivo en el bucle del recorrido,
     /// que es lo que `PLAN.md` §6 prohíbe.
     sample: Vec<PathBuf>,
+    found: Vec<MediaItem>,
 }
 
 impl ScanSink for Reporter<'_> {
-    fn batch(&mut self, items: Vec<MediaItem>) {
+    fn batch(&mut self, mut items: Vec<MediaItem>) {
+        if let Ok(marks) = self.app.state::<AppState>().marks(self.app) {
+            library::mark(marks, &mut items);
+        }
+        self.found.extend_from_slice(&items);
         let missing = model::SAMPLE_SIZE.saturating_sub(self.sample.len());
         self.sample.extend(
             items

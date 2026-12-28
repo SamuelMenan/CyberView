@@ -1,9 +1,11 @@
+use std::io::Cursor;
+
 use image::{Rgb, RgbImage};
 
 use super::embedded::preview_from_exif;
 use super::fit::resize_to_square;
 use super::*;
-use crate::test_support::TempRoot;
+use crate::test_support::{jpeg_of, TempRoot};
 
 /// El caso de la cámara: `MOV001.AVI` con su `MOV001.THM` al lado.
 #[test]
@@ -78,15 +80,8 @@ fn jpeg_bytes(image: &DynamicImage) -> Vec<u8> {
 
 /* ── El atajo: decodificar a escala reducida ───────────────────── */
 
-/// Un JPEG de verdad del tamaño pedido, codificado en memoria.
-fn jpeg_of(width: u32, height: u32) -> Vec<u8> {
-    let mut img = RgbImage::new(width, height);
-    // Un degradado, no un color plano: un plano comprime a nada y no
-    // ejercita el decodificador.
-    for (x, y, px) in img.enumerate_pixels_mut() {
-        *px = Rgb([(x % 256) as u8, (y % 256) as u8, 128]);
-    }
-    encode_jpeg(&DynamicImage::ImageRgb8(img), Path::new("t.jpg")).unwrap()
+fn reduced(bytes: &[u8], target: u32, shape: Shape) -> Option<DynamicImage> {
+    crate::media::wic::decode(bytes, Detail::AtLeast { target, shorter_side: !shape.is_whole() })
 }
 
 /// Lo esencial: el atajo produce un cuadrado del tamaño pedido, igual
@@ -95,7 +90,7 @@ fn jpeg_of(width: u32, height: u32) -> Vec<u8> {
 fn the_scaled_path_gives_the_same_size_as_the_general_one() {
     let bytes = jpeg_of(2048, 1536);
 
-    let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("atajo");
+    let fast = reduced(&bytes, 256, Shape::Square).expect("atajo");
     let fitted = fit(&fast, 256, Shape::Square);
 
     assert_eq!(fitted.width(), 256);
@@ -109,13 +104,13 @@ fn the_scaled_path_gives_the_same_size_as_the_general_one() {
 fn the_scaled_path_really_decodes_fewer_pixels() {
     let bytes = jpeg_of(2048, 1536);
 
-    let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("atajo");
+    let fast = reduced(&bytes, 256, Shape::Square).expect("atajo");
 
     assert!(fast.width() < 2048, "decodificó a tamaño nativo: {}", fast.width());
     assert!(fast.width() >= 256 && fast.height() >= 256, "se quedó corto");
 }
 
-/// La trampa del `||` de `choose_idct_size`: con una panorámica, la
+/// La trampa: con una panorámica, la
 /// escala que cumpliría a lo ancho deja el alto por debajo. Pidiendo
 /// en proporción, el lado corto llega igualmente.
 #[test]
@@ -123,7 +118,7 @@ fn a_panorama_still_comes_back_big_enough_to_crop() {
     // 4096x512: a 1/8 serían 512x64, que habría que ampliar 4 veces.
     let bytes = jpeg_of(4096, 512);
 
-    let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("panoramica");
+    let fast = reduced(&bytes, 256, Shape::Square).expect("panoramica");
 
     assert!(fast.height() >= 256, "el lado corto se quedó en {}", fast.height());
     assert!(fast.width() < 4096, "no escaló nada");
@@ -134,7 +129,7 @@ fn a_panorama_still_comes_back_big_enough_to_crop() {
 fn the_same_panorama_is_fine_when_it_is_not_cropped() {
     let bytes = jpeg_of(4096, 512);
 
-    let whole = scaled_jpeg(&bytes, 256, Shape::Whole).expect("entera");
+    let whole = reduced(&bytes, 256, Shape::Whole).expect("entera");
     assert!(whole.width() >= 256);
 }
 
@@ -144,14 +139,14 @@ fn the_same_panorama_is_fine_when_it_is_not_cropped() {
 fn a_photo_smaller_than_the_target_is_still_taken() {
     let bytes = jpeg_of(120, 90);
 
-    let fast = scaled_jpeg(&bytes, 256, Shape::Square).expect("pequeña");
+    let fast = reduced(&bytes, 256, Shape::Square).expect("pequeña");
     assert_eq!((fast.width(), fast.height()), (120, 90));
 }
 
 /// Lo que no es un JPEG no entra por aquí.
 #[test]
 fn something_that_is_not_a_jpeg_is_refused_by_the_shortcut() {
-    assert!(scaled_jpeg(b"no soy un JPEG", 256, Shape::Square).is_none());
+    assert!(reduced(b"no soy un JPEG", 256, Shape::Square).is_none());
 }
 
 /// Y el camino general sigue funcionando para lo que el atajo rechaza:
@@ -208,7 +203,7 @@ fn exif_with_preview(preview: &[u8]) -> exif::Exif {
 /// Un JPEG de verdad, pequeño, para meterlo dentro del EXIF.
 fn tiny_jpeg(side: u32) -> Vec<u8> {
     let image = DynamicImage::ImageRgb8(RgbImage::from_pixel(side, side, Rgb([9, 80, 200])));
-    encode_jpeg(&image, Path::new("tiny.jpg")).unwrap()
+    encode_jpeg(&image, Path::new("tiny.jpg"), 90).unwrap()
 }
 
 /// Un archivo que se abre como JPEG, trae su EXIF con vista previa, y
@@ -431,7 +426,7 @@ fn the_ceiling_covers_a_scaled_large_cell_on_a_dense_screen() {
 #[test]
 fn an_image_with_alpha_still_encodes() {
     let rgba = DynamicImage::ImageRgba8(image::RgbaImage::new(64, 64));
-    let out = encode_jpeg(&rgba, Path::new("x.png")).unwrap();
+    let out = encode_jpeg(&rgba, Path::new("x.png"), 90).unwrap();
 
     assert!(!out.is_empty());
     assert_eq!(&out[..2], &[0xFF, 0xD8], "cabecera JPEG");
@@ -439,15 +434,15 @@ fn an_image_with_alpha_still_encodes() {
 
 #[test]
 fn what_comes_out_is_a_decodable_jpeg() {
-    let out = encode_jpeg(&photo(300, 200), Path::new("x.jpg")).unwrap();
+    let out = encode_jpeg(&photo(300, 200), Path::new("x.jpg"), 90).unwrap();
     let round_trip = image::load_from_memory(&out).unwrap();
 
     assert_eq!((round_trip.width(), round_trip.height()), (300, 200));
 }
 
 #[test]
-fn an_undecodable_format_is_rejected_before_reading() {
-    let err = generate(Path::new(r"E:\DCIM\IMG_0001.HEIC"), 256, Shape::Square).unwrap_err();
+fn what_is_not_a_photo_is_rejected_before_reading() {
+    let err = generate(Path::new(r"E:\DCIM\MAH00001.MP4"), 256, Shape::Square).unwrap_err();
     assert_eq!(err.code(), "unsupported-format");
 }
 

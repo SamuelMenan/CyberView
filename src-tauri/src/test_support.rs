@@ -1,4 +1,4 @@
-//! Una carpeta temporal que se borra sola. **Solo existe en las pruebas.**
+//! Una carpeta temporal que se borra sola y fotos de mentira. **Solo existe en las pruebas.**
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -39,4 +39,15 @@ impl Drop for TempRoot {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+
+/// Un JPEG de verdad del tamaño pedido, codificado en memoria. Un degradado y no
+/// un color plano: un plano comprime a nada y no ejercita el decodificador.
+pub fn jpeg_of(width: u32, height: u32) -> Vec<u8> {
+    let image = image::RgbImage::from_fn(width, height, |x, y| {
+        image::Rgb([(x % 256) as u8, (y % 256) as u8, 128])
+    });
+    let mut out = Vec::new();
+    image.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90)).unwrap();
+    out
 }

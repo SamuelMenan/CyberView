@@ -5,3 +5,4 @@
 pub mod exif;
 pub mod local_time;
 pub mod model;
+pub mod video;

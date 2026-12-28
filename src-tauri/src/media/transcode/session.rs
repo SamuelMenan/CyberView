@@ -19,10 +19,10 @@ use crate::media::com::ComGuard;
 
 /// `MFStartup` y `MFShutdown` van en pareja. Con un `Drop`, los cuatro
 /// `?` que hay por medio no pueden dejarse la segunda mitad.
-struct MediaFoundation;
+pub(super) struct MediaFoundation;
 
 impl MediaFoundation {
-    fn start(path: &Path) -> CvResult<Self> {
+    pub(super) fn start(path: &Path) -> CvResult<Self> {
         // SAFETY: arranque de la plataforma; sin sockets, que no hace
         // falta red para leer un archivo.
         unsafe { MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) }

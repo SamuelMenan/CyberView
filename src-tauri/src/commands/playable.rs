@@ -17,8 +17,3 @@ pub async fn prepare_playable(app: AppHandle, path: PathBuf) -> CvResult<Playabl
 pub fn cancel_playable(state: State<'_, AppState>, job_id: String) -> bool {
     state.playables.cancel(&job_id)
 }
-
-#[tauri::command]
-pub async fn open_in_system_player(app: AppHandle, path: PathBuf) -> CvResult<()> {
-    app::blocking(move || app::playable::open_externally(&app, &path)).await
-}

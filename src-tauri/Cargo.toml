@@ -29,26 +29,9 @@ blake3 = "1"
 # default-features = false: los features por defecto traen una docena de
 # decodificadores (gif, ico, dds, farbfeld…) que ninguna cámara escribe.
 # PLAN.md §4 fija esta lista exacta.
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 kamadak-exif = "0.6"
 
-# Decodificar un JPEG a escala reducida, en el dominio DCT.
-#
-# El crate `image` decodifica JPEG con `zune-jpeg`, que **no sabe** hacer
-# esto: siempre devuelve la imagen a resolución nativa. Y una tarjeta
-# moderna trae fotos de 15,9 Mpx de las que esta aplicación solo quiere un
-# cuadrado de 256 px — decodificar los 15,9 millones de píxeles para tirar
-# el 99,6 % costaba 245 ms por foto, medidos.
-#
-# `Decoder::scale()` decodifica a 1/2, 1/4 u 1/8 saltándose el trabajo, que
-# es la optimización que `PLAN.md` §8 dejó apuntada y condicionada a una
-# medición. La medición está hecha.
-#
-# default-features = false a propósito: trae `rayon` por defecto, y §4 lo
-# rechaza por escrito. El paralelismo aquí ya lo pone `media/pool.rs`, y
-# meter un segundo repartidor de trabajo dentro de cada trabajo del primero
-# es como se construye una máquina que se pelea consigo misma.
-jpeg-decoder = { version = "0.3", default-features = false }
 urlencoding = "2"
 
 # Discos, espacio y el flag de extraíble, sin escribir Win32 a mano.
@@ -72,6 +55,8 @@ sysinfo = { version = "0.39", default-features = false, features = ["disk"] }
 windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    # Decodificar fotos con el motor de Windows (media/wic.rs).
+    "Win32_Graphics_Imaging",
     # Animar el cambio de modo (window/veil.rs).
     "Win32_Graphics_Dwm",
     "Win32_Storage_Xps",
@@ -80,19 +65,36 @@ windows = { version = "0.61", features = [
     "Win32_System_Time",
     "Win32_System_Com",
     "Win32_UI_Shell",
+    # Duracion y tamano de un video, sin abrirlo (metadata/video.rs).
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    # Copiar fotos al portapapeles (window/clipboard.rs).
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
     # Media Foundation: convertir a H.264 un video que WebView2 no sabe
     # decodificar (media/transcode/). Los descodificadores son los del
     # sistema, los mismos que pintan la miniatura del Explorador.
     "Win32_Media_MediaFoundation",
 ] }
 
-
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1
 lto = true
-opt-level = 3
+# El armazón, por tamaño; lo que toca píxeles y sumas, por velocidad.
+opt-level = "s"
 # `unwind` y no `abort`: una foto corrupta que haga entrar en pánico al
 # decodificador pierde su miniatura, no cierra el programa (media/pool.rs).
 panic = "unwind"
 strip = true
+
+[profile.release.package]
+cyberview = { opt-level = 3 }
+image = { opt-level = 3 }
+zune-jpeg = { opt-level = 3 }
+zune-core = { opt-level = 3 }
+png = { opt-level = 3 }
+fdeflate = { opt-level = 3 }
+image-webp = { opt-level = 3 }
+blake3 = { opt-level = 3 }

@@ -89,7 +89,7 @@ fn size_of(path: &Path) -> CvResult<u64> {
 }
 
 /// blake3 del archivo entero. ~1 GB/s, por encima de un lector SD.
-fn full_hash(path: &Path) -> CvResult<blake3::Hash> {
+pub(crate) fn full_hash(path: &Path) -> CvResult<blake3::Hash> {
     let mut file = File::open(path).map_err(|e| CvError::from_io(path, &e))?;
     let mut hasher = blake3::Hasher::new();
 
@@ -163,6 +163,7 @@ fn read_fully(file: &mut File, buffer: &mut [u8]) -> std::io::Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     use crate::test_support::TempRoot;
 
     #[test]

@@ -8,20 +8,6 @@
 //! Aquí no hay nada de Tauri a propósito: es lógica pura, se prueba con
 //! `cargo test` sin levantar una ventana. La capa fina que la expone vive
 //! en `commands/formats.rs`.
-//!
-//! # Dos preguntas que no son la misma
-//!
-//! `kind_for_path` responde *¿esto es media?* — decide si el archivo
-//! entra en la biblioteca. `can_decode` responde *¿puedo generar una
-//! miniatura?* — decide si la cola de miniaturas lo intenta.
-//!
-//! Se separan por HEIC. El SPEC §8 lo lista como formato de imagen, pero
-//! `PLAN.md` §4 fija el crate `image` con `default-features = false` y
-//! solo jpeg/png/webp/tiff/bmp, que no lo decodifica. Si fueran la misma
-//! pregunta habría que elegir entre esconder los HEIC de la biblioteca o
-//! que la cola falle una vez por archivo. Separadas, un HEIC se lista con
-//! miniatura de reserva, que es lo que el SPEC §8 quiere decir con
-//! "where practical".
 
 use std::path::Path;
 
@@ -39,10 +25,16 @@ use serde::Serialize;
 ///   así que es una foto de pleno derecho (`PLAN.md` §6). Si no estuviera
 ///   aquí, una tarjeta con panorámicas 3D perdería fotos sin avisar.
 /// - `arw` — raw de Sony. Ninguna compacta de los 2000 lo escribe, pero
-///   sí la R1 y las que comparten lector de tarjetas con una alfa. Se
-///   lista; decodificarlo es otra cosa (ver `DECODABLE_EXTENSIONS`).
+///   sí la R1 y las que comparten lector de tarjetas con una alfa.
+/// - el resto de `RAW_EXTENSIONS` — el RAW de las demás marcas.
 const IMAGE_EXTENSIONS: &[&str] =
-    &["jpg", "jpeg", "png", "webp", "heic", "tiff", "tif", "mpo", "arw"];
+    &["jpg", "jpeg", "png", "webp", "heic", "heif", "hif", "tiff", "tif", "mpo"];
+
+/// Los negativos digitales. Todos llevan dentro la foto revelada por la
+/// cámara, que es la que se enseña (`media::raw`).
+const RAW_EXTENSIONS: &[&str] = &[
+    "arw", "cr2", "cr3", "crw", "dng", "nef", "nrw", "orf", "pef", "raf", "rw2", "sr2", "srf", "srw",
+];
 
 /// Vídeo. Aquí no se decodifica nada todavía: la miniatura de vídeo es
 /// trabajo posterior y ninguna de estas pasa por el crate `image`.
@@ -83,24 +75,6 @@ const VIDEO_EXTENSIONS: &[&str] =
 #[cfg(test)]
 const SIDECAR_EXTENSIONS: &[&str] = &["thm", "modd", "moff"];
 
-/// Lo que el crate `image` sabe decodificar **con los features que
-/// declara `PLAN.md` §4** (jpeg/png/webp/tiff/bmp). Si algún día se añade
-/// un feature, se toca esta lista y no la de arriba.
-///
-/// `bmp` está aquí y no en `IMAGE_EXTENSIONS` a posta: el decodificador
-/// lo soporta, pero ninguna cámara escribe BMP y el SPEC no lo lista.
-/// Poder decodificarlo no es razón para meterlo en la biblioteca.
-///
-/// `mpo` sí está: es un JPEG con una segunda imagen concatenada y el
-/// primer fotograma decodifica bien, que es lo que `PLAN.md` §6 ya había
-/// decidido ("se trata como foto").
-///
-/// Fuera se quedan dos que sí son biblioteca: `heic` (falta el feature) y
-/// `arw` (haría falta un decodificador de raw). Salen con miniatura de
-/// reserva, nunca con un hueco vacío.
-const DECODABLE_EXTENSIONS: &[&str] =
-    &["jpg", "jpeg", "png", "webp", "tiff", "tif", "bmp", "mpo"];
-
 /// Los tres estados del SPEC §8, literalmente.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -132,7 +106,7 @@ fn normalize(ext: &str) -> String {
 /// El tipo de una extensión suelta, con o sin punto, en cualquier caja.
 pub fn kind_for_extension(ext: &str) -> MediaKind {
     let ext = normalize(ext);
-    if IMAGE_EXTENSIONS.contains(&ext.as_str()) {
+    if IMAGE_EXTENSIONS.contains(&ext.as_str()) || RAW_EXTENSIONS.contains(&ext.as_str()) {
         MediaKind::Image
     } else if VIDEO_EXTENSIONS.contains(&ext.as_str()) {
         MediaKind::Video
@@ -157,22 +131,30 @@ pub fn is_supported(path: &Path) -> bool {
     kind_for_path(path).is_supported()
 }
 
-/// ¿Puede el crate `image` abrir esto? Lo pregunta la cola de miniaturas,
-/// **no** el escaneo. Un `true` aquí no implica que el archivo esté sano:
-/// un JPEG truncado responde `true` y falla al decodificar, y eso lo
-/// resuelve la miniatura de error del SPEC, no esta función.
-pub fn can_decode(path: &Path) -> bool {
-    match path.extension().and_then(|e| e.to_str()) {
-        Some(ext) => DECODABLE_EXTENSIONS.contains(&normalize(ext).as_str()),
-        None => false,
-    }
+fn has_extension(path: &Path, list: &[&str]) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|ext| list.contains(&normalize(ext).as_str()))
+}
+
+pub fn is_raw(path: &Path) -> bool {
+    has_extension(path, RAW_EXTENSIONS)
+}
+
+pub fn is_heic(path: &Path) -> bool {
+    has_extension(path, &["heic", "heif", "hif"])
+}
+
+/// ¿Lo pinta el visor tal cual? Lo que no, se le convierte (`media::photo`).
+pub fn shows_in_browser(path: &Path) -> bool {
+    has_extension(path, &["jpg", "jpeg", "mpo", "png", "webp"])
 }
 
 /// La lista que se manda al frontend. Se construye aquí para que no haya
 /// forma de que el otro lado invente una.
 pub fn supported_formats() -> SupportedFormats {
     SupportedFormats {
-        images: IMAGE_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
+        images: IMAGE_EXTENSIONS.iter().chain(RAW_EXTENSIONS).map(|s| s.to_string()).collect(),
         videos: VIDEO_EXTENSIONS.iter().map(|s| s.to_string()).collect(),
     }
 }
@@ -192,15 +174,17 @@ mod tests {
         }
     }
 
-    /// Las dos que no decodifica el crate `image` pero sí son
-    /// biblioteca. Comparten destino: miniatura de reserva, nunca un
-    /// hueco vacío.
+    /// Una foto que el visor no pinta tiene que pasar por la conversión, y
+    /// una que sí no debe perder calidad pasando.
     #[test]
-    fn listed_but_not_decodable() {
-        for ext in ["heic", "arw"] {
+    fn only_what_a_browser_cannot_show_is_converted() {
+        for ext in ["heic", "tif", "arw", "CR2", "nef"] {
             let p = PathBuf::from(format!("X.{ext}"));
             assert_eq!(kind_for_path(&p), MediaKind::Image, "{ext}");
-            assert!(!can_decode(&p), "{ext}");
+            assert!(!shows_in_browser(&p), "{ext}");
+        }
+        for ext in ["JPG", "mpo", "png"] {
+            assert!(shows_in_browser(&PathBuf::from(format!("X.{ext}"))), "{ext}");
         }
     }
 
@@ -276,43 +260,10 @@ mod tests {
         }
     }
 
-    /// El caso que justifica que sean dos preguntas: se lista, no se
-    /// decodifica.
-    #[test]
-    fn heic_is_media_but_not_decodable() {
-        let p = PathBuf::from("IMG_0001.HEIC");
-        assert_eq!(kind_for_path(&p), MediaKind::Image);
-        assert!(!can_decode(&p), "el crate image no trae HEIC");
-    }
-
-    /// PLAN.md §6: el primer fotograma de un MPO decodifica bien, así que
-    /// se trata como foto de pleno derecho.
-    #[test]
-    fn mpo_decodes_as_a_plain_photo() {
-        let p = PathBuf::from("DSC01235.MPO");
-        assert_eq!(kind_for_path(&p), MediaKind::Image);
-        assert!(can_decode(&p));
-    }
-
-    /// Y el simétrico: decodificable no significa que sea biblioteca.
-    #[test]
-    fn bmp_is_decodable_but_not_media() {
-        let p = PathBuf::from("captura.bmp");
-        assert!(can_decode(&p));
-        assert_eq!(kind_for_path(&p), MediaKind::Unsupported);
-    }
-
-    #[test]
-    fn video_is_never_decodable_by_the_image_crate() {
-        for ext in VIDEO_EXTENSIONS {
-            assert!(!can_decode(&PathBuf::from(format!("v.{ext}"))), "{ext}");
-        }
-    }
-
     #[test]
     fn no_extension_is_listed_twice() {
         let mut all: Vec<&str> =
-            IMAGE_EXTENSIONS.iter().chain(VIDEO_EXTENSIONS).copied().collect();
+            IMAGE_EXTENSIONS.iter().chain(RAW_EXTENSIONS).chain(VIDEO_EXTENSIONS).copied().collect();
         let total = all.len();
         all.sort_unstable();
         all.dedup();
@@ -321,7 +272,7 @@ mod tests {
 
     #[test]
     fn every_extension_is_already_normalized() {
-        for ext in IMAGE_EXTENSIONS.iter().chain(VIDEO_EXTENSIONS).chain(DECODABLE_EXTENSIONS) {
+        for ext in IMAGE_EXTENSIONS.iter().chain(RAW_EXTENSIONS).chain(VIDEO_EXTENSIONS) {
             assert_eq!(*ext, ext.to_ascii_lowercase(), "{ext} no está en minúsculas");
             assert!(!ext.starts_with('.'), "{ext} lleva punto");
         }
@@ -331,7 +282,7 @@ mod tests {
     fn the_wire_format_is_lowercase_and_complete() {
         let json = serde_json::to_value(supported_formats()).unwrap();
         assert_eq!(json["images"][0], "jpg");
-        assert_eq!(json["images"].as_array().unwrap().len(), IMAGE_EXTENSIONS.len());
+        assert_eq!(json["images"].as_array().unwrap().len(), IMAGE_EXTENSIONS.len() + RAW_EXTENSIONS.len());
         assert_eq!(json["videos"].as_array().unwrap().len(), VIDEO_EXTENSIONS.len());
     }
 

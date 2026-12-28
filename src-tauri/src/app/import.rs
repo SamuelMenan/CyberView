@@ -21,9 +21,10 @@ use crate::filesystem::drives;
 use crate::log;
 use crate::import::copier::{FileOutcome, Resolution};
 use crate::import::guard::SourceGuard;
-use crate::import::planner::{self, ImportEntry, ImportPlan, PlanWatch};
+use crate::import::planner::{self, ImportEntry, ImportPlan, ImportStatus, PlanWatch};
 use crate::import::runner::{self, ImportSink};
 use crate::import::{duplicates, layout};
+use crate::library::identity;
 use crate::state::AppState;
 
 /// Calcula el plan y lo guarda. **No escribe nada.**
@@ -96,6 +97,7 @@ pub fn start(
     app: AppHandle,
     plan_id: &str,
     resolutions: HashMap<String, Resolution>,
+    verify: bool,
 ) -> CvResult<()> {
     let state = app.state::<AppState>();
     let plan = find_plan(&state, plan_id)?;
@@ -107,8 +109,15 @@ pub fn start(
 
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let mut sink = Reporter { app: &app, plan_id: job.id().to_string() };
-        let summary = runner::run(&plan, &resolutions, job.cancel_flag(), &mut sink);
+        let mut sink = Reporter { app: &app, plan_id: job.id().to_string(), copied: Vec::new() };
+        let summary = runner::run(&plan, &resolutions, verify, job.cancel_flag(), &mut sink);
+        /* Lo que ya estaba allí cuenta como importado: es la misma foto. */
+        let there = plan.entries.iter().filter(|entry| entry.status == ImportStatus::IdenticalDuplicate);
+        let keys = std::mem::take(&mut sink.copied).into_iter().chain(there.map(identity_of));
+        let noted = app.state::<AppState>().marks(&app).and_then(|marks| marks.note_imported(keys));
+        if let Err(error) = noted {
+            log::error("import", &error);
+        }
 
         /* Un plan completo se gasta: volver a ejecutarlo solo podría pisar
          * lo que el usuario haya cambiado después. Uno cortado o con fallos
@@ -128,10 +137,23 @@ pub fn start(
 struct Reporter<'a> {
     app: &'a AppHandle,
     plan_id: String,
+    /// Las claves de lo copiado, para el historial.
+    copied: Vec<String>,
+}
+
+fn identity_of(entry: &ImportEntry) -> String {
+    identity::key(&source_name(entry), entry.size, entry.modified)
+}
+
+fn source_name(entry: &ImportEntry) -> String {
+    entry.source.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 impl ImportSink for Reporter<'_> {
     fn file_done(&mut self, entry: &ImportEntry, outcome: FileOutcome) {
+        if outcome == FileOutcome::Copied {
+            self.copied.push(identity_of(entry));
+        }
         let (plan_id, entry_id) = (self.plan_id.clone(), entry.id.clone());
         Event::ImportFile { plan_id, entry_id, outcome }.emit(self.app);
     }

@@ -13,7 +13,9 @@ use cyberview_lib::filesystem::{drives::Drive, scanner::{MediaItem, ScanTotals}}
 use cyberview_lib::import::copier::FileOutcome;
 use cyberview_lib::import::planner::{ExistingFile, ImportEntry, ImportPlan, ImportStatus, ImportTotals};
 use cyberview_lib::import::runner::ImportSummary;
+use cyberview_lib::library::details::{Details, ItemDetails};
 use cyberview_lib::media::formats::{self, MediaKind};
+use cyberview_lib::media::histogram;
 use cyberview_lib::metadata::exif;
 use serde::Serialize;
 
@@ -113,7 +115,10 @@ fn the_types_have_the_same_fields() {
         size: 0,
         modified: None,
         kind: MediaKind::Image,
+        rating: 0,
+        imported: false,
     };
+    let details = ItemDetails::new(String::new(), Details::default());
     let entry = ImportEntry {
         id: String::new(),
         source: path.clone(),
@@ -136,6 +141,8 @@ fn the_types_have_the_same_fields() {
 
     for (name, ours) in [
         ("MediaItem", keys(&item)),
+        ("ItemDetails", keys(&details)),
+        ("Histogram", keys(&histogram::of(&image::RgbImage::new(1, 1)))),
         ("ScanTotals", keys(&ScanTotals::default())),
         ("SupportedFormats", keys(&formats::supported_formats())),
         ("Drive", keys(&drive)),

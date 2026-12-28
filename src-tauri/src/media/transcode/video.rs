@@ -4,6 +4,7 @@ use std::path::Path;
 
 use windows::Win32::Media::MediaFoundation::*;
 
+use super::frame::pixel_shape;
 use super::types::*;
 use crate::error::CvResult;
 
@@ -13,7 +14,7 @@ use crate::error::CvResult;
 /// nada; está para que un archivo grande de otra procedencia no ponga a
 /// codificar 4K en el hilo de fondo. **Nunca amplía**: si el original es
 /// más pequeño, se queda como está.
-const MAX_LONG_SIDE: u32 = 1280;
+const MAX_LONG_SIDE: u32 = 1920;
 
 /// Prepara la pista de imagen y devuelve `(índice en el lector,
 /// índice en el escritor)`.
@@ -27,7 +28,7 @@ pub(super) fn setup_video(
     let native = unsafe { reader.GetNativeMediaType(stream, 0) }
         .map_err(|e| failed_at("tipo-video", source, e))?;
 
-    let (width, height) = size_of(&native).ok_or_else(|| failed_at("tipo-video", source, "sin tamaño"))?;
+    let (width, height) = display_size(&native).ok_or_else(|| failed_at("tipo-video", source, "sin tamaño"))?;
     let (num, den) = frame_rate_of(&native);
     let (out_w, out_h) = fit(width, height);
 
@@ -37,6 +38,9 @@ pub(super) fn setup_video(
      * ninguna. */
     let decoded = media_type(&[(&MF_MT_MAJOR_TYPE, Guid(MFMediaType_Video)), (&MF_MT_SUBTYPE, Guid(MFVideoFormat_NV12))], source)?;
     set_size(&decoded, out_w, out_h, source)?;
+    /* Sin decir que los píxeles de salida son cuadrados, Windows rellena con
+     * franjas negras en vez de estirar. */
+    set_pair(&decoded, &MF_MT_PIXEL_ASPECT_RATIO, 1, 1, source)?;
 
     // SAFETY: tipo construido arriba; el lector lo copia.
     let sized = unsafe { reader.SetCurrentMediaType(stream, None, &decoded) }.is_ok();
@@ -125,6 +129,20 @@ fn fit(width: u32, height: u32) -> (u32, u32) {
     )
 }
 
+/// Lo que mide en pantalla.
+///
+/// Muchas videocámaras graban 1440×1080 con píxeles anchos para que se vea a
+/// 1920. La copia sale con píxeles cuadrados: sin estirarla, todo el mundo
+/// quedaba más delgado de lo que es.
+pub(super) fn display_size(media: &IMFMediaType) -> Option<(u32, u32)> {
+    let (width, height) = size_of(media)?;
+    let (x, y) = pixel_shape(media);
+    let scaled = |side: u32, by: u32, of: u32| {
+        u32::try_from(u64::from(side) * u64::from(by) / u64::from(of)).unwrap_or(side)
+    };
+    Some(if x >= y { (even(scaled(width, x, y)), even(height)) } else { (even(width), even(scaled(height, y, x))) })
+}
+
 fn even(value: u32) -> u32 {
     value.max(2) & !1
 }
@@ -135,6 +153,6 @@ fn even(value: u32) -> u32 {
 /// eficiente —que es justo el caso— y en H.264 sobraría la mitad.
 fn bitrate_for(width: u32, height: u32) -> u32 {
     let pixels = u64::from(width) * u64::from(height);
-    let bits = pixels * 4; // ~0,13 bits por píxel a 30 fps
-    bits.clamp(1_500_000, 8_000_000) as u32
+    let bits = pixels * 8; // ~0,27 bits por píxel a 30 fps: no se nota la copia
+    bits.clamp(3_000_000, 20_000_000) as u32
 }

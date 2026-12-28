@@ -92,20 +92,6 @@ fn convert(app: &AppHandle, path: &Path, reservation: Reservation, job: &Job) ->
     reservation.commit()
 }
 
-/// Abre el vídeo en el reproductor de Windows. La última salida, cuando ni
-/// WebView2 ni la conversión pueden con él.
-///
-/// Es un comando propio y no el permiso `open_path` del plugin porque aquel
-/// abriría a la página cualquier archivo del disco. Este solo abre vídeos.
-pub fn open_externally(app: &AppHandle, path: &Path) -> CvResult<()> {
-    use tauri_plugin_opener::OpenerExt;
-
-    readable_video(path)?;
-    app.opener()
-        .open_path(path.to_string_lossy(), None::<&str>)
-        .map_err(|e| CvError::Unexpected { detail: Some(e.to_string()) })
-}
-
 /// La ruta llega desde la página: tiene que ser un vídeo soportado. Sin
 /// esto, un fallo en ella pondría a Media Foundation a abrir lo que fuera.
 fn readable_video(path: &Path) -> CvResult<std::fs::Metadata> {

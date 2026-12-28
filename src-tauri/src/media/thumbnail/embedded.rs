@@ -86,7 +86,7 @@ pub(super) fn preview_from_exif(exif: &exif::Exif) -> Option<Vec<u8>> {
 /// Sin esto la mitad de las fotos verticales salen tumbadas: la cámara no
 /// gira los píxeles, escribe una etiqueta. Un archivo sin EXIF, o con un
 /// EXIF corrupto, devuelve 1 — que es "tal cual" — en vez de fallar.
-pub(super) fn read_orientation(bytes: &[u8]) -> u32 {
+pub(crate) fn read_orientation(bytes: &[u8]) -> u32 {
     let mut cursor = Cursor::new(bytes);
     exif::Reader::new()
         .read_from_container(&mut cursor)
@@ -101,7 +101,7 @@ pub(super) fn read_orientation(bytes: &[u8]) -> u32 {
 /// Las ocho orientaciones. Las cuatro con espejo son raras pero existen
 /// —salen de algunas cámaras frontales y de escáneres— y cuestan una
 /// línea cada una.
-pub(super) fn apply_orientation(image: DynamicImage, orientation: u32) -> DynamicImage {
+pub(crate) fn apply_orientation(image: DynamicImage, orientation: u32) -> DynamicImage {
     match orientation {
         2 => image.fliph(),
         3 => image.rotate180(),

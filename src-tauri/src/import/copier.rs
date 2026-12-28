@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{CvError, CvResult};
-use crate::import::layout;
+use crate::import::{duplicates, layout};
 
 /// La marca de copia a medias. `formats.rs` la deja fuera de la
 /// biblioteca, así que una importación interrumpida no ensucia la
@@ -90,6 +90,7 @@ pub fn copy_file(
     source: &Path,
     destination: &Path,
     placement: Placement,
+    verify: bool,
     cancel: &AtomicBool,
 ) -> CvResult<PathBuf> {
     let parent = destination
@@ -108,6 +109,7 @@ pub fn copy_file(
     let result = write_partial(source, &partial, expected, cancel)
         .and_then(|_| verify_size(&partial, expected))
         .and_then(|_| seal(source, &partial))
+        .and_then(|_| if verify { verify_content(source, &partial) } else { Ok(()) })
         .and_then(|_| publish(&partial, destination, placement));
 
     if result.is_err() {
@@ -260,6 +262,58 @@ fn verify_size(partial: &Path, expected: u64) -> CvResult<()> {
     })
 }
 
+/// ¿Son iguales, leyendo `copy` directamente del disco?
+fn same_content_on_disk(original: &Path, copy: &Path) -> CvResult<bool> {
+    Ok(duplicates::full_hash(original)? == uncached_hash(copy)?)
+}
+
+/// Sin pasar por la caché de Windows. A cambio pide leer por bloques enteros y
+/// en memoria alineada.
+#[cfg(windows)]
+fn uncached_hash(path: &Path) -> CvResult<blake3::Hash> {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    const FILE_FLAG_NO_BUFFERING: u32 = 0x2000_0000;
+    const ALIGNMENT: usize = 4096;
+    const BLOCK: usize = 1024 * 1024;
+
+    let opened = File::options().read(true).custom_flags(FILE_FLAG_NO_BUFFERING).open(path);
+    /* Alguna unidad de red no lo admite: ahí vale la lectura de siempre. */
+    let Ok(mut file) = opened else {
+        return duplicates::full_hash(path);
+    };
+    let mut memory = vec![0u8; BLOCK + ALIGNMENT];
+    let start = memory.as_ptr().align_offset(ALIGNMENT);
+    let block = &mut memory[start..start + BLOCK];
+    let mut hasher = blake3::Hasher::new();
+    loop {
+        match file.read(block) {
+            Ok(0) => return Ok(hasher.finalize()),
+            Ok(read) => hasher.update(&block[..read]),
+            Err(_) => return duplicates::full_hash(path),
+        };
+    }
+}
+
+#[cfg(not(windows))]
+fn uncached_hash(path: &Path) -> CvResult<blake3::Hash> {
+    duplicates::full_hash(path)
+}
+
+/// Compara la copia con el original byte a byte, por su huella.
+///
+/// La copia se lee **del disco** y no de la memoria de Windows, que acaba de
+/// escribirla y diría que está perfecta aunque el disco no la tuviera.
+fn verify_content(source: &Path, partial: &Path) -> CvResult<()> {
+    if same_content_on_disk(source, partial)? {
+        return Ok(());
+    }
+    Err(CvError::Unreadable {
+        path: partial.to_path_buf(),
+        detail: Some("la copia no es igual al original".into()),
+    })
+}
+
 /// Deja el parcial listo para llamarse por su nombre: editable, con la
 /// fecha del original y **en el disco**, no en un búfer.
 ///
@@ -351,6 +405,22 @@ pub fn free_keep_both_path(destination: &Path) -> CvResult<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_is_checked_against_the_disk() {
+        let root = crate::test_support::TempRoot::new("comprobar");
+        for size in [0, 1, 4096, 1_048_576, 2_500_001] {
+            let bytes: Vec<u8> = (0..size).map(|n| (n % 251) as u8).collect();
+            let original = root.file("a.jpg", &bytes);
+            let copy = root.file("b.jpg", &bytes);
+            assert!(same_content_on_disk(&original, &copy).unwrap(), "{size}");
+        }
+        let original = root.file("a.jpg", &[7; 9000]);
+        let mut bytes = vec![7; 9000];
+        bytes[8999] = 8;
+        let copy = root.file("b.jpg", &bytes);
+        assert!(!same_content_on_disk(&original, &copy).unwrap());
+    }
     use crate::test_support::TempRoot;
 
     fn no_cancel() -> AtomicBool {
@@ -363,7 +433,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"unos bytes");
         let dest = fx.path().join("out/2012/September/DSC01234.JPG");
 
-        let landed = copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
+        let landed = copy_file(&source, &dest, Placement::Replace, false, &no_cancel()).unwrap();
 
         assert_eq!(landed, dest);
         assert_eq!(fs::read(&dest).unwrap(), b"unos bytes");
@@ -378,7 +448,7 @@ mod tests {
         let before = fs::metadata(&source).unwrap();
         let (size, mtime) = (before.len(), before.modified().unwrap());
 
-        copy_file(&source, &fx.path().join("out/DSC01234.JPG"), Placement::Replace, &no_cancel()).unwrap();
+        copy_file(&source, &fx.path().join("out/DSC01234.JPG"), Placement::Replace, false, &no_cancel()).unwrap();
 
         let after = fs::metadata(&source).expect("el origen sigue existiendo");
         assert_eq!(after.len(), size);
@@ -394,7 +464,7 @@ mod tests {
 
         // Un destino imposible: el padre es un archivo, no una carpeta.
         let blocker = fx.file("out", b"no soy una carpeta");
-        let result = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, &no_cancel());
+        let result = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, false, &no_cancel());
 
         assert!(result.is_err());
         assert!(source.exists(), "el origen sobrevive al fallo");
@@ -410,7 +480,7 @@ mod tests {
         let expected = fs::metadata(&source).unwrap().modified().unwrap();
 
         let dest = fx.path().join("out/DSC01234.JPG");
-        copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::Replace, false, &no_cancel()).unwrap();
 
         assert_eq!(fs::metadata(&dest).unwrap().modified().unwrap(), expected);
     }
@@ -426,7 +496,7 @@ mod tests {
         fs::set_permissions(&source, permissions).unwrap();
 
         let dest = fx.path().join("out/DSC01234.JPG");
-        copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel()).unwrap();
 
         assert_eq!(fs::read(&dest).unwrap(), b"protegida");
         assert!(!fs::metadata(&dest).unwrap().permissions().readonly());
@@ -439,7 +509,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"nueva");
         let dest = fx.file("out/DSC01234.JPG", b"la que estaba");
 
-        let landed = copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).unwrap();
+        let landed = copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel()).unwrap();
 
         assert!(landed.ends_with("DSC01234 (2).JPG"));
         assert_eq!(fs::read(&dest).unwrap(), b"la que estaba");
@@ -453,7 +523,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let dest = fx.path().join("c".repeat(120)).join("d".repeat(120)).join("DSC01234.JPG");
 
-        assert!(copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).is_ok());
+        assert!(copy_file(&source, &dest, Placement::KeepBoth, false, &no_cancel()).is_ok());
         assert!(dest.exists());
     }
 
@@ -464,7 +534,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let blocker = fx.file("out", b"archivo, no carpeta");
 
-        let _ = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, &no_cancel());
+        let _ = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, false, &no_cancel());
 
         let leftovers: Vec<_> = walkdir::WalkDir::new(fx.path())
             .into_iter()
@@ -489,7 +559,7 @@ mod tests {
         // entero: la cancelación solo corta en el camino por bloques.
         // Lo que importa es que si falla, el destino no exista.
         let blocker = fx.file("blocked", b"archivo");
-        let _ = copy_file(&source, &blocker.join("x.JPG"), Placement::Replace, &cancel);
+        let _ = copy_file(&source, &blocker.join("x.JPG"), Placement::Replace, false, &cancel);
 
         assert!(!dest.exists());
     }
@@ -583,7 +653,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let dest = fx.path().join("out/2012/September/Photos/DSC01234.JPG");
 
-        copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::Replace, false, &no_cancel()).unwrap();
 
         assert!(dest.exists());
     }

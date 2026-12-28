@@ -19,10 +19,12 @@
 //! `strings.ts`.
 
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufReader, Read};
 use std::path::Path;
 
-use crate::metadata::local_time;
+use crate::media::{formats, wic};
+use crate::library::details::Details;
+use crate::metadata::{local_time, model, video};
 
 use exif::{DateTime, In, Tag, Value};
 use serde::Serialize;
@@ -74,12 +76,16 @@ impl ExifData {
 /// Con `BufReader`: `kamadak-exif` para de leer al acabar la cabecera, así
 /// que un JPEG de 12 MB no se carga entero para sacar cuatro campos.
 pub fn read(path: &Path) -> ExifData {
-    let mut data = from_exif(path).unwrap_or_default();
+    let mut data = if formats::kind_for_path(path) == formats::MediaKind::Video {
+        from_video(video::read(path))
+    } else {
+        from_exif(path).unwrap_or_default()
+    };
 
     // Las dimensiones también salen de la cabecera de la imagen, que es
     // barato, y muchas cámaras viejas no escriben PixelXDimension.
     if data.width.is_none() || data.height.is_none() {
-        if let Ok((w, h)) = image::image_dimensions(path) {
+        if let Some((w, h)) = dimensions(path) {
             data.width = Some(w);
             data.height = Some(h);
         }
@@ -96,6 +102,68 @@ pub fn read(path: &Path) -> ExifData {
     data
 }
 
+/// Lo que mide una foto sin EXIF. Con el principio del archivo basta; un RAW o
+/// un TIFF que guarde sus datos al final se queda sin medida, no sin foto.
+fn dimensions(path: &Path) -> Option<(u32, u32)> {
+    const HEAD: u64 = 1024 * 1024;
+    if formats::kind_for_path(path) != formats::MediaKind::Image {
+        return None;
+    }
+    let mut head = Vec::new();
+    File::open(path).ok()?.take(HEAD).read_to_end(&mut head).ok()?;
+    wic::dimensions(&head).or_else(|| {
+        let reader = image::ImageReader::new(std::io::Cursor::new(&head)).with_guessed_format().ok()?;
+        reader.into_dimensions().ok()
+    })
+}
+
+/// Lo justo para ordenar y agrupar una biblioteca entera.
+///
+/// Un RAW se lee solo por el principio, que es donde están los datos: el
+/// lector de EXIF cargaría los 25 MB en memoria.
+pub fn brief(path: &Path) -> Details {
+    const HEAD: u64 = 512 * 1024;
+    let Ok(file) = File::open(path) else {
+        return Details::default();
+    };
+    let mut reader = BufReader::new(file.take(HEAD));
+    let mut head = Vec::new();
+    if reader.read_to_end(&mut head).is_err() {
+        return Details::default();
+    }
+    let found = exif::Reader::new()
+        .continue_on_error(true)
+        .read_from_container(&mut std::io::Cursor::new(&head))
+        .or_else(|error| error.distill_partial_result(|_| {}))
+        .ok();
+    let uint = |tag| found.as_ref()?.get_field(tag, In::PRIMARY)?.value.get_uint(0);
+    let text = |tag| found.as_ref().and_then(|exif| text_of(exif, tag));
+
+    let mut size = uint(Tag::PixelXDimension).zip(uint(Tag::PixelYDimension));
+    if size.is_none() {
+        size = wic::dimensions(&head);
+    }
+    Details {
+        taken_at: found.as_ref().and_then(taken_at),
+        width: size.map(|(width, _)| width),
+        height: size.map(|(_, height)| height),
+        camera: model::label(text(Tag::Make).as_deref(), text(Tag::Model).as_deref()),
+        duration: None,
+    }
+}
+
+fn text_of(exif: &exif::Exif, tag: Tag) -> Option<String> {
+    let raw = exif.get_field(tag, In::PRIMARY)?.display_value().to_string();
+    // Una cadena vacía es lo mismo que no tenerla, y hay cámaras que
+    // escriben `Make` en blanco en vez de omitirlo.
+    let cleaned = raw.trim().trim_matches('"').trim().to_string();
+    (!cleaned.is_empty()).then_some(cleaned)
+}
+
+fn taken_at(exif: &exif::Exif) -> Option<String> {
+    datetime(exif, Tag::DateTimeOriginal).or_else(|| datetime(exif, Tag::DateTimeDigitized))
+}
+
 /// Solo `Make` y `Model`, sin las lecturas de más que hace [`read`].
 ///
 /// Para deducir el modelo de cámara de una tarjeta (`metadata::model`) se
@@ -110,20 +178,34 @@ pub fn camera_tags(path: &Path) -> (Option<String>, Option<String>) {
     }
 }
 
+/// Un vídeo no trae EXIF, pero lo que sabe Windows cabe en la misma ficha.
+fn from_video(info: video::VideoInfo) -> ExifData {
+    let field = |tag: &str, value: Option<String>| {
+        value.map(|value| ExifField { tag: tag.into(), ifd: "video".into(), value })
+    };
+    ExifData {
+        width: info.width,
+        height: info.height,
+        fields: [
+            field("Duration", info.duration.map(|seconds| seconds.to_string())),
+            field("FrameRate", info.frame_rate.map(|rate| rate.to_string())),
+            field("Bitrate", info.bitrate.map(|bits| bits.to_string())),
+            field("Codec", info.codec),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
+        ..ExifData::default()
+    }
+}
+
 /// `None` si el archivo no se abre o no trae EXIF. No es un error.
 fn from_exif(path: &Path) -> Option<ExifData> {
     let file = File::open(path).ok()?;
     let mut reader = BufReader::new(file);
     let exif = exif::Reader::new().read_from_container(&mut reader).ok()?;
 
-    let text = |tag: Tag| -> Option<String> {
-        let field = exif.get_field(tag, In::PRIMARY)?;
-        let raw = field.display_value().to_string();
-        let cleaned = raw.trim().trim_matches('"').trim().to_string();
-        // Una cadena vacía es lo mismo que no tenerla, y hay cámaras que
-        // escriben `Make` en blanco en vez de omitirlo.
-        (!cleaned.is_empty()).then_some(cleaned)
-    };
+    let text = |tag: Tag| text_of(&exif, tag);
 
     let uint = |tag: Tag| -> Option<u32> {
         exif.get_field(tag, In::PRIMARY)?.value.get_uint(0)
@@ -156,8 +238,7 @@ fn from_exif(path: &Path) -> Option<ExifData> {
         exposure_time: rational(Tag::ExposureTime).map(|(n, d)| format_shutter(n, d)),
         f_number: rational(Tag::FNumber).and_then(|(n, d)| ratio(n, d)),
         focal_length: rational(Tag::FocalLength).and_then(|(n, d)| ratio(n, d)),
-        taken_at: datetime(&exif, Tag::DateTimeOriginal)
-            .or_else(|| datetime(&exif, Tag::DateTimeDigitized)),
+        taken_at: taken_at(&exif),
         date_is_fallback: false,
     })
 }

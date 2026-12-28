@@ -26,7 +26,8 @@ use std::path::{Path, PathBuf};
 ///     píxeles salen de otro decodificador y de otra cadena de reducción
 ///     —de 576×432 a 256 en vez de 4608×3456 a 256— así que el resultado
 ///     cambia aunque el tamaño final sea el mismo.
-pub const CACHE_VERSION: u32 = 4;
+/// v5: decodifica Windows, con el perfil de color aplicado y calidad 93.
+pub const CACHE_VERSION: u32 = 5;
 
 /// `blake3(path ‖ mtime ‖ size ‖ target ‖ forma ‖ CACHE_VERSION)`.
 ///
@@ -77,7 +78,7 @@ pub fn cache_path(root: &Path, key: &str) -> PathBuf {
 /// sirve al instante, y el usuario sigue oyendo la ardilla con el código
 /// ya corregido. Las copias malas se quedan huérfanas y la purga se las
 /// lleva por presupuesto.
-pub const PLAYABLE_VERSION: u32 = 2;
+pub const PLAYABLE_VERSION: u32 = 3;
 
 /// La clave de la copia reproducible de un vídeo.
 ///

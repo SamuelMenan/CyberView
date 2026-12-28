@@ -16,11 +16,12 @@ use cyberview_lib::import::planner::{self, ImportEntry};
 use cyberview_lib::import::runner::{self, ImportSink};
 
 /// Los únicos que pueden escribir, y dónde lo hacen.
-const WRITERS: [&str; 5] = [
+const WRITERS: [&str; 6] = [
     "cache/playable.rs", // la caché
     "cache/purge.rs",    // la caché
     "cache/store.rs",    // la caché
     "import/copier.rs",  // el destino de la importación
+    "library/file.rs",   // los datos de la aplicación y la carpeta Imágenes
     "log.rs",            // el registro, en los datos de la aplicación
 ];
 
@@ -115,7 +116,7 @@ fn a_whole_import_leaves_the_card_exactly_as_it_was() {
         let plan = planner::plan(&sources, &out, "{type}", "p".into(), &mut ()).unwrap();
         let answers: HashMap<_, _> =
             plan.entries.iter().map(|e| (e.id.clone(), resolution)).collect();
-        let summary = runner::run(&plan, &answers, &AtomicBool::new(false), &mut Silent);
+        let summary = runner::run(&plan, &answers, true, &AtomicBool::new(false), &mut Silent);
         assert_eq!(summary.failed, 0);
     }
 

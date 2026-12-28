@@ -9,7 +9,8 @@ use crate::cache::store::ThumbCache;
 use crate::error::CvError;
 use crate::filesystem::paths;
 use crate::media::thumbnail::{self, Shape};
-use crate::media::{formats, shell_thumb};
+use crate::media::formats::{self, MediaKind};
+use crate::media::shell_thumb;
 
 /// De dónde salen los píxeles.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -81,19 +82,23 @@ pub fn serve(cache: &ThumbCache, request: &ThumbRequest) -> Result<Vec<u8>, CvEr
 
     let mtime = paths::modified_ms(&metadata).unwrap_or(0);
 
-    let key = cache_key(
-        &request.path,
-        mtime,
-        metadata.len(),
-        request.target,
-        request.shape.is_whole(),
-    );
+    let key_at = |target| cache_key(&request.path, mtime, metadata.len(), target, request.shape.is_whole());
+    let key = key_at(request.target);
+    sizes::note(request.target);
 
     if let Some(hit) = cache.get(&key) {
         return Ok(hit);
     }
 
-    let bytes = generate(&request.path, request.target, request.shape)?;
+    /* Una más grande ya hecha evita volver a leer la tarjeta: al pasar de L a M
+     * la cuadrícula sale entera del disco del PC. */
+    let bigger = sizes::above(request.target).into_iter().find_map(|target| cache.get(&key_at(target)));
+    let bytes = match bigger.and_then(|big| {
+        thumbnail::generate_from_bigger(&big, &request.path, request.target, request.shape).ok()
+    }) {
+        Some(bytes) => bytes,
+        None => generate(&request.path, request.target, request.shape)?,
+    };
 
     /* Que no se pueda guardar no invalida la miniatura: se sirve igual y
      * se regenerará la próxima vez. Un disco lleno hace la galería lenta,
@@ -103,39 +108,87 @@ pub fn serve(cache: &ThumbCache, request: &ThumbRequest) -> Result<Vec<u8>, CvEr
     Ok(bytes)
 }
 
+/// Los tamaños que se han pedido desde que arrancó el programa: son unos pocos
+/// —los tres pasos y el panel— y dicen dónde buscar una miniatura mayor.
+mod sizes {
+    use std::sync::{Mutex, PoisonError};
+
+    static SEEN: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    const MAX: usize = 16;
+
+    pub fn note(target: u32) {
+        let mut seen = SEEN.lock().unwrap_or_else(PoisonError::into_inner);
+        if !seen.contains(&target) && seen.len() < MAX {
+            seen.push(target);
+            seen.sort_unstable();
+        }
+    }
+
+    /// Los bastante mayores como para que reducirlos dé una imagen nítida, del
+    /// más cercano al más lejano.
+    pub fn above(target: u32) -> Vec<u32> {
+        let seen = SEEN.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.iter().copied().filter(|&size| size >= target + target / 3).collect()
+    }
+}
+
 /// El nivel que toca según lo que sea el archivo.
 ///
-/// Una foto se decodifica (nivel 4). Un vídeo no: el crate `image` no
-/// abre un MP4 y ffmpeg está descartado en `PLAN.md` §8. Para un vídeo
-/// hay dos intentos, en este orden y por este motivo:
+/// Para un vídeo hay dos intentos. Primero el fotograma que saca Windows, el
+/// del Explorador, que es grande y nítido. Si no puede, el `.THM` que dejó la
+/// cámara al lado: 160×120, borroso en una celda, pero siempre es la imagen.
 ///
-///   1. **el `.THM` hermano** — lo escribió la cámara, es un JPEG y no
-///      hay que decodificar nada. Instantáneo y exacto.
-///   2. **la miniatura del Shell** — la que enseña el Explorador. Cuesta
-///      más (decodifica un fotograma de verdad, a veces con código de
-///      terceros) pero cubre justo lo que el `.THM` no: los MP4 modernos,
-///      que no traen hermano.
-///
-/// Si fallan los dos, no hay miniatura. Sale por el 404 de siempre, así
-/// que el frontend lo ve igual que cualquier otro fallo y pasa al
-/// siguiente nivel de SU cascada —el fotograma en un `<video>`— por su
-/// cuenta.
+/// Si fallan los dos, sale por el 404 de siempre y el frontend prueba con el
+/// fotograma de un `<video>`.
 fn generate(path: &Path, target: u32, shape: Shape) -> Result<Vec<u8>, CvError> {
-    if formats::can_decode(path) {
-        return thumbnail::generate(path, target, shape);
+    if formats::kind_for_path(path) == MediaKind::Image {
+        /* Sin el códec de HEIC, Windows puede tener aun así una miniatura. */
+        return thumbnail::generate(path, target, shape).or_else(|error| {
+            let image = shell_thumb::grab(path).map_err(|_| error)?;
+            thumbnail::generate_from_image(&image, path, target, shape)
+        });
+    }
+    match shell_thumb::grab(path) {
+        Ok(image) => thumbnail::generate_from_image(&image, path, target, shape),
+        Err(error) => match thumbnail::sidecar_for(path) {
+            Some(sidecar) => thumbnail::generate_from_sidecar(&sidecar, target, shape),
+            None => Err(error),
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{jpeg_of, TempRoot};
+
+    /// La prueba es que el archivo ya no está: solo puede salir de la caché.
+    #[test]
+    fn a_smaller_size_comes_from_the_bigger_one_already_made() {
+        let root = TempRoot::new("cascada");
+        let cache = ThumbCache::new(root.path());
+        let photo = root.file("DSC1.JPG", &jpeg_of(1600, 1200));
+        let ask = |target| ThumbRequest { path: photo.clone(), target, shape: Shape::Whole, source: Source::Full };
+
+        serve(&cache, &ask(900)).unwrap();
+        let before = std::fs::metadata(&photo).unwrap();
+        /* Mismo tamaño y fecha, otro contenido: leerlo daría error. */
+        std::fs::write(&photo, vec![0; before.len() as usize]).unwrap();
+        std::fs::File::options().write(true).open(&photo).unwrap().set_modified(before.modified().unwrap()).unwrap();
+
+        let small = image::load_from_memory(&serve(&cache, &ask(300)).unwrap()).unwrap();
+        assert_eq!((small.width(), small.height()), (300, 225));
     }
 
-    if let Some(sidecar) = thumbnail::sidecar_for(path) {
-        return thumbnail::generate_from_sidecar(&sidecar, target, shape);
+    #[test]
+    fn a_raw_shows_the_photo_the_camera_put_inside() {
+        let root = TempRoot::new("raw");
+        let raw = [b"NOTIFF".as_slice(), &jpeg_of(160, 120), &[9; 500], &jpeg_of(2000, 1500)].concat();
+        let path = root.file("IMG_0001.CR2", &raw);
+        let thumb = generate(&path, 400, Shape::Whole).unwrap();
+        let image = image::load_from_memory(&thumb).unwrap();
+        assert_eq!((image.width(), image.height()), (400, 300));
+        let full = crate::media::photo::developed(&path, &ThumbCache::new(root.path())).unwrap();
+        assert_eq!(full, jpeg_of(2000, 1500), "sin recomprimir");
     }
-
-    /* Y si no hay hermano, se le pregunta a Windows.
-     *
-     * Este nivel no estaba en `PLAN.md` §8 y lo puso el aparato de
-     * verdad: la sonda del visor demostró que WebView2 abre estos `.MP4`,
-     * los reproduce **con sonido** y deja `videoWidth` a cero — no sabe
-     * decodificar la pista de imagen. Windows sí, y es la miniatura que
-     * ya enseña el Explorador. Ver `shell_thumb`. */
-    let image = shell_thumb::grab(path)?;
-    thumbnail::generate_from_image(&image, path, target, shape)
 }

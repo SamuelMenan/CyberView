@@ -64,6 +64,10 @@ pub struct MediaItem {
     /// no es motivo para perder el archivo.
     pub modified: Option<u64>,
     pub kind: MediaKind,
+    /// Estrellas, de 0 a 5. Las pone `app::scan`: el escáner no sabe de ellas.
+    pub rating: u8,
+    /// Ya se copió al PC alguna vez. También lo pone `app::scan`.
+    pub imported: bool,
 }
 
 /// El recuento final. Viaja en `scan:finished`.
@@ -198,6 +202,8 @@ pub fn scan_many(roots: &[PathBuf], cancel: &AtomicBool, sink: &mut impl ScanSin
             size: metadata.len(),
             modified: crate::filesystem::paths::modified_ms(&metadata),
             kind,
+            rating: 0,
+            imported: false,
         });
 
         if batch.len() >= BATCH_SIZE {

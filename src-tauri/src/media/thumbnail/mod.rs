@@ -16,24 +16,22 @@
 //! De este módulo solo salen bytes JPEG. No decide dónde se guardan ni
 //! quién los pide.
 
-mod embedded;
+pub(crate) mod embedded;
 mod fit;
-mod scaled;
 mod sidecar;
 #[cfg(test)]
 mod tests;
 
-use std::io::Cursor;
 use std::path::Path;
 
 use image::DynamicImage;
 
 use embedded::{apply_orientation, embedded_preview, read_orientation};
 use fit::fit;
-use scaled::scaled_jpeg;
 
 use crate::error::{CvError, CvResult};
-use crate::media::formats;
+use crate::media::wic::Detail;
+use crate::media::{formats, photo};
 
 pub use sidecar::sidecar_for;
 
@@ -49,7 +47,17 @@ pub use sidecar::sidecar_for;
 /// los tres componentes, o sea 4:4:4. Se comprobó en su fuente antes de
 /// tocar este número, porque un 4:2:0 habría sido la causa más probable
 /// y subir la calidad no lo habría arreglado.
-const JPEG_QUALITY: u8 = 90;
+///
+/// Y a 93 desde que la decodificación cuesta la mitad: en una pantalla densa
+/// el 90 todavía dejaba grano alrededor de los bordes finos.
+const JPEG_QUALITY: u8 = 93;
+
+/// Cuánto más grande que el objetivo se decodifica, en fracción.
+///
+/// El códec reduce promediando bloques, que es rápido y algo blando; el último
+/// tramo lo hace Lanczos, que es el que da la nitidez. Con el tamaño casi justo
+/// no le quedaba nada que afinar.
+const MARGIN: (u32, u32) = (3, 2);
 
 /// El tamaño se pide **en píxeles exactos**, dentro de un rango.
 ///
@@ -107,41 +115,17 @@ impl Shape {
 
 /// Decodifica, rota y redimensiona. Devuelve JPEG.
 ///
-/// Aquí viven los niveles 4 y 3, **en ese orden**, y con el archivo leído
-/// una sola vez: la vista previa del IFD1 sale del mismo buffer que la
-/// imagen principal, así que no cuesta ni una lectura de disco.
-///
-/// El orden está invertido respecto a `PLAN.md` §8 a propósito. Ver
-/// `embedded::embedded_preview`.
+/// Con el archivo leído una sola vez: si la imagen principal no se puede
+/// abrir —truncada, con sectores malos— la vista previa que la cámara dejó en
+/// la cabecera sale del mismo buffer. Ampliada se ve mal; se ve, que es toda
+/// la diferencia con una celda rota.
 pub fn generate(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
-    if !formats::can_decode(path) {
+    if formats::kind_for_path(path) != formats::MediaKind::Image {
         return Err(CvError::UnsupportedFormat { path: path.to_path_buf() });
     }
-
     let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
-
-    /* El atajo: decodificar a escala reducida. Ver `scaled_jpeg`.
-     *
-     * Solo sirve para JPEG, que es lo que hay en una tarjeta de cámara, y
-     * devuelve `None` en cuanto algo no encaja. Lo de abajo sigue siendo
-     * el camino general. */
-    if let Some(decoded) = scaled_jpeg(&bytes, target, shape) {
-        let oriented = apply_orientation(decoded, read_orientation(&bytes));
-        return encode_jpeg(&fit(&oriented, target, shape), path);
-    }
-
-    match decode_and_fit_bytes(&bytes, path, target, shape) {
-        Ok(thumb) => Ok(thumb),
-
-        /* Nivel 3: la imagen principal no se pudo decodificar —truncada,
-         * con sectores malos— pero la cabecera sobrevivió. Hasta ahora
-         * esto era una celda rota. Ampliada se ve mal; se ve, que es toda
-         * la diferencia. */
-        Err(error) => match decode_preview(&bytes, path, target, shape) {
-            Some(thumb) => Ok(thumb),
-            None => Err(error),
-        },
-    }
+    decode_and_fit(&bytes, path, target, shape)
+        .or_else(|error| decode_preview(&bytes, path, target, shape).ok_or(error))
 }
 
 /// La vista previa del IFD1, servida a propósito y no como recurso.
@@ -170,7 +154,7 @@ fn decode_preview(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> Optio
     let preview = embedded_preview(bytes)?;
     let decoded = image::load_from_memory(&preview).ok()?;
     let oriented = apply_orientation(decoded, read_orientation(bytes));
-    encode_jpeg(&fit(&oriented, target, shape), path).ok()
+    encode_jpeg(&fit(&oriented, target, shape), path, JPEG_QUALITY).ok()
 }
 
 /// Lo mismo, pero sin el filtro de extensión.
@@ -183,11 +167,19 @@ fn decode_preview(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> Optio
 /// Saltarse el filtro no abre ninguna puerta. El filtro protege contra una
 /// RUTA elegida por la página, y aquí la ruta no la elige nadie: sale de
 /// `sidecar_for`, que solo cambia la extensión de un vídeo ya validado. El
-/// formato real lo decide `image::load_from_memory` mirando los bytes, así
+/// formato real lo decide el decodificador mirando los bytes, así
 /// que un `.THM` que no fuera un JPEG fallaría igual que cualquier otra
 /// cosa.
 pub fn generate_from_sidecar(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
-    decode_and_fit(path, target, shape)
+    let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
+    decode_and_fit(&bytes, path, target, shape)
+}
+
+/// Desde otra miniatura más grande del mismo archivo, que ya está derecha.
+pub fn generate_from_bigger(bigger: &[u8], path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
+    let image = photo::open(bigger, Detail::Full)
+        .map_err(|detail| CvError::Unreadable { path: path.to_path_buf(), detail: Some(detail) })?;
+    encode_jpeg(&fit(&image, target, shape), path, JPEG_QUALITY)
 }
 
 /// El mismo final del camino para una imagen que ya viene decodificada.
@@ -204,43 +196,31 @@ pub fn generate_from_image(
     target: u32,
     shape: Shape,
 ) -> CvResult<Vec<u8>> {
-    encode_jpeg(&fit(image, target, shape), path)
+    encode_jpeg(&fit(image, target, shape), path, JPEG_QUALITY)
 }
 
-fn decode_and_fit(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
-    let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
-    decode_and_fit_bytes(&bytes, path, target, shape)
+fn decode_and_fit(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
+    /* Solo los píxeles que hacen falta. Al recortar un cuadrado manda el lado
+     * corto; al encajar la imagen entera, el largo. */
+    let detail = Detail::AtLeast {
+        target: target.saturating_mul(MARGIN.0).div_ceil(MARGIN.1),
+        shorter_side: !shape.is_whole(),
+    };
+    let image = photo::decode(bytes, path, detail)?;
+    encode_jpeg(&fit(&image, target, shape), path, JPEG_QUALITY)
 }
 
-/// Lo mismo, con el archivo ya leído. `generate` lo necesita para no
-/// leerlo dos veces: el nivel 3 sale del mismo buffer.
-fn decode_and_fit_bytes(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
-    /* Un archivo de 0 bytes o truncado no tumba nada: sale como
-     * `unreadable` y la celda muestra miniatura de error (SPEC §8). El
-     * `detail` guarda lo que dijo el decodificador, para el log. */
-    let decoded = image::load_from_memory(bytes).map_err(|e| CvError::Unreadable {
+pub(crate) fn encode_jpeg(image: &DynamicImage, path: &Path, quality: u8) -> CvResult<Vec<u8>> {
+    let mut out = Vec::new();
+    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
+    /* A RGB8 antes de codificar: el codificador rechaza el alfa. */
+    let written = match image {
+        DynamicImage::ImageRgb8(rgb) => rgb.write_with_encoder(encoder),
+        other => other.to_rgb8().write_with_encoder(encoder),
+    };
+    written.map_err(|e| CvError::Unreadable {
         path: path.to_path_buf(),
         detail: Some(e.to_string()),
     })?;
-
-    let oriented = apply_orientation(decoded, read_orientation(bytes));
-
-    encode_jpeg(&fit(&oriented, target, shape), path)
-}
-
-fn encode_jpeg(image: &DynamicImage, path: &Path) -> CvResult<Vec<u8>> {
-    let mut out = Cursor::new(Vec::new());
-
-    /* A RGB8 antes de codificar: un PNG con alfa llega como RGBA y el
-     * codificador JPEG lo rechaza. Sin esto, cada PNG con transparencia
-     * saldría con miniatura de error. */
-    let rgb = DynamicImage::ImageRgb8(image.to_rgb8());
-
-    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, JPEG_QUALITY);
-    rgb.write_with_encoder(encoder).map_err(|e| CvError::Unreadable {
-        path: path.to_path_buf(),
-        detail: Some(e.to_string()),
-    })?;
-
-    Ok(out.into_inner())
+    Ok(out)
 }

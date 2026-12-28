@@ -12,13 +12,15 @@ use crate::filesystem::drives::Drive;
 use crate::filesystem::scanner::{MediaItem, ScanTotals};
 use crate::import::copier::FileOutcome;
 use crate::import::runner::ImportSummary;
+use crate::library::details::ItemDetails;
 
-pub const ALL: [&str; 15] = [
+pub const ALL: [&str; 16] = [
     "scan:started",
     "scan:batch",
     "scan:progress",
     "scan:finished",
     "scan:camera",
+    "scan:details",
     "scan:error",
     "import:planning",
     "import:file",
@@ -42,6 +44,7 @@ pub enum Event {
     /// no se sabe, y **no inventar** detección de hardware.
     ScanCamera { scan_id: String, model: Option<String> },
     /// Va el código y no la frase: se emite una vez por entrada ilegible.
+    ScanDetails { scan_id: String, items: Vec<ItemDetails>, done: bool },
     ScanError { scan_id: String, path: Option<PathBuf>, code: &'static str },
 
     ImportPlanning { request_id: String, done: u64, total: u64 },
@@ -68,6 +71,7 @@ impl Event {
             Self::ScanProgress { .. } => "scan:progress",
             Self::ScanFinished { .. } => "scan:finished",
             Self::ScanCamera { .. } => "scan:camera",
+            Self::ScanDetails { .. } => "scan:details",
             Self::ScanError { .. } => "scan:error",
             Self::ImportPlanning { .. } => "import:planning",
             Self::ImportFile { .. } => "import:file",

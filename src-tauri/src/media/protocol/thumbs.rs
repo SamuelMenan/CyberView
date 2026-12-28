@@ -79,6 +79,9 @@ fn parse(uri: &str) -> Option<ThumbRequest> {
         None => (Shape::Square, rest),
     };
 
+    /* Tras el `?` va el escaneo del que sale la petición: dos tarjetas con la
+     * misma letra y los mismos nombres no son las mismas fotos. */
+    let rest = rest.split('?').next()?;
     let (size, encoded) = rest.split_once('/')?;
 
     let target: u32 = size.parse().ok()?;
