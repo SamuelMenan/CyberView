@@ -21,7 +21,7 @@ export default function LibraryRail<T extends string>({ tabs, active, onSelect, 
         <button
           key={tab.id}
           type="button"
-          className={`rail-tab${tab.id === active ? " is-active" : ""}${tab.id === "all" ? " rail-section-title" : ""}`}
+          className={`rail-tab${tab.id === active ? " is-active" : ""}`}
           aria-current={tab.id === active ? "page" : undefined}
           /* Apagada, no escondida: que exista dice qué va a poder hacerse. */
           disabled={tab.disabled}

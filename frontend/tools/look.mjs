@@ -43,8 +43,8 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const label = (text) => `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll("[aria-label]")].find(e => e.getAttribute("aria-label") === ${JSON.stringify(text)}))).click()`;
 const text = (value) => `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll("button")].find(e => e.textContent.trim() === ${JSON.stringify(value)}))).click()`;
 const open = (name) => `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll(".cell")].find(e => e.textContent.includes(${JSON.stringify(name)})))).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`;
-const viaMenu = (name) => [
-  `(() => { const t = document.querySelector("button[aria-haspopup=menu]:not([role=menuitem])"); const bar = [...document.querySelectorAll("[role=menubar] [role=menuitem]")].find(e => e.textContent.trim() === "Tools"); (bar ?? t).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })); })()`,
+const viaMenu = (name, title = "Tools") => [
+  `(() => { const t = document.querySelector("button[aria-haspopup=menu]:not([role=menuitem])"); const bar = [...document.querySelectorAll("[role=menubar] [role=menuitem]")].find(e => e.textContent.trim() === ${JSON.stringify(title)}); (bar ?? t).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })); })()`,
   `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll("[role=menu] [role=menuitem]")].find(e => e.textContent.trim().startsWith(${JSON.stringify(name)})))).click()`,
 ];
 const PHOTO = open("DSC01233.JPG");
@@ -64,6 +64,7 @@ const SCREENS = {
   ajustes: { steps: [text("SETTINGS")] },
   cache: { steps: viaMenu("Cache") },
   diagnostico: { steps: viaMenu("Diagnostics") },
+  acerca: { steps: viaMenu("About", "Help") },
   menu: { steps: viaMenu("Cache").slice(0, 1) },
 };
 const CASES = [];
@@ -87,6 +88,7 @@ function fakeBackend(mode) {
     "plugin:window|outer_position": () => ({ x: 100, y: 100 }),
     "plugin:window|inner_position": () => ({ x: 103, y: 104 }),
     "plugin:event|listen": () => ++next,
+    "plugin:app|version": () => "1.0.0",
     detect_camera: () => "SONY DSC-H70",
     set_window_shape: ({ points }) => { window.__look.shape = points; return null; },
     clear_window_shape: () => { window.__look.shape = "rectangulo"; return null; },

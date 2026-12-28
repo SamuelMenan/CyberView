@@ -17,7 +17,8 @@ export type View =
   | "settings"
   | "viewer"
   | "cache"
-  | "diagnostics";
+  | "diagnostics"
+  | "about";
 
 /* Qué enseña la biblioteca. Vive aquí y no en `library.ts` porque es una
  * preferencia de pantalla: cambiar de filtro no toca los archivos

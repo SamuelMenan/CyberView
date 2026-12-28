@@ -1,4 +1,5 @@
 import AppShell from "./AppShell";
+import AboutView from "../features/about/AboutView";
 import CacheView from "../features/cache/CacheView";
 import DiagnosticsView from "../features/diagnostics/DiagnosticsView";
 import HomeView from "../features/source/HomeView";
@@ -29,6 +30,7 @@ const VIEWS = {
   viewer: ViewerView,
   cache: CacheView,
   diagnostics: DiagnosticsView,
+  about: AboutView,
 } as const;
 
 export default function App() {

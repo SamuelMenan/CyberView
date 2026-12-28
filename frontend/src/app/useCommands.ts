@@ -34,6 +34,7 @@ export function useCommands(): Commands {
     settings: () => setView("settings"),
     cache: () => setView("cache"),
     diagnostics: () => setView("diagnostics"),
+    about: () => setView("about"),
     exit: () => void closeWindow(),
   }), [card, enterFull, hasMedia, openSource, pickAndScan, rescan, setFilter, setView]);
 }

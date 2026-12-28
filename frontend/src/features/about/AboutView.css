@@ -1,0 +1,42 @@
+/* Help → About. Sobre el escenario negro, así que es INTERIOR. */
+
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--cv-grid-2);
+  height: 100%;
+  padding: var(--cv-grid-4);
+  overflow-y: auto;
+  text-align: center;
+}
+
+/* Solo el emblema: el «Cyber» del rótulo es gris oscuro y sobre negro no
+ * se lee, así que el nombre va escrito debajo. */
+.about-logo {
+  object-view-box: inset(42px 95px 90px 103px);
+  width: calc(96 * var(--cv-u));
+  height: auto;
+}
+
+.about-name {
+  font-size: calc(18 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.about-version {
+  min-height: var(--cv-lh-tech);
+  font: var(--cv-fs-tech) var(--cv-font-tech);
+  color: var(--cv-osd);
+}
+
+.about-text {
+  max-width: calc(280 * var(--cv-u));
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd);
+}
+
+.about-text.is-dim {
+  color: var(--cv-osd-dim);
+}

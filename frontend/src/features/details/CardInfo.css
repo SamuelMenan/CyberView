@@ -41,6 +41,9 @@
   min-height: 0;
   overflow: auto;
   display: grid;
+  /* Los bloques, juntos arriba: repartir el alto sobrante abría un hueco
+   * entre EXPOSURE y CAPTURE. */
+  align-content: start;
   gap: var(--cv-grid);
   margin: 0 calc(6 * var(--cv-u));
 }
@@ -54,7 +57,6 @@
 
 .photo-detail-list {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--cv-grid);
   padding: var(--cv-grid);
   font: var(--cv-fs-tech) var(--cv-font-tech);
@@ -62,8 +64,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-.photo-detail-list dt { color: var(--cv-osd-dim); }
-.photo-detail-list dd { text-align: right; }
+/* Cada fila reparte su propio ancho. Con una columna común, el rótulo más
+ * largo partía en dos líneas la fecha y la resolución. */
+.photo-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cv-grid);
+}
+
+.photo-detail-list dt { flex: 0 0 auto; color: var(--cv-osd-dim); }
+.photo-detail-list dd { flex: 1 1 0; min-width: 0; text-align: right; }
 .photo-detail-list dt,
 .photo-detail-list dd { overflow-wrap: anywhere; white-space: normal; }
 .photo-detail-title {

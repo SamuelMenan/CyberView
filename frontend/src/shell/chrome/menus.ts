@@ -39,5 +39,5 @@ export const BAR: { title: string; groups: Groups }[] = [
 export const ORB: Groups = [
   ["open", "openCamera", "rescan"],
   ["viewAll", "viewPhotos", "viewVideos", "import"],
-  ["fullSize", "settings", "cache", "diagnostics", "exit"],
+  ["fullSize", "settings", "cache", "diagnostics", "about", "exit"],
 ];

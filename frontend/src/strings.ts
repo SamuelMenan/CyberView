@@ -265,6 +265,16 @@ export const STRINGS = {
     entries: "SKIPPED ENTRIES",
   },
 
+  /* Help → About. */
+  about: {
+    title: "ABOUT",
+    name: "CyberView",
+    version: "VERSION",
+    purpose: "View and import photos and videos from a camera card.",
+    guarantee: "The card is read-only. CyberView copies from it and never writes to it.",
+    copyright: "© 2026 Samuel Mena",
+  },
+
   /* Tools → Cache. `SPEC.md` §21 y §26. */
   cache: {
     title: "CACHE",

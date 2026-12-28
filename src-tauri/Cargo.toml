@@ -1,6 +1,6 @@
 [package]
 name = "cyberview"
-version = "0.1.0"
+version = "1.0.0"
 description = "View and import photos and videos from a camera card."
 authors = ["CyberView"]
 edition = "2021"

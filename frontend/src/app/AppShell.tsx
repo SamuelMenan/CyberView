@@ -94,10 +94,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS se leía
    * como si los ajustes fueran de esa tarjeta, y CACHE es del programa
    * entero. DIAGNOSTICS sí la lleva: enseña qué pasó al escanearla. */
+  const showsPath = root !== null && view !== "settings" && view !== "cache" && view !== "about";
   const header = (
     <>
       <Notice />
-      {root !== null && view !== "settings" && view !== "cache" && <StageHeader path={root} />}
+      {showsPath && <StageHeader path={root} />}
     </>
   );
 
@@ -128,7 +129,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <>
             {/* A pantalla completa se mira la foto: la cabecera se queda
                 con la carcasa. */}
-            <Stage dropping={drop.over} header={fullscreen ? undefined : header}>{children}</Stage>
+            <Stage dropping={drop.over} marks={view === "about" || (view === "home" && !showsPath)} header={fullscreen ? undefined : header}>{children}</Stage>
             {!cardInfoVisible && !fullscreen && <SideToggle open={false} onToggle={toggleCardInfo} />}
           </>
         ),

@@ -24,8 +24,11 @@
  *
  * Va en el ::before del escenario y no en un elemento porque no es
  * contenido: no se puede seleccionar, no se puede pulsar y no participa
- * del flujo. */
-.stage::before {
+ * del flujo.
+ *
+ * Solo en las pantallas de contenido centrado: en las demás caían encima
+ * de la ruta, de los títulos y de los botones. */
+.stage.has-marks::before {
   --af: calc(14 * var(--cv-u));
   content: "";
   position: absolute;

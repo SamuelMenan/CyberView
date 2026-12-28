@@ -2,7 +2,7 @@ import type { ExifData, MediaMeta, MetaLabels } from "../../types/metadata";
 import { STRINGS } from "../../strings";
 
 function Pair({ label, value }: { label: string; value?: string | null }) {
-  return value ? <><dt>{label}</dt><dd>{value}</dd></> : null;
+  return value ? <div className="photo-detail-row"><dt>{label}</dt><dd>{value}</dd></div> : null;
 }
 
 /** File, capture and exposure data stay attached to the selected photograph. */

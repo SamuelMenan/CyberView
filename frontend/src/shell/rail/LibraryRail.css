@@ -34,9 +34,11 @@
   text-overflow: ellipsis;
 }
 
-/* Sin relleno: el riel ya es casi blanco. En la referencia la activa se
- * distingue por el peso del trazo, nada más. */
+/* El fondo marca dónde se está, y solo eso. Lo llevaba siempre ALL MEDIA,
+ * y en VIDEOS o en SETTINGS parecían elegidas dos pestañas. */
 .rail-tab.is-active {
+  background: var(--cv-panel);
+  color: var(--cv-ink-on-select);
   font-weight: 700;
 }
 
