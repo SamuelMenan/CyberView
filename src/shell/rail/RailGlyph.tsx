@@ -1,28 +1,4 @@
 import type { ReactNode } from "react";
-import RailCameraInfo from "./RailCameraInfo";
-
-import "./LibraryRail.css";
-
-/* ═══════════════════════════════════════════════════════════════════════
- * LibraryRail — el riel y la columna de tejas del saliente.
- *
- * Es la pieza que define la silueta: el saliente sobresale 26du por la
- * izquierda del cuerpo, y la columna de tejas vive sobre él. En la
- * referencia (WMP9, modo completo) es la lista vertical de la izquierda.
- *
- * Teja y pestaña comparten paso (`--cv-tab-pitch`), así que la teja i y
- * la pestaña i se leen como una sola fila. El hueco entre tejas es lo que
- * sobra del paso, calculado y no elegido: así no pueden desalinearse.
- *
- * Presentación pura: recibe las pestañas y avisa de cuál se eligió.
- * ═══════════════════════════════════════════════════════════════════════ */
-
-export interface RailTab<T extends string> {
-  id: T;
-  label: string;
-  /** Apagada cuando todavía no puede hacer nada. Se ve, no se pulsa. */
-  disabled?: boolean;
-}
 
 /* ── Los glifos ───────────────────────────────────────────────────────
  * SVG en línea, sin librería de iconos. `PLAN.md` §4 no lista ninguna y
@@ -94,7 +70,7 @@ const GLYPHS: Record<string, ReactNode> = {
   ),
 };
 
-function Glyph({ id }: { id: string }) {
+export default function RailGlyph({ id }: { id: string }) {
   const glyph = GLYPHS[id];
   if (glyph === undefined) return null;
 
@@ -102,67 +78,5 @@ function Glyph({ id }: { id: string }) {
     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
       {glyph}
     </svg>
-  );
-}
-
-export default function LibraryRail<T extends string>({
-  tabs,
-  active,
-  onSelect,
-  inlineIcons = false,
-}: {
-  tabs: RailTab<T>[];
-  /** `null` cuando no hay ninguna: la pantalla de origen no es una pestaña. */
-  active: T | null;
-  onSelect: (id: T) => void;
-  /**
-   * Iconos dentro de la fila en vez de en columna sobre el saliente.
-   *
-   * A tamaño completo **no hay saliente**: el chasis es un rectángulo, y
-   * una columna de tejas colocada donde estaría el saliente queda
-   * flotando suelta a la izquierda del riel, fuera de todo. Ahí el icono
-   * va donde va en cualquier lista: al lado de su texto.
-   */
-  inlineIcons?: boolean;
-}) {
-  return (
-    <>
-      {/* Las tejas van sobre el saliente, y el saliente solo existe a
-          tamaño mínimo. Sigue sin haber teja "activa": en la referencia
-          las cinco se distinguen por su icono, no por un estado. */}
-      {!inlineIcons && (
-        <div className="tiles" aria-hidden="true">
-          {tabs.map((tab) => (
-            <span key={tab.id} className="tile">
-              <Glyph id={tab.id} />
-            </span>
-          ))}
-        </div>
-      )}
-
-      <nav className={inlineIcons ? "rail has-inline-icons" : "rail"}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`rail-tab${tab.id === active ? " is-active" : ""}${tab.id === "all" ? " rail-section-title" : ""}`}
-            aria-current={tab.id === active ? "page" : undefined}
-            /* Apagada, no escondida. Que la entrada exista dice qué va a
-               poder hacerse; que esté apagada dice que todavía no. Es el
-               mismo criterio que ya siguen los menús. */
-            disabled={tab.disabled}
-            onClick={() => onSelect(tab.id)}
-          >
-            {inlineIcons && (
-              <span className="rail-icon" aria-hidden="true">
-                <Glyph id={tab.id} />
-              </span>
-            )}
-            {tab.label}
-          </button>
-        ))}
-        <RailCameraInfo />
-      </nav>
-    </>
   );
 }

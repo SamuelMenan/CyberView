@@ -1,7 +1,7 @@
 import "./ShellChrome.css";
 
 import ShellMenu, { type ShellMenuActions } from "./ShellMenu";
-import type { WindowMode } from "../hooks/useWindowMode";
+import type { WindowMode } from "../types/window";
 import {
   closeWindow,
   minimizeWindow,

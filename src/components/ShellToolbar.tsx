@@ -3,7 +3,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import "./ShellToolbar.css";
 import "./ShellMenu.css";
 
-import type { RailTab } from "./LibraryRail";
+import type { RailTab } from "../types/rail";
 import { THUMB_STEPS, type ThumbStep } from "../services/thumbs";
 import { useSettings } from "../store/settings";
 import { useUi } from "../store/ui";

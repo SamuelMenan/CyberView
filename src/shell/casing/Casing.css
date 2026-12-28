@@ -1,0 +1,70 @@
+/* La carcasa: el dibujo y sus huecos.
+ *
+ * Aquí no hay ni una posición. Dónde va cada hueco lo decide `plan.ts`;
+ * estas reglas dicen qué pinta la carcasa detrás de cada uno. */
+
+.shell {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 100%;
+}
+
+/* El dibujo no recibe clics. La sombra es solo suya. */
+.shell-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: var(--cv-shell-drop);
+}
+
+/* La capa de arrastre, por debajo de todo: queda expuesta solo donde no
+ * hay ningún control. Cubre la carcasa entera porque una tira fina arriba
+ * la recorta la silueta, y donde no hay ventana no llega el clic. */
+.casing-drag {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Un hueco es una caja cerrada: lo que no cabe se recorta y no empuja a
+ * nadie. Los menús desplegables se montan aparte y sí pueden salir. */
+.slot {
+  position: absolute;
+  overflow: hidden;
+}
+
+/* Redondos y con anillo de foco por fuera: aquí no se recorta. */
+:is([data-slot="orb"], [data-slot="windowButtons"]) {
+  overflow: visible;
+}
+
+/* Entre botón y botón se sigue arrastrando la ventana. */
+[data-slot="windowButtons"] {
+  pointer-events: none;
+}
+[data-slot="windowButtons"] button {
+  pointer-events: auto;
+}
+
+/* ── Las bandas del tamaño completo ─────────────────────────────────── */
+
+/* Franja de título: degradado profundo, filo claro a 2 del canto y filete
+ * oscuro al terminar. */
+[data-slot="title"] {
+  background:
+    linear-gradient(var(--cv-title-glint), var(--cv-title-glint)) left
+      calc(2 * var(--cv-u)) / 100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-shell-edge), var(--cv-shell-edge)) left bottom /
+      100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-title-a), var(--cv-title-b));
+}
+
+/* Barra de menús: pálida y con filete inferior. El filete la separa del
+ * cuerpo sin dibujar un borde. */
+[data-slot="menu"] {
+  background:
+    linear-gradient(var(--cv-menuband-line), var(--cv-menuband-line)) left
+      bottom / 100% var(--cv-hairline) no-repeat,
+    var(--cv-menuband-grad);
+}

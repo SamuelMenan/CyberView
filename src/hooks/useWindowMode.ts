@@ -18,11 +18,11 @@ import { useEffect, useState } from "react";
 
 import { isWindowMaximized, lockToChassis, onWindowResized, unlockSize } from "../services/window";
 import { readPreferredMode, writePreferredMode } from "../services/windowPreference";
+import type { WindowMode } from "../types/window";
 import { useUi } from "../store/ui";
 import { windowSettled } from "../startup";
 import { chassisSize, scaleForScreen } from "../utils/scale";
 
-export type WindowMode = "min" | "full";
 
 /* Fuera de Tauri no hay ventana que preguntar, y el sistema visual se
  * revisa en Chrome (`VISUAL.md` §8). Sin esto, el modo completo no se

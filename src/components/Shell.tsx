@@ -2,12 +2,15 @@ import { useCallback, type ReactNode } from "react";
 
 import CardInfo from "./CardInfo";
 import MediaGlyph from "./MediaGlyph";
-import LibraryRail from "./LibraryRail";
 import OrbMenu from "./OrbMenu";
 import ShellBody from "./ShellBody";
 import ShellNotice from "./ShellNotice";
-import ShellChrome from "./ShellChrome";
-import ShellFrame from "./ShellFrame";
+import ShellMenu from "./ShellMenu";
+import Casing from "../shell/casing/Casing";
+import TitleBar from "../shell/chrome/TitleBar";
+import LibraryRail from "../shell/rail/LibraryRail";
+import RailTiles from "../shell/rail/RailTiles";
+import WindowButtons from "../shell/chrome/WindowButtons";
 import ShellToolbar from "./ShellToolbar";
 import StageHeader from "./StageHeader";
 import StatusStrip from "./StatusStrip";
@@ -94,75 +97,31 @@ export default function Shell({ children }: { children: ReactNode }) {
    * importar cero archivos no es una pantalla. */
 
   return (
-    /* La pantalla completa va aparte del modo: el chasis se sigue
-       montando entero —queda debajo del escenario, que lo tapa— y lo que
-       cambia es que el escenario sube por encima de todo y la ventana
-       deja de recortarse a la silueta. */
-    <ShellFrame
-      className={`app-shell${drop.over ? " is-drop" : ""}${statusVisible || (filmstripVisible && !fullscreen) ? " has-readout" : ""}`}
+    <Casing
       mode={mode}
       fullscreen={fullscreen}
+      readout={statusVisible || (filmstripVisible && !fullscreen)}
+      side={cardInfoVisible}
+      /* En la ventana pequeña, doble clic en la carcasa la lleva a tamaño
+         completo. Una orden con dirección y no un cambio alterno: la zona
+         de arrastre de Tauri trae su propio doble clic, y dos alternos
+         seguidos se anulan. */
+      onBackdropDoubleClick={mode === "min" ? () => void maximizeWindow() : undefined}
+      contents={{
+        title: <TitleBar />,
+        windowButtons: <WindowButtons />,
+        menu: <ShellMenu actions={menu} hasMedia={hasMedia} hasCard={hasCard} />,
+        /* En la ventana pequeña el orbe es el único acceso al menú; a
+           tamaño completo ya está la barra y vuelve a ser solo identidad. */
+        orb: mode === "min"
+          ? <OrbMenu actions={menu} hasMedia={hasMedia} hasCard={hasCard} />
+          : <span className="app-orb" aria-hidden="true" />,
+        toolbar: <ShellToolbar tabs={tabs} active={active} onSelect={select} hasMedia={hasMedia} />,
+        tiles: <RailTiles tabs={tabs} />,
+        rail: <LibraryRail tabs={tabs} active={active} onSelect={select} icons={mode === "full"} />,
+      }}
     >
-      {/* Se arrastra desde TODO el chasis, por debajo de los controles:
-          una tira fina la recorta la silueta. Ver `app-drag` en App.css.
-
-          Y a tamaño mínimo, el doble clic lleva a completo. Ya no es el
-          único camino —el botón está— pero se queda: es el gesto que
-          quien usa Windows trae aprendido, y no cuesta un píxel.
-
-          `maximizeWindow` y no un toggle, y el motivo no es de estilo:
-          `data-tauri-drag-region` trae SU PROPIO doble clic que alterna
-          maximizado. Hoy no se nota porque el permiso que necesita no
-          está concedido, pero el día que alguien lo añada, dos toggles
-          seguidos se cancelan y el gesto dejaría de hacer nada — un fallo
-          mudo y desconcertante. Una orden con dirección da lo mismo se
-          dispare una vez o dos.
-
-          A tamaño completo no: ahí lo hace la franja de título, y que
-          además lo hiciera el fondo sorprendería. */}
-      <div
-        className="app-drag"
-        data-tauri-drag-region
-        onDoubleClick={mode === "min" ? () => void maximizeWindow() : undefined}
-      />
-
-      <ShellChrome menu={menu} hasMedia={hasMedia} hasCard={hasCard} mode={mode} />
-
-      {/* A tamaño mínimo el orbe es el único acceso al menú; a tamaño
-          completo la barra ya está y vuelve a ser la identidad de la
-          esquina, de ahí el `span` inerte. */}
-      {mode === "min" ? (
-        <OrbMenu actions={menu} hasMedia={hasMedia} hasCard={hasCard} />
-      ) : (
-        <span className="app-orb" aria-hidden="true" />
-      )}
-
-      {/* Los controles viven en la banda del orbe, no en una tira
-          propia: ninguna referencia tiene barra de herramientas, pero el
-          SPEC pide búsqueda y tamaños.
-
-          Solo a tamaño completo. A tamaño mínimo la banda alta lleva el
-          orbe y los botones de ventana y NADA MÁS —CLAUDE.md es explícito—
-          y además el platillo del canto superior baja justo ahí: lo que se
-          pusiera se lo comería la silueta. */}
-      {mode === "full" && (
-        <ShellToolbar
-          tabs={tabs}
-          active={active}
-          onSelect={select}
-          hasMedia={hasMedia}
-        />
-      )}
-
       <ShellBody
-        rail={
-          <LibraryRail
-            tabs={tabs}
-            active={active}
-            onSelect={select}
-            inlineIcons={mode === "full"}
-          />
-        }
         stageHeader={
           /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS
              no encabeza nada: se leía como si los ajustes fueran de esa
@@ -231,6 +190,6 @@ export default function Shell({ children }: { children: ReactNode }) {
           <img className="shell-brand" src="/icon.png" alt="CyberView" />
         ) : undefined}
       />
-    </ShellFrame>
+    </Casing>
   );
 }

@@ -22,7 +22,6 @@ import "./ShellBody.css";
  * ═══════════════════════════════════════════════════════════════════════ */
 
 export default function ShellBody({
-  rail,
   stageHeader,
   stage,
   side,
@@ -32,7 +31,6 @@ export default function ShellBody({
   transport,
   brand,
 }: {
-  rail?: ReactNode;
   /** La ruta, flotando sobre el campo negro. Parte del escenario, no de
    * la vista: en la referencia está ahí siempre que hay una tarjeta. */
   stageHeader?: ReactNode;
@@ -52,12 +50,10 @@ export default function ShellBody({
    * margen azul enorme en la pantalla de origen, donde todavía no hay
    * nada escaneado y por tanto no hay riel. */
   const wide = side === undefined ? "is-wide" : "";
-  const flush = rail === undefined ? "is-flush" : "";
+  const flush = "";
 
   return (
     <>
-      {rail}
-
       <div className={`body-stage cv-in ${wide} ${flush}`}>
         {stageHeader}
         <div className="body-stage-content">{stage}</div>

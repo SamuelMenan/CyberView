@@ -1,0 +1,29 @@
+/* Los iconos sobre el saliente. CARCASA: redondeados y con brillo blando. */
+
+.tiles {
+  display: flex;
+  flex-direction: column;
+  /* Repartidos a lo alto del hueco: su paso es el de las pestañas. */
+  height: 100%;
+  justify-content: space-between;
+}
+
+.tile {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: calc(3 * var(--cv-u));
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-tile-grad);
+  display: grid;
+  place-items: center;
+  /* Tinta propia y no `--cv-ink`: el dibujo va grabado en la chapa, y en
+   * oscuro la chapa es azul marino. */
+  color: var(--cv-tile-ink);
+}
+
+/* 70 %: el resto es el margen que necesita un icono para no salirse. */
+.tile > svg {
+  display: block;
+  width: 70%;
+  height: 70%;
+}

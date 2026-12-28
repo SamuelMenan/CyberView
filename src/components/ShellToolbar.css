@@ -5,13 +5,7 @@
  */
 
 .toolbar {
-  position: absolute;
-  z-index: 3;
-  /* A la derecha del orbe, en su misma banda. */
-  left: calc(var(--cv-wing-out) + var(--cv-orb) + 14 * var(--cv-u));
-  right: calc(8 * var(--cv-u));
-  top: calc(var(--body-top) - var(--cv-h-orb-row) + 2 * var(--cv-u));
-  height: calc(20 * var(--cv-u));
+  height: 100%;
   display: flex;
   align-items: center;
   gap: var(--cv-grid-2);
@@ -94,7 +88,7 @@
   /* Empuja el desplegable al extremo derecho de la banda. */
   margin-left: auto;
   flex: 0 0 auto;
-  width: var(--cv-w-panel-right);
+  width: var(--slot-side);
   height: calc(20 * var(--cv-u));
   display: flex;
   align-items: center;

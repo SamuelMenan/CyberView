@@ -13,7 +13,7 @@
  * modo no es motivo para que el programa no arranque.
  */
 
-import type { WindowMode } from "../hooks/useWindowMode";
+import type { WindowMode } from "../types/window";
 
 /* La `v2` no es versionado por costumbre: la versión anterior GUARDABA
  * el resultado de un sondeo que corría contra el propio arranque, así

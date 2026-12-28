@@ -12,10 +12,10 @@
  * y sale de tokens.
  */
 
-/* La barra ocupa su banda entera. La altura la pone `.shell-menubar`;
- * aquí solo se alinea. */
-.menubar {
+/* La barra ocupa su hueco entero. */
+.menu-bar {
   display: flex;
+  padding-left: calc(4 * var(--cv-u));
   align-items: stretch;
   gap: 0;
   height: 100%;

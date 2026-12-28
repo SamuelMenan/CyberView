@@ -1,5 +1,3 @@
-import "./App.css";
-
 import Shell from "./components/Shell";
 import CacheView from "./views/CacheView";
 import DiagnosticsView from "./views/DiagnosticsView";

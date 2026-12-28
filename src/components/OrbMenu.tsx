@@ -1,6 +1,7 @@
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 
 import "./ShellMenu.css";
+import "../shell/chrome/Orb.css";
 
 import type { ShellMenuActions } from "./ShellMenu";
 import { STRINGS } from "../strings";

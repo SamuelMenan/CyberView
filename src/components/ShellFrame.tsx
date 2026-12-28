@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
-import type { WindowMode } from "../hooks/useWindowMode";
+import type { WindowMode } from "../types/window";
 import ShellSurface from "./shell-frame/ShellSurface";
 import { rectPaths, shellPaths, transportBounds } from "./shell-frame/geometry";
 import { useShellMetrics } from "./shell-frame/useShellMetrics";

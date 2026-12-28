@@ -64,7 +64,7 @@ export default function ShellMenu({
   hasCard: boolean;
 }) {
   return (
-    <Menubar.Root className="menubar">
+    <Menubar.Root className="menu-bar">
       <Menubar.Menu>
         <Menubar.Trigger className="menu-title">{STRINGS.menu.file}</Menubar.Trigger>
         <Menubar.Portal>

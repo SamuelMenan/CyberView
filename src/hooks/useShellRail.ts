@@ -7,7 +7,7 @@
 
 import { useCallback, useMemo } from "react";
 
-import type { RailTab } from "../components/LibraryRail";
+import type { RailTab } from "../types/rail";
 import { useUi, type View } from "../store/ui";
 import { STRINGS } from "../strings";
 
