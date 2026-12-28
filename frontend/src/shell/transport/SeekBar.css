@@ -1,0 +1,37 @@
+.seek-peek {
+  position: fixed;
+  /* Sin salirse: fuera de la silueta no hay ventana donde verse. */
+  left: min(var(--peek-at), calc(100vw - 72 * var(--cv-u)));
+  z-index: var(--cv-z-menu);
+  display: grid;
+  justify-items: center;
+  margin-bottom: var(--cv-grid-2);
+  padding: var(--cv-hairline);
+  background: var(--cv-stage);
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  translate: -50%;
+  pointer-events: none;
+}
+
+.seek-peek-film {
+  position: relative;
+  width: calc(128 * var(--cv-u));
+  height: calc(96 * var(--cv-u));
+  overflow: hidden;
+}
+
+.seek-peek-film > video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+
+.seek-peek-film[data-ready] > video { opacity: 1; }
+
+.seek-peek-time {
+  padding: calc(1 * var(--cv-u)) var(--cv-grid);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd);
+}

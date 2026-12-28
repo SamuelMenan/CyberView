@@ -168,6 +168,7 @@ export const STRINGS = {
 
   summary: {
     title: "CARD SUMMARY",
+    show: "Show in the gallery",
     photos: "PHOTOS",
     videos: "VIDEOS",
     size: "TOTAL SIZE",

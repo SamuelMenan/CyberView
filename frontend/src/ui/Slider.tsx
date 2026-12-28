@@ -5,7 +5,7 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { fractionAt } from "../utils/track";
 
-export default function Slider({ value, shown = value, label, step = 0.02, vertical = false, className = "", hint, onChange }: {
+export default function Slider({ value, shown = value, label, step = 0.02, vertical = false, className = "", onHover, onChange }: {
   /** 0–1. */
   value: number;
   /** Lo que se pinta, si no es el valor: callado es la barra a cero. */
@@ -16,8 +16,8 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
   /** Si arriba y abajo también valen. */
   vertical?: boolean;
   className?: string;
-  /** Qué hay en ese punto: sale en el globo al pasar por encima. */
-  hint?: (value: number) => string;
+  /** Por dónde pasa el ratón, 0–1; `null` al salir. */
+  onHover?: (value: number | null) => void;
   onChange?: (value: number) => void;
 }) {
   const percentOf = (of: number) => Math.round(Math.min(1, Math.max(0, of)) * 100);
@@ -38,9 +38,10 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const at = fractionAt(event);
       if (at === null) return;
-      if (hint) event.currentTarget.title = hint(at);
+      onHover?.(at);
       if (event.currentTarget.hasPointerCapture(event.pointerId)) onChange(at);
     },
+    onPointerLeave: () => onHover?.(null),
     onKeyDown: (event: KeyboardEvent) => {
       const up = event.key === "ArrowRight" || (vertical && event.key === "ArrowUp");
       const down = event.key === "ArrowLeft" || (vertical && event.key === "ArrowDown");

@@ -8,6 +8,8 @@
  */
 
 import type { MediaItem } from "../types/media";
+import type { ItemDetails } from "../types/metadata";
+import { parseStamp } from "./sort";
 
 /**
  * Los elementos que casan con la consulta.
@@ -16,38 +18,40 @@ import type { MediaItem } from "../types/media";
  * cada pulsación invalidaría la memoización de la cuadrícula y la
  * repintaría entera mientras se teclea.
  *
- * `cameraModel` es de la biblioteca entera y no de cada archivo, porque
- * eso es lo que se sabe: el modelo se deduce de una muestra al terminar
- * el escaneo (`PLAN.md` §9), no archivo a archivo. Así que si la consulta
- * casa con él, casan todos — que con una tarjeta de una cámara es la
- * respuesta correcta.
+ * Con `details` leídos, cada archivo tiene su fecha de captura y su cámara.
+ * `cameraModel` es de la biblioteca entera, deducido de una muestra: vale
+ * para los que no dicen la suya, y para todos hasta que se lean.
  */
 export function searchItems(
   items: MediaItem[],
   query: string,
   cameraModel?: string | null,
+  details?: ReadonlyMap<string, ItemDetails> | null,
 ): MediaItem[] {
   const needle = query.trim().toLowerCase();
   if (needle === "") return items;
 
-  if (cameraModel != null && cameraModel.toLowerCase().includes(needle)) {
-    return items;
-  }
+  const anyones = cameraModel != null && cameraModel.toLowerCase().includes(needle);
+  if (anyones && !details) return items;
 
-  return items.filter((item) => textOf(item).includes(needle));
+  return items.filter((item) => {
+    const its = details?.get(item.id);
+    return textOf(item, its).includes(needle) || (anyones && !its?.camera);
+  });
 }
 
 /* Lo que se puede buscar de cada archivo, ya preparado. Rehacerlo en cada
  * tecla costaba 2 s con 50.000. Se va solo cuando el archivo se va. */
-const texts = new WeakMap<MediaItem, string>();
+const texts = new WeakMap<MediaItem | ItemDetails, string>();
 
-function textOf(item: MediaItem): string {
-  let text = texts.get(item);
+function textOf(item: MediaItem, details: ItemDetails | undefined): string {
+  const key = details ?? item;
+  let text = texts.get(key);
   if (text === undefined) {
     /* Un salto entre campos: nadie lo teclea, así que nada casa a caballo
      * entre el nombre y la fecha. */
-    text = [item.path, item.fileName, ...datesOf(item.modified)].join("\n").toLowerCase();
-    texts.set(item, text);
+    text = [item.path, item.fileName, details?.camera ?? "", ...datesOf(parseStamp(details?.takenAt) ?? item.modified)].join("\n").toLowerCase();
+    texts.set(key, text);
   }
   return text;
 }
@@ -77,11 +81,7 @@ function datesOf(modified: number | null): string[] {
 
   /* Local y no UTC: `toISOString` daría el día de ayer para una foto de
    * las once de la noche, y buscar por su fecha no la encontraría. */
-  const iso = [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
+  const iso = isoDay(modified);
 
   try {
     formatter ??= new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -89,4 +89,14 @@ function datesOf(modified: number | null): string[] {
   } catch {
     return [iso];
   }
+}
+
+/** Un día, como se teclea para buscarlo. */
+export function isoDay(time: number): string {
+  const date = new Date(time);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
 }

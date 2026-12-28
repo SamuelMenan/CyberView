@@ -2,9 +2,11 @@ import { useMemo } from "react";
 
 import "./SummaryView.css";
 import { useLibrary } from "../../store/library";
+import { useUi } from "../../store/ui";
 import { capturedAt } from "../../store/useReel";
 import { formatDay, formatDuration, formatSize, STRINGS } from "../../strings";
 import { fadeEdges } from "../../ui/fadeEdges";
+import { isoDay } from "../../utils/search";
 import { summarise } from "../../utils/summary";
 
 const S = STRINGS.summary;
@@ -34,26 +36,34 @@ export default function SummaryView() {
         ))}
       </dl>
       {!detailed && items.length > 0 && <p className="summary-note">{S.reading}</p>}
-      <Bars title={S.days} rows={all.days.map(({ time, count }) => ({ name: formatDay(time), count }))} />
-      <Bars title={S.types} rows={all.types} />
-      <Bars title={S.cameras} rows={all.cameras.map((camera) => ({ ...camera, name: camera.name || S.unknownCamera }))} />
+      <Bars title={S.days} rows={all.days.map(({ time, count }) => ({ name: formatDay(time), count, find: isoDay(time) }))} />
+      <Bars title={S.types} rows={all.types.map((type) => ({ ...type, find: `.${type.name}` }))} />
+      <Bars title={S.cameras} rows={all.cameras.map((camera) => ({ ...camera, name: camera.name || S.unknownCamera, find: camera.name }))} />
     </div>
   );
 }
 
-function Bars({ title, rows }: { title: string; rows: { name: string; count: number; bytes?: number }[] }) {
+/** Enseña en la galería solo lo de esa barra. */
+function show(find: string): void {
+  const { clearFilters, setFilter, setSearch } = useUi.getState();
+  clearFilters();
+  setSearch(find);
+  setFilter("all");
+}
+
+function Bars({ title, rows }: { title: string; rows: { name: string; count: number; bytes?: number; find: string }[] }) {
   if (rows.length === 0) return null;
   const top = Math.max(...rows.map(({ count }) => count));
   return (
     <section>
       <h2 className="summary-key">{title}</h2>
       <ul className="summary-bars cv-well cv-in">
-        {rows.map(({ name, count, bytes }) => (
-          <li key={name} className="summary-bar">
+        {rows.map(({ name, count, bytes, find }) => (
+          <li key={name}><button type="button" className="summary-bar" title={S.show} disabled={find === ""} onClick={() => show(find)}>
             <span className="summary-name">{name}</span>
             <span className="summary-line" style={{ width: `${(count / top) * 100}%` }} />
             <span className="cv-well-val">{count}{bytes !== undefined && ` · ${formatSize(bytes)}`}</span>
-          </li>
+          </button></li>
         ))}
       </ul>
     </section>

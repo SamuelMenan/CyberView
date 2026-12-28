@@ -44,7 +44,7 @@ export const ORB: Groups = [
   ["open", "openCamera", "recent", "rescan"],
   ["viewAll", "viewPhotos", "viewVideos", "import"],
   /* Aquí no cabe más: la ventana es la silueta, y lo que sobresale se corta. */
-  [{ title: T.view, groups: [[SORT, FILTER, "find"], ["compare", "turnLeft", "turnRight", "undo", "pictureSettings", "summary"], ["alwaysOnTop"]] }, { title: T.play, groups: PLAY }],
+  [{ title: T.view, groups: [[SORT, FILTER, "find"], ["compare", "turnLeft", "turnRight", "pictureSettings", "summary"], ["alwaysOnTop"]] }, { title: T.play, groups: PLAY }],
   ["fullSize", "settings", "cache", "diagnostics", "shortcuts", "about", "exit"],
 ];
 

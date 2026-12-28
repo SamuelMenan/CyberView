@@ -48,7 +48,16 @@
   grid-template-columns: calc(110 * var(--cv-u)) 1fr auto;
   align-items: center;
   gap: var(--cv-grid-2);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
 }
+
+.summary-bar:enabled:hover .summary-name { color: var(--cv-active); }
+.summary-bar:focus-visible { outline-color: var(--cv-osd); }
 
 .summary-name {
   overflow: hidden;

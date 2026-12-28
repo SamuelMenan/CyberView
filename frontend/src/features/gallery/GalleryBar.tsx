@@ -2,6 +2,7 @@ import "./GalleryBar.css";
 import { useSelection } from "../../store/selection";
 import { useTargets } from "../../store/targets";
 import { useUi } from "../../store/ui";
+import { useWindow } from "../../store/window";
 import { formatSize, STRINGS } from "../../strings";
 import { Stars } from "../../ui/Stars";
 
@@ -13,10 +14,16 @@ export default function GalleryBar({ shown, total }: { shown: number; total: num
   const minRating = useUi((s) => s.minRating);
   const onlyNew = useUi((s) => s.onlyNew);
   const several = useSelection((s) => s.chosen.size > 0);
+  /* La ventana pequeña no tiene caja de búsqueda: sin esto, nada diría
+   * por qué faltan archivos. */
+  const search = useUi((s) => s.search.trim());
+  const small = useWindow((s) => s.mode === "min");
+  const searching = small && search !== "";
   if (several) return <Chosen />;
-  if (minRating === 0 && !onlyNew) return null;
+  if (minRating === 0 && !onlyNew && !searching) return null;
   return (
     <div className="gallery-bar">
+      {searching && <span className="gallery-bar-key">{search}</span>}
       {minRating > 0 && <Stars value={minRating} />}
       {onlyNew && <span className="gallery-bar-key">{S.onlyNew}</span>}
       <span className="gallery-bar-text">{S.showing} {shown} {S.of} {total}</span>

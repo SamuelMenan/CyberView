@@ -105,4 +105,26 @@ describe("searchItems", () => {
       expect(searchItems(ITEMS, "DSC01234", null)).toHaveLength(1);
     });
   });
+
+  describe("con los datos de cada archivo leídos", () => {
+    const items = [item("A.JPG", "E:/A.JPG", 1e12), item("B.JPG", "E:/B.JPG", 1e12), item("C.AVI", "E:/C.AVI", 1e12)];
+    const about = (id: string, camera: string | null, takenAt: string | null) =>
+      ({ id, camera, takenAt, width: null, height: null, duration: null });
+    const details = new Map([
+      [items[0].id, about(items[0].id, "SONY DSC-H70", "2012-09-14T10:00:00")],
+      [items[1].id, about(items[1].id, "SONY DSC-W5", null)],
+      [items[2].id, about(items[2].id, null, null)],
+    ]);
+    const found = (query: string) => searchItems(items, query, "SONY DSC-H70", details).map(({ fileName }) => fileName);
+
+    it("cada uno por su cámara; el que no la dice, por la de la tarjeta", () => {
+      expect(found("W5")).toEqual(["B.JPG"]);
+      expect(found("H70")).toEqual(["A.JPG", "C.AVI"]);
+    });
+
+    it("por la fecha de captura y no la del archivo", () => {
+      expect(found("2012-09-14")).toEqual(["A.JPG"]);
+      expect(found("2001-09")).toEqual(["B.JPG", "C.AVI"]);
+    });
+  });
 });

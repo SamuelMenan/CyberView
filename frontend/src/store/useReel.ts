@@ -77,7 +77,7 @@ function reelOf(inputs: Inputs) {
   const kept = filter === "all" && minRating === 0 && !onlyNew ? all : all.filter((item) =>
     (filter === "all" || item.kind === filter)
     && (item.id === keep || (item.rating >= minRating && !(onlyNew && item.imported))));
-  const items = sortItems(searchItems(kept, query, cameraModel), by, reversed,
+  const items = sortItems(searchItems(kept, query, cameraModel, details), by, reversed,
     details === null ? undefined : (item) => capturedAt(item, details));
   last = { inputs, items, places: new Map(items.map((item, index) => [item.id, index])) };
   return last;

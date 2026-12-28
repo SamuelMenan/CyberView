@@ -55,6 +55,8 @@ interface PlaybackState {
   /** Hay un vídeo montado y listo para mandarle algo. */
   active: boolean;
   playing: boolean;
+  /** De dónde sale lo que suena. */
+  source: string;
   /** Segundos. `duration` es 0 mientras no se conozca. */
   position: number;
   duration: number;
@@ -93,7 +95,7 @@ interface PlaybackState {
  * volumen no está aquí a propósito: `set` es una fusión, así que lo que
  * no se nombra sobrevive. */
 const FRAME_RATE = 30;
-const IDLE = { frameRate: FRAME_RATE, active: false, playing: false, position: 0, duration: 0 };
+const IDLE = { frameRate: FRAME_RATE, active: false, source: "", playing: false, position: 0, duration: 0 };
 
 /* El mando a distancia. Fuera del store a propósito: ver la cabecera. */
 let element: HTMLVideoElement | null = null;
@@ -119,7 +121,7 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
     }
     /* Al soltar se vuelve a cero, y hace falta: si no, el pie se quedaría
      * enseñando el tiempo del vídeo anterior encima de una foto. */
-    set(next === null ? IDLE : { ...IDLE, active: true });
+    set(next === null ? IDLE : { ...IDLE, active: true, source: next.src });
   },
 
   report: (patch) => set(patch),
