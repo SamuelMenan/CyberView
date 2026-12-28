@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { keepScreenOn } from "../../services/system";
 import { useSelection } from "../../store/selection";
 import { useSettings } from "../../store/settings";
 import type { MediaItem } from "../../types/media";
@@ -19,6 +20,8 @@ export function useSlideshow({ reel, index, loaded, paused }: {
   const stop = useCallback(() => setOn(false), []);
   const toggle = useCallback(() => setOn((was) => !was), []);
   const current = reel[index];
+
+  useEffect(() => (on ? keepScreenOn() : undefined), [on]);
 
   useEffect(() => {
     if (!on) return;

@@ -71,7 +71,7 @@ fn every_event_has_the_same_name_on_both_sides() {
     let ours: Names = events::ALL.iter().map(|s| s.to_string()).collect();
     let theirs = quoted(&typescript(), |s| {
         s.split_once(':').is_some_and(|(kind, name)| {
-            ["scan", "import", "playable", "drives"].contains(&kind)
+            ["scan", "import", "playable", "drives", "window"].contains(&kind)
                 && name.chars().all(|c| c.is_ascii_lowercase())
         })
     });

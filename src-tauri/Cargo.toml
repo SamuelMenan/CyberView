@@ -65,6 +65,8 @@ windows = { version = "0.61", features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_Storage_FileSystem",
     "Win32_System_Time",
+    # No dormirse copiando (app/awake.rs).
+    "Win32_System_Power",
     "Win32_System_Com",
     "Win32_UI_Shell",
     # Duracion y tamano de un video, sin abrirlo (metadata/video.rs).

@@ -13,6 +13,7 @@ use std::time::Instant;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use crate::app::awake::Awake;
 use crate::app::events::Event;
 use crate::app::jobs::Job;
 use crate::app::PROGRESS_INTERVAL;
@@ -109,6 +110,7 @@ pub fn start(
 
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _awake = Awake::hold();
         let mut sink = Reporter { app: &app, plan_id: job.id().to_string(), copied: Vec::new() };
         let summary = runner::run(&plan, &resolutions, verify, job.cancel_flag(), &mut sink);
         /* Lo que ya estaba allí cuenta como importado: es la misma foto. */

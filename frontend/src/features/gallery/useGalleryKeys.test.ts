@@ -11,13 +11,14 @@ const rows = rowsOf(items.length, 3, null);
 const reveal = vi.fn();
 const choose = vi.fn((id: string) => useSelection.getState().select(id));
 const open = vi.fn();
+const page = () => 2;
 const press = (key: string, target: Element | Document = document) => fireEvent.keyDown(target, { key });
 const chosen = () => useSelection.getState().selectedId;
 
 beforeEach(() => {
   vi.clearAllMocks();
   useSelection.setState({ selectedId: "p4" });
-  renderHook(() => useGalleryKeys({ items, rows, choose, reveal, open }));
+  renderHook(() => useGalleryKeys({ items, rows, page, choose, reveal, open }));
 });
 afterEach(() => { cleanup(); document.body.replaceChildren(); });
 
@@ -31,6 +32,13 @@ it("moves the selection through the grid and stops at the edges", () => {
   press("End");
   expect(chosen()).toBe("p9");
   expect(reveal).toHaveBeenLastCalledWith(9);
+});
+
+it("moves a screen at a time", () => {
+  press("PageDown");
+  expect(chosen()).toBe("p9");
+  press("PageUp");
+  expect(chosen()).toBe("p3");
 });
 
 it("starts at the first one when nothing is selected", () => {

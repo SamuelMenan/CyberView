@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+use crate::app::closing::Closing;
 use crate::app::jobs::JobRegistry;
 use crate::app::library;
 use crate::error::CvResult;
@@ -18,6 +19,7 @@ pub struct AppState {
     pub imports: JobRegistry,
     pub playables: JobRegistry,
     pub plans: PlanStore,
+    pub closing: Closing,
     /// De quién es el turno de leer los datos de los archivos.
     pub describing: Mutex<()>,
     marks: OnceLock<Marks>,

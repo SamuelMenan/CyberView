@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use crate::app::awake::Awake;
 use crate::app::events::Event;
 use crate::app::jobs::Job;
 use crate::app::local_data_dir;
@@ -82,6 +83,7 @@ pub fn prepare(app: AppHandle, path: PathBuf) -> CvResult<PlayableJob> {
 }
 
 fn convert(app: &AppHandle, path: &Path, reservation: Reservation, job: &Job) -> CvResult<PathBuf> {
+    let _awake = Awake::hold();
     let mut last = 0.0f64;
     transcode::to_playable(path, reservation.path(), job.cancel_flag(), &mut |fraction| {
         if fraction - last >= PROGRESS_STEP {

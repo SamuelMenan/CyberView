@@ -21,6 +21,7 @@ export interface EventPayloads {
   "playable:ready": { jobId: string; path: string };
   "playable:error": { jobId: string; code: string; detail: string | null };
   "drives:changed": DrivesChanged;
+  "window:busy": Record<string, never>;
 }
 
 export type EventHandlers = { [Name in keyof EventPayloads]?: (payload: EventPayloads[Name]) => void };

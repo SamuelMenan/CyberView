@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { originalUrl } from "../../services/media";
+import { announceMedia } from "../../services/system";
 import { usePlayable } from "../../store/playable";
 import { usePlayback } from "../../store/playback";
 import { useReel } from "../../store/useReel";
@@ -25,6 +26,9 @@ export function useViewer(step: (delta: number) => void) {
     setVolume: usePlayback((s) => s.setVolume),
     toggleMute: usePlayback((s) => s.toggleMute),
   });
+
+  const playing = current?.kind === "video" ? current.fileName : null;
+  useEffect(() => (playing === null ? undefined : announceMedia(playing, step)), [playing, step]);
 
   /* El archivo puede desaparecer con el visor abierto: al filtrar, o al
    * empezar otro escaneo. */

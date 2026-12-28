@@ -113,7 +113,7 @@ pub fn copy_file(
     let result = write_partial(source, &partial, expected, cancel, on_bytes)
         .and_then(|_| verify_size(&partial, expected))
         .and_then(|_| seal(source, &partial))
-        .and_then(|_| if verify { verify_content(source, &partial) } else { Ok(()) })
+        .and_then(|_| if verify { verify_content(source, &partial, cancel) } else { Ok(()) })
         .and_then(|_| publish(&partial, destination, placement));
 
     if result.is_err() {
@@ -271,14 +271,14 @@ fn verify_size(partial: &Path, expected: u64) -> CvResult<()> {
 }
 
 /// ¿Son iguales, leyendo `copy` directamente del disco?
-fn same_content_on_disk(original: &Path, copy: &Path) -> CvResult<bool> {
-    Ok(duplicates::full_hash(original)? == uncached_hash(copy)?)
+fn same_content_on_disk(original: &Path, copy: &Path, cancel: &AtomicBool) -> CvResult<bool> {
+    Ok(duplicates::full_hash(original)? == uncached_hash(copy, cancel)?)
 }
 
 /// Sin pasar por la caché de Windows. A cambio pide leer por bloques enteros y
 /// en memoria alineada.
 #[cfg(windows)]
-fn uncached_hash(path: &Path) -> CvResult<blake3::Hash> {
+fn uncached_hash(path: &Path, cancel: &AtomicBool) -> CvResult<blake3::Hash> {
     use std::os::windows::fs::OpenOptionsExt;
 
     const FILE_FLAG_NO_BUFFERING: u32 = 0x2000_0000;
@@ -295,6 +295,9 @@ fn uncached_hash(path: &Path) -> CvResult<blake3::Hash> {
     let block = &mut memory[start..start + BLOCK];
     let mut hasher = blake3::Hasher::new();
     loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(CvError::Cancelled);
+        }
         match file.read(block) {
             Ok(0) => return Ok(hasher.finalize()),
             Ok(read) => hasher.update(&block[..read]),
@@ -304,7 +307,7 @@ fn uncached_hash(path: &Path) -> CvResult<blake3::Hash> {
 }
 
 #[cfg(not(windows))]
-fn uncached_hash(path: &Path) -> CvResult<blake3::Hash> {
+fn uncached_hash(path: &Path, _: &AtomicBool) -> CvResult<blake3::Hash> {
     duplicates::full_hash(path)
 }
 
@@ -312,8 +315,8 @@ fn uncached_hash(path: &Path) -> CvResult<blake3::Hash> {
 ///
 /// La copia se lee **del disco** y no de la memoria de Windows, que acaba de
 /// escribirla y diría que está perfecta aunque el disco no la tuviera.
-fn verify_content(source: &Path, partial: &Path) -> CvResult<()> {
-    if same_content_on_disk(source, partial)? {
+fn verify_content(source: &Path, partial: &Path, cancel: &AtomicBool) -> CvResult<()> {
+    if same_content_on_disk(source, partial, cancel)? {
         return Ok(());
     }
     Err(CvError::Unreadable {
@@ -422,13 +425,13 @@ mod tests {
             let bytes: Vec<u8> = (0..size).map(|n| (n % 251) as u8).collect();
             let original = root.file("a.jpg", &bytes);
             let copy = root.file("b.jpg", &bytes);
-            assert!(same_content_on_disk(&original, &copy).unwrap(), "{size}");
+            assert!(same_content_on_disk(&original, &copy, &no_cancel()).unwrap(), "{size}");
         }
         let original = root.file("a.jpg", &[7; 9000]);
         let mut bytes = vec![7; 9000];
         bytes[8999] = 8;
         let copy = root.file("b.jpg", &bytes);
-        assert!(!same_content_on_disk(&original, &copy).unwrap());
+        assert!(!same_content_on_disk(&original, &copy, &no_cancel()).unwrap());
     }
 
     fn no_cancel() -> AtomicBool {

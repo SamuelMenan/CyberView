@@ -112,6 +112,7 @@ export const STRINGS = {
 
   osd: {
     undone: "UNDONE",
+    stillCopying: "STILL COPYING — CLOSE AGAIN TO STOP",
     copied: "COPIED",
     pathCopied: "PATH COPIED",
     frameSaved: "FRAME SAVED",
@@ -195,6 +196,7 @@ export const STRINGS = {
       ["← → ↑ ↓", "Move"],
       ["Shift + arrows", "Select several"],
       ["Ctrl + click", "Add to the selection"],
+      ["Page Up / Page Down", "Move a screen"],
       ["Enter / Space", "Open"],
       ["Esc", "Close"],
       ["+ / −", "Zoom"],

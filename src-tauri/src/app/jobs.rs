@@ -52,6 +52,18 @@ impl JobRegistry {
     }
 }
 
+impl JobRegistry {
+    pub fn busy(&self) -> bool {
+        !self.live.lock().unwrap_or_else(PoisonError::into_inner).is_empty()
+    }
+
+    pub fn cancel_all(&self) {
+        for flag in self.live.lock().unwrap_or_else(PoisonError::into_inner).values() {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
 impl Job {
     pub fn id(&self) -> &str {
         &self.id
@@ -81,6 +93,18 @@ mod tests {
         assert!(jobs.cancel("a"), "dos veces es inofensivo");
         assert!(a.cancel_flag().load(Ordering::Relaxed));
         assert!(!b.cancel_flag().load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn all_of_them_can_be_stopped_at_once() {
+        let jobs = JobRegistry::default();
+        assert!(!jobs.busy());
+        let (a, b) = (jobs.begin("a").unwrap(), jobs.begin("b").unwrap());
+        jobs.cancel_all();
+        assert!(a.cancel_flag().load(Ordering::Relaxed) && b.cancel_flag().load(Ordering::Relaxed));
+        assert!(jobs.busy(), "parar no es haber parado");
+        drop((a, b));
+        assert!(!jobs.busy());
     }
 
     #[test]

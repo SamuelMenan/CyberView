@@ -129,7 +129,11 @@ export default function LibraryView() {
     if (!useSelection.getState().chosen.has(id)) select(id);
     void dragFiles(targets().map(({ path }) => path)).catch(useNotice.getState().report);
   }, [select]);
-  useGalleryKeys({ items, rows, choose, reveal, open });
+  const page = useCallback(() => {
+    const { startIndex, endIndex } = virtualizer.range ?? { startIndex: 0, endIndex: 0 };
+    return Math.max(1, endIndex - startIndex - 1);
+  }, [virtualizer]);
+  useGalleryKeys({ items, rows, page, choose, reveal, open });
   /* Con varios elegidos no hay una marca que viaje. */
   useMarkGlide(gallery, chosen.size > 0 ? null : selectedId);
 

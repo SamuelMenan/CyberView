@@ -14,7 +14,7 @@ use crate::import::copier::FileOutcome;
 use crate::import::runner::ImportSummary;
 use crate::library::details::ItemDetails;
 
-pub const ALL: [&str; 16] = [
+pub const ALL: [&str; 17] = [
     "scan:started",
     "scan:batch",
     "scan:progress",
@@ -31,6 +31,7 @@ pub const ALL: [&str; 16] = [
     "playable:ready",
     "playable:error",
     "drives:changed",
+    "window:busy",
 ];
 
 #[derive(Serialize, Clone)]
@@ -62,6 +63,9 @@ pub enum Event {
     PlayableError { job_id: String, code: &'static str, detail: Option<String> },
 
     DrivesChanged { drives: Vec<Drive> },
+
+    /// Se quiso cerrar con una copia en marcha.
+    WindowBusy {},
 }
 
 impl Event {
@@ -83,6 +87,7 @@ impl Event {
             Self::PlayableReady { .. } => "playable:ready",
             Self::PlayableError { .. } => "playable:error",
             Self::DrivesChanged { .. } => "drives:changed",
+            Self::WindowBusy {} => "window:busy",
         }
     }
 

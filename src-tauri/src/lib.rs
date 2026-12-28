@@ -34,10 +34,11 @@ pub fn run() {
         .manage(state::AppState::default())
         .manage(window::veil::Veil::default())
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::Resized(_) = event {
-                if let Some(window) = window.get_webview_window(window.label()) {
-                    window::veil::on_resized(&window);
-                }
+            let Some(window) = window.get_webview_window(window.label()) else { return };
+            match event {
+                tauri::WindowEvent::Resized(_) => window::veil::on_resized(&window),
+                tauri::WindowEvent::CloseRequested { api, .. } => app::closing::on_close(window, api),
+                _ => {}
             }
         })
         /* Lo que tiene que estar en marcha antes de que se vea nada.
