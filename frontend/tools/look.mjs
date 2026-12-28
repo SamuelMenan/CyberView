@@ -15,7 +15,9 @@
  *   clics    quién recibe un clic en cada punto de una rejilla de 12px:
  *            una caja invisible mal puesta no se ve, pero se come clics.
  *
- * La referencia vive en `.look/`, fuera de git. Si algo difiere NO se
+ * La referencia vive en `tools/look-reference/`, en git: es lo que protege
+ * la forma de la carcasa. Depende de las fuentes y el Edge de cada equipo,
+ * así que por eso no corre en GitHub. Si algo difiere NO se
  * vuelve a guardar para que pase: se busca la causa. */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -28,6 +30,7 @@ import { createServer } from "vite";
 
 const FRONT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STORE = path.join(FRONT, "..", ".look");
+const REFERENCE = path.join(FRONT, "tools", "look-reference");
 const args = process.argv.slice(2);
 const saving = args[0] === "save";
 const filter = args.find((arg) => arg !== "save");
@@ -281,18 +284,18 @@ try {
   if (!queue.length) throw new Error(`Ningún caso contiene «${filter}».`);
   const total = queue.length;
   fs.mkdirSync(path.join(STORE, "ahora"), { recursive: true });
-  fs.mkdirSync(path.join(STORE, "referencia"), { recursive: true });
+  fs.mkdirSync(REFERENCE, { recursive: true });
   /* El primero solo, para que Vite prepare las dependencias una vez. */
   await look(send, url, queue[0]);
   await Promise.all(Array.from({ length: LANES }, async () => {
     for (let item = queue.shift(); item; item = queue.shift()) {
       const now = await look(send, url, item);
-      const target = path.join(STORE, saving ? "referencia" : "ahora", item.name);
+      const target = path.join(saving ? REFERENCE : path.join(STORE, "ahora"), item.name);
       const { png, ...facts } = now;
       fs.writeFileSync(`${target}.png`, png);
       fs.writeFileSync(`${target}.json.z`, deflateSync(JSON.stringify(facts)));
       if (saving) { console.log("guardado", item.name, createHash("sha256").update(png).digest("hex").slice(0, 8)); continue; }
-      const kept = path.join(STORE, "referencia", item.name);
+      const kept = path.join(REFERENCE, item.name);
       if (!fs.existsSync(`${kept}.png`)) { bad += 1; console.log(`? ${item.name}: sin referencia`); continue; }
       const before = { ...JSON.parse(inflateSync(fs.readFileSync(`${kept}.json.z`))), png: fs.readFileSync(`${kept}.png`) };
       const found = compare(before, now);

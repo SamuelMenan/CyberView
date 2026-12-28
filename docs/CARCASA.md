@@ -59,4 +59,6 @@ npm run look -- galeria # solo las que contienen ese nombre
 
 `TRAZO distinto` o `RECORTE distinto` significan que ha cambiado la silueta. Si no era lo que buscabas, el cambio está mal. Las capturas aprobadas solo se rehacen (`npm run look:save`) cuando el cambio de aspecto es a propósito.
 
+La referencia está en git, en `frontend/tools/look-reference/`. Depende de las fuentes y del Edge del equipo: en otro distinto puede haber diferencias de píxeles sin que nadie haya tocado nada. Ahí mandan el trazo y el recorte.
+
 Esto corre en un navegador. El recorte de verdad lo hace Windows: tras tocar la curva, hay que abrir también la aplicación.
