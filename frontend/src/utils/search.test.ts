@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { searchItems } from "./search";
 import type { MediaItem } from "../types/media";
@@ -24,6 +24,15 @@ const ITEMS = [
 ];
 
 describe("searchItems", () => {
+  /* Formatear la fecha de todos en cada tecla costaba 2 s con 50.000. */
+  it("prepara cada archivo una sola vez, no en cada tecla", () => {
+    const format = vi.spyOn(Intl.DateTimeFormat.prototype as { readonly format: unknown }, "format", "get");
+    const items = [item("A.JPG", "E:/A.JPG", 1e12), item("B.JPG", "E:/B.JPG", 1e12)];
+    for (const typed of ["z", "zz", "zzz"]) searchItems(items, typed);
+    expect(format).toHaveBeenCalledTimes(items.length);
+    format.mockRestore();
+  });
+
   /* La misma referencia, no una copia: una copia nueva por pulsación
    * invalidaría la memoización de la cuadrícula y la repintaría entera
    * mientras se teclea. */

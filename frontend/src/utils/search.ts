@@ -34,18 +34,31 @@ export function searchItems(
     return items;
   }
 
-  return items.filter(
-    (item) =>
-      item.fileName.toLowerCase().includes(needle) ||
-      item.path.toLowerCase().includes(needle) ||
-      matchesDate(item.modified, needle),
-  );
+  return items.filter((item) => textOf(item).includes(needle));
 }
 
+/* Lo que se puede buscar de cada archivo, ya preparado. Rehacerlo en cada
+ * tecla costaba 2 s con 50.000. Se va solo cuando el archivo se va. */
+const texts = new WeakMap<MediaItem, string>();
+
+function textOf(item: MediaItem): string {
+  let text = texts.get(item);
+  if (text === undefined) {
+    /* Un salto entre campos: nadie lo teclea, así que nada casa a caballo
+     * entre el nombre y la fecha. */
+    text = [item.path, item.fileName, ...datesOf(item.modified)].join("\n").toLowerCase();
+    texts.set(item, text);
+  }
+  return text;
+}
+
+/* Uno para todos: crearlo es lo caro, no usarlo. */
+let formatter: Intl.DateTimeFormat | null = null;
+
 /**
- * Si la fecha del archivo contiene lo tecleado.
+ * La fecha del archivo, como se puede teclear.
  *
- * Se compara contra dos formas, y las dos hacen falta:
+ * Son dos formas, y las dos hacen falta:
  *
  *   - la ISO local (`2012-09-14`), que es la que deja buscar por año o
  *     por mes numérico escribiendo `2012` o `2012-09`;
@@ -53,14 +66,14 @@ export function searchItems(
  *     buscar `sept` — el usuario busca por lo que ve, y lo que ve en la
  *     ficha lo formatea `Intl`.
  *
- * Sin fecha no casa con nada. Escribir `2012` no debe sacar los archivos
+ * Sin fecha no hay ninguna. Escribir `2012` no debe sacar los archivos
  * de los que no se sabe cuándo son.
  */
-function matchesDate(modified: number | null, needle: string): boolean {
-  if (modified === null) return false;
+function datesOf(modified: number | null): string[] {
+  if (modified === null) return [];
 
   const date = new Date(modified);
-  if (Number.isNaN(date.getTime())) return false;
+  if (Number.isNaN(date.getTime())) return [];
 
   /* Local y no UTC: `toISOString` daría el día de ayer para una foto de
    * las once de la noche, y buscar por su fecha no la encontraría. */
@@ -70,14 +83,10 @@ function matchesDate(modified: number | null, needle: string): boolean {
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 
-  if (iso.includes(needle)) return true;
-
   try {
-    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
-      .format(date)
-      .toLowerCase()
-      .includes(needle);
+    formatter ??= new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+    return [iso, formatter.format(date)];
   } catch {
-    return false;
+    return [iso];
   }
 }
