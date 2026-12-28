@@ -14,7 +14,7 @@ import App from "./App";
 import { CrashBoundary, installCrashReport, reportCrash } from "./dev/crash";
 import { installEdgeDebug, seedDemo } from "./dev/fixture";
 import { installMediaProbe } from "./dev/media";
-import { applyChassisScale, applyStoredTheme } from "./startup";
+import { openWindow, applyStoredTheme } from "./startup";
 
 /* Lo PRIMERO de todo, antes incluso de la escala.
  *
@@ -27,7 +27,7 @@ installCrashReport();
 /* La escala ANTES de montar: cambia `--cv-u`, o sea todas las medidas
  * del programa. Aplicarla después repintaría el aparato entero a otro
  * tamaño delante del usuario. */
-applyChassisScale();
+openWindow();
 
 /* Y el tema por el mismo motivo, en la otra dimensión: aplicarlo después
  * de montar da el parpadeo de claro-a-oscuro, que aquí no es un fondo

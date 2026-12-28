@@ -17,7 +17,6 @@ import ShellToolbar from "./ShellToolbar";
 import StageHeader from "./StageHeader";
 import StatusStrip from "./StatusStrip";
 import TransportBar from "./TransportBar";
-import { maximizeWindow } from "../services/window";
 import { useDriveWatch } from "../hooks/useDriveWatch";
 import { useDropTarget } from "../hooks/useDropTarget";
 import { usePicturePrefetch } from "../hooks/usePicture";
@@ -25,11 +24,11 @@ import { useShellFoot } from "../hooks/useShellFoot";
 import { useShellMenu } from "../hooks/useShellMenu";
 import { useScan } from "../hooks/useScan";
 import { useShellRail } from "../hooks/useShellRail";
-import { useWindowMode } from "../hooks/useWindowMode";
 import { cameraCards } from "../services/drives";
 import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
+import { useWindow } from "../store/window";
 import { STRINGS } from "../strings";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -48,14 +47,15 @@ export default function Shell({ children }: { children: ReactNode }) {
   const hasMedia = useLibrary((s) => s.items.length > 0);
   const root = useLibrary((s) => s.root);
   const view = useUi((s) => s.view);
-  const fullscreen = useUi((s) => s.fullscreen);
+  const fullscreen = useWindow((s) => s.fullscreen);
   const statusVisible = useUi((s) => s.statusVisible);
   const filmstripVisible = useUi((s) => s.filmstripVisible);
   const cardInfoVisible = useUi((s) => s.cardInfoVisible);
   const setCardInfoVisible = useUi((s) => s.setCardInfoVisible);
   const { tabs, active, select } = useShellRail(hasMedia);
   const menu = useShellMenu();
-  const mode = useWindowMode();
+  const mode = useWindow((s) => s.mode);
+  const enterFull = useWindow((s) => s.enterFull);
   const foot = useShellFoot();
 
   /* El latido de las unidades, montado aquí y no en la pantalla de
@@ -120,7 +120,7 @@ export default function Shell({ children }: { children: ReactNode }) {
          completo. Una orden con dirección y no un cambio alterno: la zona
          de arrastre de Tauri trae su propio doble clic, y dos alternos
          seguidos se anulan. */
-      onBackdropDoubleClick={mode === "min" ? () => void maximizeWindow() : undefined}
+      onBackdropDoubleClick={mode === "min" ? enterFull : undefined}
       contents={{
         title: <TitleBar />,
         windowButtons: <WindowButtons />,

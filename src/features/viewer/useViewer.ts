@@ -5,6 +5,7 @@ import { originalUrl } from "../../services/media";
 import { usePlayback } from "../../store/playback";
 import { usePlayable } from "../../store/playable";
 import { useUi } from "../../store/ui";
+import { useWindow } from "../../store/window";
 import { useViewerKeys } from "./useViewerKeys";
 
 /** Selección, fuente reproducible y conexión con el transporte del shell. */
@@ -41,8 +42,8 @@ export function useViewer(onNavigate?: () => void) {
   const playable =
     current !== undefined && (current.kind !== "video" || picture === "ok" || ready);
 
-  const fullscreen = useUi((s) => s.fullscreen);
-  const setFullscreen = useUi((s) => s.setFullscreen);
+  const fullscreen = useWindow((s) => s.fullscreen);
+  const setFullscreen = useWindow((s) => s.setFullscreen);
 
   const close = useCallback(() => setView("library"), [setView]);
   const navigate = useCallback((delta: number) => { onNavigate?.(); step(delta); }, [onNavigate, step]);

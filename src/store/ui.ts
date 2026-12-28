@@ -8,7 +8,7 @@
 
 import { create } from "zustand";
 
-import { setWindowFullscreen } from "../services/window";
+import { useWindow } from "./window";
 
 /** `PLAN.md` §3 las llama `views/`, no `pages/`, por esa misma razón. */
 export type View =
@@ -36,33 +36,22 @@ interface UiState {
   filter: MediaFilter;
   /** Lo tecleado en la búsqueda, en crudo: filtrar es cosa de la vista. */
   search: string;
-  /**
-   * El visor a pantalla completa.
-   *
-   * Vive aquí y no en `store/playback.ts` porque no es del vídeo: es de la
-   * pantalla, y vale igual para una foto. Y no está solo en el visor
-   * porque el chasis tiene que enterarse — mientras dura, la ventana deja
-   * de ser una silueta recortada (ver `Shell`).
-   */
-  fullscreen: boolean;
   statusVisible: boolean;
   filmstripVisible: boolean;
   cardInfoVisible: boolean;
   setView: (view: View) => void;
   setFilter: (filter: MediaFilter) => void;
   setSearch: (search: string) => void;
-  setFullscreen: (on: boolean) => void;
   setStatusVisible: (visible: boolean) => void;
   setFilmstripVisible: (visible: boolean) => void;
   setCardInfoVisible: (visible: boolean) => void;
 }
 
-export const useUi = create<UiState>((set, get) => ({
+export const useUi = create<UiState>((set) => ({
   libraryScroll: null,
   view: "home",
   filter: "all",
   search: "",
-  fullscreen: false,
   statusVisible: false,
   filmstripVisible: false,
   cardInfoVisible: true,
@@ -70,7 +59,7 @@ export const useUi = create<UiState>((set, get) => ({
    * completa sobre la biblioteca sería una ventana sin bordes, sin barra
    * de tareas y sin nada que la explicara. */
   setView: (view) => {
-    if (view !== "viewer") get().setFullscreen(false);
+    if (view !== "viewer") useWindow.getState().setFullscreen(false);
     set({ view, ...(view !== "viewer" ? { statusVisible: false, filmstripVisible: false } : {}) });
   },
   /* Elegir un filtro lleva a la biblioteca: pulsar PHOTOS desde la
@@ -81,22 +70,4 @@ export const useUi = create<UiState>((set, get) => ({
   setFilmstripVisible: (visible) => set({ filmstripVisible: visible, ...(visible ? { statusVisible: false } : {}) }),
   setCardInfoVisible: (visible) => set({ cardInfoVisible: visible }),
 
-  /* El indicador se mueve ANTES de que responda la ventana, y no después.
-   *
-   * No es descuido: el cambio de tamaño llega como evento, y `useWindowMode`
-   * responde a él fijando el chasis y quitando el redimensionado. Si la
-   * bandera llegara tarde, ese sondeo vería una ventana "no maximizada" en
-   * mitad del salto y devolvería la ventana a 734×442 justo cuando acaba de
-   * ocupar el monitor.
-   *
-   * Si la orden falla se deshace. Falla cuando el binario en marcha es
-   * anterior al permiso `allow-set-fullscreen` (ver `services/window.ts`):
-   * entonces esto parpadea y se queda como estaba, que es la verdad — la
-   * ventana no ha ido a ninguna parte.
-   */
-  setFullscreen: (on) => {
-    if (get().fullscreen === on) return;
-    set({ fullscreen: on });
-    void setWindowFullscreen(on).catch(() => set({ fullscreen: !on }));
-  },
 }));

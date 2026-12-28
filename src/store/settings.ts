@@ -21,7 +21,7 @@ import {
   type Theme,
 } from "../services/settings";
 import type { ThumbStep } from "../services/thumbs";
-import { reapplyChassisScale } from "../startup";
+import { useWindow } from "./window";
 
 interface SettingsState extends Settings {
   setTheme: (theme: Theme) => void;
@@ -64,7 +64,7 @@ export const useSettings = create<SettingsState>((set, get) => {
      * verse, y guardar es lo de después. */
     setLargeText: (largeText) => {
       commit({ largeText });
-      reapplyChassisScale();
+      useWindow.getState().setLargeText(largeText);
     },
     refreshTheme: () => applyTheme(get().theme),
   };

@@ -1,6 +1,6 @@
 import "./TitleBar.css";
 
-import { restoreWindow } from "../../services/window";
+import { useWindow } from "../../store/window";
 import { STRINGS } from "../../strings";
 
 /* La franja de título, que Windows no pone porque la ventana no tiene
@@ -11,7 +11,7 @@ import { STRINGS } from "../../strings";
  * seguidos se anulan. */
 export default function TitleBar() {
   return (
-    <div className="title-bar" data-tauri-drag-region onDoubleClick={() => void restoreWindow()}>
+    <div className="title-bar" data-tauri-drag-region onDoubleClick={useWindow.getState().enterMin}>
       <span className="title-icon" aria-hidden="true" />
       <span className="title-name">{STRINGS.app.name}</span>
     </div>

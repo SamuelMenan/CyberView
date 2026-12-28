@@ -1,6 +1,7 @@
 import "./WindowButtons.css";
 
-import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "../../services/window";
+import { closeWindow, minimizeWindow } from "../../services/window";
+import { useWindow } from "../../store/window";
 import { STRINGS } from "../../strings";
 
 /* Los mismos tres en los dos modos: lo que cambia es dónde están.
@@ -8,9 +9,14 @@ import { STRINGS } from "../../strings";
  * La referencia de la ventana pequeña enseña solo dos, sin maximizar. Se
  * apartó a propósito (`SPEC.md` §6): sin ese botón, quien no abra el menú
  * del orbe se queda encerrado en la ventana pequeña. */
+function toggleSize() {
+  const { mode, enterFull, enterMin } = useWindow.getState();
+  (mode === "min" ? enterFull : enterMin)();
+}
+
 const BUTTONS = [
   { kind: "is-min", label: STRINGS.window.minimize, glyph: "\u2212", press: minimizeWindow },
-  { kind: "is-max", label: STRINGS.window.maximize, glyph: "\u25A1", press: toggleMaximizeWindow },
+  { kind: "is-max", label: STRINGS.window.maximize, glyph: "\u25A1", press: toggleSize },
   { kind: "is-close", label: STRINGS.window.close, glyph: "\u00D7", press: closeWindow },
 ];
 

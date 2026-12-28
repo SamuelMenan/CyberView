@@ -21,14 +21,6 @@ export async function closeWindow(): Promise<void> {
   await getCurrentWindow().close();
 }
 
-/**
- * Maximizar y restaurar, que es lo que hace un doble clic en la banda
- * superior. No hay botón propio: la referencia no lo tiene.
- */
-export async function toggleMaximizeWindow(): Promise<void> {
-  await getCurrentWindow().toggleMaximize();
-}
-
 /** Si la ventana está maximizada. Es lo que decide el modo. */
 export async function isWindowMaximized(): Promise<boolean> {
   return getCurrentWindow().isMaximized();
@@ -155,8 +147,8 @@ export async function restoreWindow(): Promise<void> {
  * falso (ver `lockToChassis`), y en Windows una ventana bloqueada ignora
  * las órdenes de tamaño **sin dar error** — el mismo fallo mudo que ya
  * obligó a poner `setResizable(true)` dentro de `maximizeWindow`. Al
- * salir no hace falta deshacerlo aquí: el redimensionado dispara el
- * sondeo de `useWindowMode`, que vuelve a fijar el chasis.
+ * salir no hace falta deshacerlo aquí: el redimensionado hace que
+ * `store/window.ts`, vuelva a fijar el chasis.
  *
  * # Permiso
  *
