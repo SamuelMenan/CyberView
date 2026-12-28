@@ -8,6 +8,8 @@
     "build": "tsc && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "look": "node tools/look.mjs",
+    "look:save": "node tools/look.mjs save",
     "preview": "vite preview",
     "tauri": "tauri"
   },
