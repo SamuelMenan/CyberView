@@ -2,15 +2,16 @@
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
+use crate::app::ahead::Ahead;
 use crate::app::closing::Closing;
 use crate::app::jobs::JobRegistry;
 use crate::app::library;
 use crate::error::CvResult;
 use crate::import::planner::ImportPlan;
 use crate::library::marks::Marks;
-use crate::media::pool::ThumbPool;
+use crate::media::desk::Desk;
 
 #[derive(Default)]
 pub struct AppState {
@@ -20,20 +21,21 @@ pub struct AppState {
     pub playables: JobRegistry,
     pub plans: PlanStore,
     pub closing: Closing,
+    pub ahead: Ahead,
     /// De quién es el turno de leer los datos de los archivos.
     pub describing: Mutex<()>,
     marks: OnceLock<Marks>,
     next_id: AtomicU64,
 
-    /* En un `OnceLock` porque crear el pool levanta hilos, y las pruebas de
-     * este módulo no piden una sola miniatura. */
-    thumbs: OnceLock<ThumbPool>,
+    /* En un `OnceLock` porque crearla levanta hilos, y las pruebas de este
+     * módulo no piden una sola miniatura. */
+    desk: OnceLock<Arc<Desk>>,
 }
 
 impl AppState {
-    /// El pool de miniaturas, creado la primera vez que se pide.
-    pub fn thumb_pool(&self) -> &ThumbPool {
-        self.thumbs.get_or_init(ThumbPool::new)
+    /// Quien hace las miniaturas, desde la primera vez que se pide una.
+    pub fn desk(&self) -> &Arc<Desk> {
+        self.desk.get_or_init(Desk::new)
     }
 
     /// Las estrellas y el historial, abiertos la primera vez que hacen falta.

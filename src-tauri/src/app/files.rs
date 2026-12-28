@@ -12,6 +12,7 @@ use crate::error::{CvError, CvResult};
 use crate::library::file;
 use crate::media::formats::{self, MediaKind};
 use crate::media::histogram::{self, Histogram};
+use crate::media::source::{self, Turn};
 use crate::media::thumbnail::encode_jpeg;
 use crate::media::wic::Detail;
 use crate::media::{photo, transcode};
@@ -40,7 +41,7 @@ pub fn copy(paths: &[PathBuf]) -> CvResult<()> {
     for path in paths {
         let kind = media(path)?;
         if paths.len() == 1 && kind == MediaKind::Image {
-            let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
+            let bytes = source::read_all(path, Turn::Original).map_err(|e| CvError::from_io(path, &e))?;
             /* Dañada, se copia igual como archivo. */
             picture = photo::decode(&bytes, path, Detail::Full).ok().map(|image| image.into_rgb8());
         }
@@ -133,7 +134,7 @@ pub fn read_histogram(path: &Path) -> CvResult<Histogram> {
     if media(path)? != MediaKind::Image {
         return Err(CvError::UnsupportedFormat { path: path.to_path_buf() });
     }
-    let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
+    let bytes = source::read_all(path, Turn::Thumb).map_err(|e| CvError::from_io(path, &e))?;
     let image = photo::decode(&bytes, path, Detail::AtLeast { target: HISTOGRAM_SIDE, shorter_side: false })?;
     Ok(histogram::of(&image.into_rgb8()))
 }

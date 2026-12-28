@@ -18,50 +18,103 @@
 //! significa esperar a que se decodifiquen las 2.000 miniaturas que
 //! quedaron atrás.
 //!
-//! # Lo que NO se hace: descartar
+//! # Primero lo que está a la vista
 //!
-//! `PLAN.md` §8 pedía además un token de generación: que la petición
-//! *muriera* si el `<img>` se desmontó. No se construye, y conviene que
-//! el motivo quede escrito porque parece un olvido.
+//! La pila acierta con lo reciente, no con lo visible: al abrir una carpeta se
+//! piden de golpe las celdas que se ven y varias filas de más, y lo último
+//! pedido es la fila de más abajo. Con [`Gaze`] la cuadrícula dice qué tiene
+//! delante, y eso manda. Entre lo que ella no ha nombrado gana lo más nuevo.
 //!
-//! Rust no puede saberlo. `UriSchemeResponder` es un callback sin señal
-//! de desconexión: el navegador cancela su lado de la petición y a este
-//! lado no llega nada. Y descartar a ciegas es peor que no descartar,
-//! porque un trabajo que se tira sin contestar deja el `<img>` colgado
-//! para siempre, y contestarle 404 deja una celda rota que ya no se
-//! reintenta. Una miniatura que tarda es un defecto; una que no llega
-//! nunca es un fallo.
+//! # Lo que ya pasó de largo
 //!
-//! Lo que sí resuelve el problema de verdad es el LIFO: una petición
-//! vieja no se descarta, simplemente pierde contra todas las nuevas.
-//! Acaba sirviéndose cuando la pila se vacía, que es exactamente cuando
-//! ya no estorba a nadie.
+//! Se contesta sin hacerlo ([`ThumbPool::sweep`]). Rust no puede saber que un
+//! `<img>` se desmontó —el navegador cancela su lado y aquí no llega nada—,
+//! pero la cuadrícula sí, y lo dice con la misma lista.
 
-use std::sync::{Arc, Condvar, Mutex};
+use std::cmp::Reverse;
+use std::path::PathBuf;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::available_parallelism;
+use std::time::Duration;
 
-/// Lo que un trabajador ejecuta. Cerrado sobre lo que haga falta.
-type Job = Box<dyn FnOnce() + Send + 'static>;
+use crate::media::gaze::{Gaze, Ranks};
+
+/// Lo que un trabajador ejecuta. Recibe si todavía hace falta.
+type Job = Box<dyn FnOnce(bool) + Send + 'static>;
+
+/// Un encargo y de qué celda es, para saber cuánta prisa tiene.
+struct Errand {
+    about: Option<(PathBuf, u32)>,
+    order: u64,
+    job: Job,
+}
 
 /// Las dos pilas, bajo el mismo cerrojo.
 #[derive(Default)]
 struct Queues {
-    /// Vistas previas del EXIF: ~1 ms. Se atienden antes que nada.
-    fast: Vec<Job>,
-    /// Miniaturas de verdad: ~64 ms.
-    slow: Vec<Job>,
+    /// Lo que cuesta un suspiro. Se atiende antes que nada.
+    fast: Vec<Errand>,
+    slow: Vec<Errand>,
+    running: usize,
+    orders: u64,
 }
 
 impl Queues {
-    fn pop(&mut self) -> Option<Job> {
-        self.fast.pop().or_else(|| self.slow.pop())
+    /// Lo que se ve, primero lo rápido; después, si `nearby`, lo de los bordes.
+    fn pop(&mut self, ranks: &Ranks, nearby: bool) -> Option<Errand> {
+        for near in [false, true] {
+            if near && !nearby {
+                return None;
+            }
+            for lane in [&mut self.fast, &mut self.slow] {
+                let next = (0..lane.len())
+                    .filter(|&at| near || lane[at].is_visible(ranks))
+                    .min_by_key(|&at| (lane[at].rank(ranks), Reverse(lane[at].order)));
+                if let Some(at) = next {
+                    return Some(lane.swap_remove(at));
+                }
+            }
+        }
+        None
+    }
+
+    fn has_visible(&self, ranks: &Ranks) -> bool {
+        self.fast.iter().chain(&self.slow).any(|errand| errand.is_visible(ranks))
+    }
+}
+
+impl Errand {
+    fn rank(&self, ranks: &Ranks) -> usize {
+        self.about.as_ref().map_or(0, |(path, _)| ranks.of(path))
+    }
+
+    fn is_visible(&self, ranks: &Ranks) -> bool {
+        self.about.as_ref().is_none_or(|(path, _)| ranks.is_visible(path))
     }
 }
 
 struct Shared {
-    /// Las pilas. Se sacan por el final, que es lo que las hace LIFO.
-    stack: Mutex<Queues>,
+    queues: Mutex<Queues>,
     ready: Condvar,
+    taken: Condvar,
+    gaze: Arc<Gaze>,
+    /// Otro pool que va delante: mientras tenga algo a la vista que hacer, aquí
+    /// solo se hace lo que se ve.
+    after: Option<Arc<Shared>>,
+}
+
+/// Cada cuánto se mira si el que va delante ha acabado.
+const RECHECK: Duration = Duration::from_millis(15);
+
+impl Shared {
+    fn is_busy_with_visible(&self) -> bool {
+        let queues = self.lock();
+        queues.running > 0 || queues.has_visible(&self.gaze.ranks())
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Queues> {
+        self.queues.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 pub struct ThumbPool {
@@ -70,94 +123,119 @@ pub struct ThumbPool {
 }
 
 impl ThumbPool {
-    /// Con la mitad de los procesadores lógicos. Ver [`default_workers`].
-    pub fn new() -> Self {
-        Self::with_workers(default_workers())
+    /// Con un número fijo de trabajadores, y mirando lo que diga `gaze`.
+    pub fn new(workers: usize, gaze: Arc<Gaze>) -> Self {
+        Self::start(workers, gaze, None)
     }
 
-    /// Con un número fijo. Existe para las pruebas, que necesitan saber
-    /// cuántos hay para poder afirmar algo sobre el orden.
-    pub fn with_workers(workers: usize) -> Self {
-        let workers = workers.max(1);
-        let shared = Arc::new(Shared {
-            stack: Mutex::new(Queues::default()),
-            ready: Condvar::new(),
-        });
+    /// Uno que deja para el final lo que no se ve: antes va lo visible de `ahead`.
+    pub fn behind(ahead: &Self, workers: usize) -> Self {
+        Self::start(workers, Arc::clone(&ahead.shared.gaze), Some(Arc::clone(&ahead.shared)))
+    }
 
+    fn start(workers: usize, gaze: Arc<Gaze>, after: Option<Arc<Shared>>) -> Self {
+        let workers = workers.max(1);
+        let shared = Arc::new(Shared { queues: Mutex::default(), ready: Condvar::new(), taken: Condvar::new(), gaze, after });
         for _ in 0..workers {
             let shared = Arc::clone(&shared);
             std::thread::spawn(move || work(&shared));
         }
-
         Self { shared, workers }
     }
 
-    /// Encola un trabajo. Vuelve en el acto.
-    pub fn submit(&self, job: impl FnOnce() + Send + 'static) {
-        self.shared.stack.lock().unwrap().slow.push(Box::new(job));
+    /// Encola un encargo sobre la miniatura de `path` a `size`. Vuelve en el
+    /// acto. A `job` se le dice si sigue haciendo falta: **siempre se llama**,
+    /// porque una petición sin contestar deja la celda esperando para siempre.
+    pub fn submit(&self, path: PathBuf, size: u32, job: impl FnOnce(bool) + Send + 'static) {
+        self.push(false, Some((path, size)), Box::new(job));
+    }
+
+    /// Lo mismo, por delante de lo lento.
+    pub fn submit_first(&self, path: PathBuf, size: u32, job: impl FnOnce(bool) + Send + 'static) {
+        self.push(true, Some((path, size)), Box::new(job));
+    }
+
+    fn push(&self, first: bool, about: Option<(PathBuf, u32)>, job: Job) {
+        let mut queues = self.shared.lock();
+        queues.orders += 1;
+        let errand = Errand { about, order: queues.orders, job };
+        if first { queues.fast.push(errand) } else { queues.slow.push(errand) }
+        drop(queues);
         self.shared.ready.notify_one();
     }
 
-    /// Encola un trabajo **por delante de los demás**.
-    ///
-    /// Para la vista previa del EXIF, que cuesta ~1 ms contra los ~64 de
-    /// una miniatura completa. Sin este carril no serviría de nada: la
-    /// cuadrícula pide las dos cosas a la vez, y una vista previa que
-    /// espera detrás de once decodificaciones llega después que la
-    /// miniatura que venía a tapar.
-    ///
-    /// No hay riesgo de dejar sin turno a lo lento: las vistas previas se
-    /// piden una vez por celda y se acaban.
-    pub fn submit_first(&self, job: impl FnOnce() + Send + 'static) {
-        self.shared.stack.lock().unwrap().fast.push(Box::new(job));
-        self.shared.ready.notify_one();
+    /// Contesta, sin hacerlo, lo que pidieron celdas que ya no están.
+    pub fn sweep(&self) {
+        let gone = {
+            let mut queues = self.shared.lock();
+            let ranks = self.shared.gaze.ranks();
+            let is_gone = |errand: &mut Errand| {
+                errand.about.as_ref().is_some_and(|(path, size)| ranks.went_by(path, *size))
+            };
+            let mut gone: Vec<Errand> = queues.fast.extract_if(.., is_gone).collect();
+            gone.extend(queues.slow.extract_if(.., is_gone));
+            gone
+        };
+        for errand in gone {
+            (errand.job)(false);
+        }
+    }
+
+    /// Espera a que lo encolado baje. Es el tope de memoria de quien trae fotos
+    /// enteras más deprisa de lo que aquí se abren.
+    pub fn wait_for_room(&self) {
+        let mut queues = self.shared.lock();
+        while queues.fast.len() + queues.slow.len() >= self.workers {
+            queues = self.shared.taken.wait(queues).unwrap_or_else(PoisonError::into_inner);
+        }
     }
 
     pub fn workers(&self) -> usize {
         self.workers
     }
 
-    /// Cuántos trabajos esperan, de los dos carriles. Para diagnóstico.
+    /// Cuántos encargos esperan, de los dos carriles.
     pub fn pending(&self) -> usize {
-        let queues = self.shared.stack.lock().unwrap();
+        let queues = self.shared.lock();
         queues.fast.len() + queues.slow.len()
     }
-}
 
-impl Default for ThumbPool {
-    fn default() -> Self {
-        Self::new()
+    pub fn is_idle(&self) -> bool {
+        let queues = self.shared.lock();
+        queues.fast.is_empty() && queues.slow.is_empty() && queues.running == 0
     }
 }
 
 /// El bucle de un trabajador. No termina: vive lo que vive el proceso.
-fn work(shared: &Arc<Shared>) {
+fn work(shared: &Shared) {
+    let mut queues = shared.lock();
     loop {
-        let job = {
-            let mut stack = shared.stack.lock().unwrap();
-            loop {
-                match stack.pop() {
-                    Some(job) => break job,
-                    /* `wait` en bucle y no un `if`: un `Condvar` puede
-                     * despertar sin que nadie lo haya avisado, y sacar de
-                     * una pila vacía entonces entraría en pánico. */
-                    None => stack = shared.ready.wait(stack).unwrap(),
-                }
-            }
+        /* Antes de abrir la lista de lo visible: el otro también la abre. */
+        let nearby = shared.after.as_ref().is_none_or(|ahead| !ahead.is_busy_with_visible());
+        let next = queues.pop(&shared.gaze.ranks(), nearby);
+        let Some(errand) = next else {
+            queues = if queues.fast.is_empty() && queues.slow.is_empty() {
+                shared.ready.wait(queues).unwrap_or_else(PoisonError::into_inner)
+            } else {
+                shared.ready.wait_timeout(queues, RECHECK).unwrap_or_else(PoisonError::into_inner).0
+            };
+            continue;
         };
+        queues.running += 1;
+        drop(queues);
+        shared.taken.notify_all();
 
         /* El pánico de un trabajo no se lleva por delante al trabajador.
          *
-         * Sin esto, un archivo que hiciera entrar en pánico al
-         * decodificador dejaría el pool con un hilo menos **para
-         * siempre**, y la galería se iría volviendo lenta sin que nada lo
-         * explicara. Los cuatro archivos malos de una tarjeta vieja
-         * bastarían para quedarse sin pool.
+         * Sin esto, un archivo que hiciera entrar en pánico al decodificador
+         * dejaría el pool con un hilo menos **para siempre**. Los cuatro
+         * archivos malos de una tarjeta vieja bastarían para quedarse sin pool.
          *
-         * Depende de `panic = "unwind"` en el perfil release de
-         * `Cargo.toml`. Con `abort`, una foto corrupta cerraría el
-         * programa entero. */
-        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+         * Depende de `panic = "unwind"` en el perfil release de `Cargo.toml`. */
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (errand.job)(true)));
+
+        queues = shared.lock();
+        queues.running -= 1;
     }
 }
 
@@ -198,7 +276,7 @@ fn work(shared: &Arc<Shared>) {
 /// La mitad de los lógicos son los físicos en una máquina con SMT, que es
 /// la mayoría. En una sin SMT queda conservador a propósito: preferir que
 /// sobre máquina antes que ahogar la que hay.
-fn default_workers() -> usize {
+pub fn default_workers() -> usize {
     available_parallelism().map(|n| n.get() / 2).unwrap_or(1).max(1)
 }
 
@@ -207,21 +285,88 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc;
-    use std::time::Duration;
 
     /// Cuánto se espera como mucho a que el pool haga algo. Generoso:
     /// una máquina de CI cargada puede tardar, y un test que parpadea es
     /// peor que no tenerlo.
     const PATIENCE: Duration = Duration::from_secs(5);
 
+    fn pool_of(workers: usize) -> ThumbPool {
+        ThumbPool::new(workers, Arc::default())
+    }
+
+    /// Un pool de uno, parado hasta que se suelte lo devuelto.
+    fn stopped(gaze: &Arc<Gaze>) -> (ThumbPool, mpsc::Sender<()>) {
+        let pool = ThumbPool::new(1, Arc::clone(gaze));
+        let (open, closed) = mpsc::channel::<()>();
+        let (started, ready) = mpsc::channel();
+        pool.submit("puerta".into(), 1, move |_| {
+            started.send(()).unwrap();
+            let _ = closed.recv();
+        });
+        ready.recv_timeout(PATIENCE).expect("el trabajador no arrancó");
+        (pool, open)
+    }
+
+    #[test]
+    fn what_is_on_screen_goes_first_and_from_the_top() {
+        let gaze = Arc::new(Gaze::default());
+        let (pool, door) = stopped(&gaze);
+        let (tx, rx) = mpsc::channel();
+        for name in ["1", "2", "3", "abajo"] {
+            let tx = tx.clone();
+            pool.submit(name.into(), 9, move |_| tx.send(name).unwrap());
+        }
+        gaze.look(["1", "2", "3"].map(PathBuf::from).to_vec(), 3, 9);
+        gaze.look(["2", "3", "1"].map(PathBuf::from).to_vec(), 3, 9);
+        drop((door, tx));
+        assert_eq!(rx.iter().collect::<Vec<_>>(), ["abajo", "2", "3", "1"], "lo que nadie nombra es de otra pantalla");
+    }
+
+    #[test]
+    fn the_rows_off_screen_wait_for_the_visible_ones_of_the_other_pool() {
+        let gaze = Arc::new(Gaze::default());
+        let (heavy, door) = stopped(&gaze);
+        let light = ThumbPool::behind(&heavy, 1);
+        gaze.look(["vista", "borde"].map(PathBuf::from).to_vec(), 1, 9);
+        let (tx, rx) = mpsc::channel();
+        for name in ["borde", "vista"] {
+            let tx = tx.clone();
+            light.submit(name.into(), 9, move |_| tx.send(name).unwrap());
+        }
+        assert_eq!(rx.recv_timeout(PATIENCE), Ok("vista"));
+        assert!(rx.recv_timeout(Duration::from_millis(80)).is_err());
+        drop(door);
+        assert_eq!(rx.recv_timeout(PATIENCE), Ok("borde"));
+    }
+
+    #[test]
+    fn what_went_by_is_answered_without_doing_it() {
+        let gaze = Arc::new(Gaze::default());
+        let (pool, _door) = stopped(&gaze);
+        let (tx, rx) = mpsc::channel();
+        for (name, size) in [("pasada", 9), ("pasada", 500), ("nueva", 9)] {
+            let tx = tx.clone();
+            pool.submit(name.into(), size, move |needed| tx.send((name, size, needed)).unwrap());
+        }
+        gaze.look(vec!["pasada".into()], 1, 9);
+        gaze.look(vec!["nueva".into()], 1, 9);
+        pool.sweep();
+        assert_eq!(rx.try_iter().collect::<Vec<_>>(), [("pasada", 9, false)], "la de 500 es de la ficha");
+        assert_eq!(pool.pending(), 2);
+        gaze.look(Vec::new(), 0, 9);
+        pool.sweep();
+        assert_eq!(pool.pending(), 2, "sin cuadrícula no se barre nada");
+    }
+
     #[test]
     fn every_submitted_job_runs() {
-        let pool = ThumbPool::with_workers(3);
+        let pool = pool_of(3);
         let (tx, rx) = mpsc::channel();
 
         for i in 0..20 {
             let tx = tx.clone();
-            pool.submit(move || tx.send(i).unwrap());
+            pool.submit("a".into(), 1, move |_| tx.send(i).unwrap());
         }
         drop(tx);
 
@@ -236,7 +381,7 @@ mod tests {
     /// módulo entero.
     #[test]
     fn never_runs_more_jobs_at_once_than_it_has_workers() {
-        let pool = ThumbPool::with_workers(2);
+        let pool = pool_of(2);
 
         let live = Arc::new(AtomicUsize::new(0));
         let peak = Arc::new(AtomicUsize::new(0));
@@ -244,7 +389,7 @@ mod tests {
 
         for _ in 0..30 {
             let (live, peak, tx) = (Arc::clone(&live), Arc::clone(&peak), tx.clone());
-            pool.submit(move || {
+            pool.submit("a".into(), 1, move |_| {
                 let now = live.fetch_add(1, Ordering::SeqCst) + 1;
                 peak.fetch_max(now, Ordering::SeqCst);
 
@@ -276,14 +421,14 @@ mod tests {
     /// de que el segundo entre y no se estaría midiendo nada.
     #[test]
     fn the_newest_request_is_served_first() {
-        let pool = ThumbPool::with_workers(1);
+        let pool = pool_of(1);
 
         let (gate_tx, gate_rx) = mpsc::channel::<()>();
         let (started_tx, started_rx) = mpsc::channel::<()>();
         let (order_tx, order_rx) = mpsc::channel::<u8>();
 
         // Ocupa al único trabajador hasta que se le abra la puerta.
-        pool.submit(move || {
+        pool.submit("a".into(), 1, move |_| {
             started_tx.send(()).unwrap();
             gate_rx.recv().unwrap();
         });
@@ -291,7 +436,7 @@ mod tests {
 
         for i in 1..=3u8 {
             let order_tx = order_tx.clone();
-            pool.submit(move || order_tx.send(i).unwrap());
+            pool.submit("a".into(), 1, move |_| order_tx.send(i).unwrap());
         }
         drop(order_tx);
 
@@ -309,14 +454,14 @@ mod tests {
     /// que venía a tapar. Entonces no taparía nada.
     #[test]
     fn the_fast_lane_goes_before_what_was_already_queued() {
-        let pool = ThumbPool::with_workers(1);
+        let pool = pool_of(1);
 
         let (gate_tx, gate_rx) = mpsc::channel::<()>();
         let (started_tx, started_rx) = mpsc::channel::<()>();
         let (order_tx, order_rx) = mpsc::channel::<&'static str>();
 
         // Ocupa al único trabajador hasta que se le abra la puerta.
-        pool.submit(move || {
+        pool.submit("a".into(), 1, move |_| {
             started_tx.send(()).unwrap();
             gate_rx.recv().unwrap();
         });
@@ -325,11 +470,11 @@ mod tests {
         // Tres lentos encolados ANTES que el rápido.
         for _ in 0..3 {
             let tx = order_tx.clone();
-            pool.submit(move || tx.send("lento").unwrap());
+            pool.submit("a".into(), 1, move |_| tx.send("lento").unwrap());
         }
 
         let tx = order_tx.clone();
-        pool.submit_first(move || tx.send("rapido").unwrap());
+        pool.submit_first("a".into(), 1, move |_| tx.send("rapido").unwrap());
         drop(order_tx);
 
         gate_tx.send(()).unwrap();
@@ -343,16 +488,16 @@ mod tests {
     /// acaba sirviendo igual.
     #[test]
     fn the_slow_lane_is_not_starved() {
-        let pool = ThumbPool::with_workers(2);
+        let pool = pool_of(2);
         let (tx, rx) = mpsc::channel();
 
         for _ in 0..10 {
             let tx = tx.clone();
-            pool.submit(move || tx.send(()).unwrap());
+            pool.submit("a".into(), 1, move |_| tx.send(()).unwrap());
         }
         for _ in 0..10 {
             let tx = tx.clone();
-            pool.submit_first(move || tx.send(()).unwrap());
+            pool.submit_first("a".into(), 1, move |_| tx.send(()).unwrap());
         }
         drop(tx);
 
@@ -363,12 +508,12 @@ mod tests {
 
     #[test]
     fn a_job_that_panics_does_not_cost_a_worker() {
-        let pool = ThumbPool::with_workers(1);
+        let pool = pool_of(1);
 
-        pool.submit(|| panic!("un archivo imposible"));
+        pool.submit("a".into(), 1, |_| panic!("un archivo imposible"));
 
         let (tx, rx) = mpsc::channel();
-        pool.submit(move || tx.send("vivo").unwrap());
+        pool.submit("a".into(), 1, move |_| tx.send("vivo").unwrap());
 
         assert_eq!(
             rx.recv_timeout(PATIENCE).ok(),
@@ -379,7 +524,7 @@ mod tests {
 
     #[test]
     fn there_is_always_at_least_one_worker() {
-        assert_eq!(ThumbPool::with_workers(0).workers(), 1);
+        assert_eq!(pool_of(0).workers(), 1);
         assert!(default_workers() >= 1);
     }
 

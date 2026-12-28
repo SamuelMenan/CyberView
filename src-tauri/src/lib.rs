@@ -74,6 +74,7 @@ pub fn run() {
             commands::scan::scan_folder,
             commands::scan::open_paths,
             commands::scan::cancel_scan,
+            commands::thumbs::look_at,
             commands::log::log_problem,
             commands::metadata::read_metadata,
             commands::import::plan_import,

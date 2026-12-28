@@ -12,10 +12,14 @@ const UNKNOWN = { width: 0, height: 0 };
 /** Lo que la miniatura aguanta debajo, para que el cambio no parpadee. */
 const OVERLAP_MS = 250;
 
-export default function PhotoViewer({ id, src, name, placeholder, onReady, memory, remember, controlsHost, turns, onRotate }: {
-  id?: string; src: string; name: string;
+export default function PhotoViewer({ id, src, name, placeholder, glimpse, onReady, memory, remember, controlsHost, turns, onRotate }: {
+  id?: string;
+  /** Sin ella todavía: se está pasando deprisa. */
+  src: string | undefined; name: string;
   /** La miniatura: se ve al momento, mientras la tarjeta entrega la foto. */
-  placeholder?: string; onReady: (ready: boolean) => void;
+  placeholder?: string;
+  /** La copia que la cámara dejó dentro: nítida, y llega mucho antes que la foto. */
+  glimpse?: string; onReady: (ready: boolean) => void;
   memory: PhotoMemory | null; remember: (value: PhotoMemory) => void;
   controlsHost?: HTMLElement | null;
   /** Cómo la dejó girada quien la mira, y el aviso de que la gira más. */
@@ -48,7 +52,7 @@ export default function PhotoViewer({ id, src, name, placeholder, onReady, memor
     const box = viewport.current;
     return () => {
       const photo = box?.querySelector<HTMLImageElement>(".photo-image");
-      const visible = photo?.style.visibility === "visible" ? photo : box?.querySelector<HTMLImageElement>(".photo-stand");
+      const visible = photo?.style.visibility === "visible" ? photo : [...box?.querySelectorAll<HTMLImageElement>(".photo-stand") ?? []].reverse().find((img) => img.naturalWidth > 0);
       if (id !== undefined) noteLeaving(id, visible ?? null, turned.current);
     };
   }, [id]);
@@ -60,8 +64,8 @@ export default function PhotoViewer({ id, src, name, placeholder, onReady, memor
     <div className="photo-viewport" ref={viewport} data-pan={zoom.movable || undefined} data-dragging={zoom.drag.active || undefined}
       {...zoom.drag.handlers}
       onDoubleClick={(event) => (zoom.fitted ? zoom.zoomTo(100, zoom.anchorAt(event)) : zoom.fitToView())}>
-      {standing && <img className="photo-stand" src={placeholder} alt="" draggable={false}
-        onLoad={() => setStand("shown")} />}
+      {standing && [placeholder, glimpse].map((url) => url !== undefined &&
+        <img key={url} className="photo-stand" src={url} alt="" draggable={false} onLoad={() => setStand("shown")} />)}
       <img key={attempt} className="photo-image" data-motion={zoom.motion} src={src} alt={name} draggable={false}
         style={{ width: size.width, height: size.height, visibility: ready ? "visible" : "hidden",
           transform: `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) rotate(${zoom.turns * 90}deg) scale(${scale})` }}

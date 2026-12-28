@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type SyntheticEvent } from "react";
 import "./GalleryCell.css";
 
 import VideoThumb from "../shared/VideoThumb";
@@ -40,6 +40,13 @@ function splitName(name: string): [string, string] {
   return [name.slice(0, dot), name.slice(dot)];
 }
 
+/** Una celda que se va y vuelve enseguida puede heredar la petición que ya se
+ * había dado por perdida. Se pide otra vez, y solo una. */
+function askAgain({ currentTarget: image }: SyntheticEvent<HTMLImageElement>): void {
+  if (image.dataset.again === image.src) return;
+  image.src = image.dataset.again = `${image.src}&again`;
+}
+
 function GalleryCell({
   name,
   meta,
@@ -48,6 +55,7 @@ function GalleryCell({
   duration,
   src,
   preview,
+  copy,
   poster,
   id,
   chosen = false,
@@ -69,6 +77,8 @@ function GalleryCell({
    * `src` y se ve hasta que aquella carga. Ver el marcado.
    */
   preview?: string;
+  /** La copia mediana de dentro de la foto: tapa a `preview` hasta que llega `src`. */
+  copy?: string;
   /**
    * El ORIGINAL, solo para un vídeo: el segundo nivel de su cascada de
    * miniatura. Entra como URL ya hecha, igual que `src`, porque esta
@@ -147,11 +157,12 @@ function GalleryCell({
                el archivo anterior. */
             <VideoThumb key={src} thumb={src} original={poster} label={tail.slice(1).toUpperCase()} />
           ) : (
-            /* Dos capas, y **sin estado**, que es lo que permite que la
+            /* Tres capas, y **sin estado**, que es lo que permite que la
                celda se siga reciclando sin recordar nada.
 
-               Debajo va la vista previa del EXIF, que llega en un
-               milisegundo; encima la miniatura de verdad. Mientras esta
+               Debajo la vista previa del EXIF, que llega en un
+               milisegundo y se ve borrosa; encima la copia mediana, ya
+               nítida; encima la miniatura de verdad. Mientras una
                no ha cargado no pinta nada —un `<img>` sin contenido y con
                `alt` vacío es una caja vacía— así que se ve la de abajo.
                Cuando llega, la tapa. Sin transición: `VISUAL.md` es
@@ -165,7 +176,10 @@ function GalleryCell({
               {preview !== undefined && (
                 <img className="cell-preview" src={preview} alt="" decoding="async" />
               )}
-              <img className="cell-shot" src={src} alt="" decoding="async" />
+              {copy !== undefined && (
+                <img className="cell-sharp" src={copy} alt="" decoding="async" />
+              )}
+              <img className="cell-shot" src={src} alt="" decoding="async" onError={askAgain} />
             </>
           )
         ) : null}

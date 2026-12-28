@@ -41,7 +41,8 @@ use tauri::{AppHandle, Manager, UriSchemeResponder};
 
 use super::{after_authority, media_path};
 use crate::cache::store::ThumbCache;
-use crate::media::cascade::{serve, Source, ThumbRequest};
+use crate::error::CvResult;
+use crate::media::cascade::{Source, ThumbRequest};
 use crate::media::thumbnail::{is_valid_size, Shape};
 use crate::state::AppState;
 
@@ -71,7 +72,10 @@ fn parse(uri: &str) -> Option<ThumbRequest> {
      * estable. */
     let (source, rest) = match rest.strip_prefix("preview/") {
         Some(rest) => (Source::Preview, rest),
-        None => (Source::Full, rest),
+        None => match rest.strip_prefix("copy/") {
+            Some(rest) => (Source::Copy, rest),
+            None => (Source::Full, rest),
+        },
     };
 
     let (shape, rest) = match rest.strip_prefix("whole/") {
@@ -106,7 +110,7 @@ fn reply(responder: UriSchemeResponder, status: StatusCode, body: Vec<u8>) {
      * Una miniatura correcta sí es inmutable por construcción: si el
      * original cambia, cambia el mtime, cambia la clave y la URL pide otra
      * cosa. Así que esa el WebView puede quedársela sin revalidar. */
-    let cache = if status.is_success() {
+    let cache = if status == StatusCode::OK {
         "public, max-age=31536000, immutable"
     } else {
         "no-store"
@@ -122,12 +126,8 @@ fn reply(responder: UriSchemeResponder, status: StatusCode, body: Vec<u8>) {
     responder.respond(response);
 }
 
-/// El handler. Se registra en `lib.rs`.
-///
-/// Todo el trabajo va a `spawn_blocking`: leer un JPEG de 12 Mpx y
-/// redimensionarlo son 40–150 ms, y hacerlos en el hilo del runtime
-/// congelaría la interfaz mientras se hace scroll — justo cuando más se
-/// nota.
+/// El handler. Se registra en `lib.rs`. Vuelve en el acto: el trabajo es de
+/// [`crate::media::desk`], y hacerlo aquí congelaría la interfaz.
 pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeResponder) {
     let Some(parsed) = parse(&request.uri().to_string()) else {
         reply(responder, StatusCode::BAD_REQUEST, Vec::new());
@@ -144,38 +144,15 @@ pub fn handle(app: &AppHandle, request: Request<Vec<u8>>, responder: UriSchemeRe
         return;
     };
 
-    let parsed_source = parsed.source;
-
-    let work = move || {
-        match serve(&ThumbCache::new(&app_data), &parsed) {
-            Ok(bytes) => reply(responder, StatusCode::OK, bytes),
-            /* 404 y no 500: para el `<img>` las dos son la imagen rota
-             * que la celda ya sabe sustituir por la miniatura de error.
-             * El motivo real ya viajó al log dentro del CvError. */
-            Err(_) => reply(responder, StatusCode::NOT_FOUND, Vec::new()),
-        }
+    let answer = move |made: CvResult<Option<Vec<u8>>>| match made {
+        Ok(Some(bytes)) => reply(responder, StatusCode::OK, bytes),
+        Ok(None) => reply(responder, StatusCode::NO_CONTENT, Vec::new()),
+        /* 404 y no 500: para el `<img>` las dos son la imagen rota
+         * que la celda ya sabe sustituir por la miniatura de error.
+         * El motivo real ya viajó al log dentro del CvError. */
+        Err(_) => reply(responder, StatusCode::NOT_FOUND, Vec::new()),
     };
-
-    /* Al pool, que acota cuántas decodificaciones corren a la vez y
-     * atiende primero lo último pedido. Ver `media::pool`.
-     *
-     * Si por lo que sea no hay estado —no debería pasar: se registra
-     * antes de que exista una ventana que pueda pedir nada— se cae al
-     * hilo suelto de antes. Sin pool la galería va peor; sin miniaturas
-     * no va. */
-    /* La vista previa va por el carril rápido: cuesta un milisegundo y
-     * existe para tapar el hueco MIENTRAS se decodifica la buena. Detrás
-     * de once decodificaciones llegaría después que aquella, y entonces
-     * no taparía nada. */
-    match app.try_state::<AppState>() {
-        Some(state) if parsed_source == Source::Preview => {
-            state.thumb_pool().submit_first(work)
-        }
-        Some(state) => state.thumb_pool().submit(work),
-        None => {
-            tauri::async_runtime::spawn_blocking(work);
-        }
-    }
+    app.state::<AppState>().desk().serve(ThumbCache::new(&app_data), parsed, Box::new(answer));
 }
 
 #[cfg(test)]

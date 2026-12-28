@@ -48,8 +48,7 @@
 //! Y solo lee. No hay aquí una sola llamada que escriba, que es la
 //! invariante de la tarjeta dicha en un archivo concreto.
 
-use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use tauri::http::{Request, Response, StatusCode};
@@ -60,6 +59,7 @@ use crate::cache::store::ThumbCache;
 use crate::error::CvError;
 use crate::media::formats::{self, MediaKind};
 use crate::media::photo;
+use crate::media::source::{self, Turn};
 
 pub const SCHEME: &str = "cvmedia";
 
@@ -156,16 +156,13 @@ fn empty(responder: UriSchemeResponder, status: StatusCode) {
 
 /// Lee `[start, end]` del archivo. Solo abre y lee: nada escribe.
 fn read_span(path: &Path, start: u64, end: u64) -> Result<Vec<u8>, CvError> {
-    let mut file = File::open(path).map_err(|e| CvError::from_io(path, &e))?;
-    file.seek(SeekFrom::Start(start))
-        .map_err(|e| CvError::from_io(path, &e))?;
-
-    let len = (end - start + 1) as usize;
-    let mut buffer = vec![0u8; len];
-    file.read_exact(&mut buffer)
-        .map_err(|e| CvError::from_io(path, &e))?;
-
-    Ok(buffer)
+    let length = end - start + 1;
+    match source::read_part(path, start, length, Turn::Original) {
+        /* Menos de lo anunciado en la cabecera: la tarjeta salió a medias. */
+        Ok(bytes) if bytes.len() as u64 == length => Ok(bytes),
+        Ok(_) => Err(CvError::from_io(path, &ErrorKind::UnexpectedEof.into())),
+        Err(error) => Err(CvError::from_io(path, &error)),
+    }
 }
 
 /// El handler. Se registra en `lib.rs`.
@@ -232,7 +229,7 @@ fn serve(path: &Path, range: Option<&str>) -> Result<Response<Vec<u8>>, CvError>
         None if size <= MAX_CHUNK && formats::kind_for_path(path) == MediaKind::Image => builder
             .status(StatusCode::OK)
             .header("Cache-Control", KEEP)
-            .body(std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?),
+            .body(source::read_all(path, Turn::Original).map_err(|e| CvError::from_io(path, &e))?),
         /* Sin `Range` y con un archivo grande: se manda el PRIMER TROZO
          * como 206, no un 413.
          *
@@ -270,6 +267,7 @@ fn serve(path: &Path, range: Option<&str>) -> Result<Response<Vec<u8>>, CvError>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
 
     fn uri(path: &str) -> String {
         format!("http://cvmedia.localhost/{}", urlencoding::encode(path))

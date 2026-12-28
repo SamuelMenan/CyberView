@@ -162,6 +162,7 @@
  * un número que hay que mantener de acuerdo con el orden de dos
  * etiquetas que están una al lado de la otra. */
 .cell-preview,
+.cell-sharp,
 .cell-shot {
   position: absolute;
   inset: 0;

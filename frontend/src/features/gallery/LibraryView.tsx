@@ -6,12 +6,13 @@ import ScrollDay from "./ScrollDay";
 import SourceArt from "../shared/SourceArt";
 import { leaveFrom, useGalleryMotion, useMarkGlide } from "./useGalleryMotion";
 import { useGalleryKeys } from "./useGalleryKeys";
+import { useGaze } from "./useGaze";
 import { useWheelSize } from "./useWheelSize";
 import { useVirtualGrid } from "./useVirtualGrid";
 import { capturedAt, useReel } from "../../store/useReel";
 import { dragFiles } from "../../services/drop";
 import { originalUrl } from "../../services/media";
-import { previewUrl, wholeThumbUrl } from "../../services/thumbs";
+import { copyUrl, previewUrl, wholeThumbUrl } from "../../services/thumbs";
 import { useLibrary } from "../../store/library";
 import { useNotice } from "../../store/notice";
 import { targets } from "../../store/targets";
@@ -75,6 +76,10 @@ export default function LibraryView() {
       return () => cancelAnimationFrame(frame);
     }
   }, [virtualizer, columns, rows, width, contextKey, items, selectedId]);
+
+  const mounted = virtualizer.getVirtualItems();
+  useGaze(items, rows, virtualizer.range, mounted.length === 0 ? null
+    : { startIndex: mounted[0].index, endIndex: mounted[mounted.length - 1].index }, pixels);
 
   const dayAt = useCallback((offset: number) => {
     const line = rows[virtualizer.getVirtualItemForOffset(offset)?.index ?? 0];
@@ -214,6 +219,7 @@ export default function LibraryView() {
                     src={wholeThumbUrl(item.path, pixels)}
 
                     preview={item.kind === "image" ? previewUrl(item.path, pixels) : undefined}
+                    copy={item.kind === "image" ? copyUrl(item.path, pixels) : undefined}
                     poster={item.kind === "video" ? originalUrl(item.path) : undefined}
                   />
                 ))}

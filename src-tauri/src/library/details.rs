@@ -14,9 +14,10 @@ use crate::error::CvResult;
 use crate::filesystem::scanner::MediaItem;
 use crate::library::{file, identity};
 use crate::media::formats::MediaKind;
+use crate::media::source::{self, Turn};
 use crate::metadata::{exif, video};
 
-/// Pocos a propósito: las miniaturas leen de la misma tarjeta y van primero.
+/// En una tarjeta leen de uno en uno y detrás de las miniaturas (`media::source`).
 const READERS: usize = 3;
 
 /// Cada cuánto se avisa. Un aviso por archivo ahogaría a la interfaz.
@@ -148,9 +149,10 @@ impl Index {
 }
 
 fn read(item: &MediaItem) -> Option<Details> {
-    std::fs::File::open(&item.path).ok()?;
+    std::fs::metadata(&item.path).ok()?;
     Some(match item.kind {
         MediaKind::Video => {
+            let _place = source::wait_for(&item.path, Turn::Details);
             let video = video::read(&item.path);
             Details { width: video.width, height: video.height, duration: video.duration, ..Details::default() }
         }

@@ -1,12 +1,16 @@
 import { useEffect, useRef } from "react";
 import { originalUrl } from "../../services/media";
+import { copyUrl, MAX_THUMB } from "../../services/thumbs";
 import type { MediaItem } from "../../types/media";
 
 const MAX_BYTES = 24_000_000;
-const DELAY_MS = 350;
+const DELAY_MS = 60;
+/** Cuántas copias medianas se adelantan hacia donde se va. Son 0,7 MB cada una. */
+const COPIES = 3;
 
-/** Deja lista la foto siguiente en cuanto se ve la actual, y después la de
- * detrás. «Siguiente» es hacia donde se venía pasando. */
+/** Con la foto actual ya puesta, deja listas las copias de las siguientes y de la
+ * de detrás, y después la siguiente entera. «Siguiente» es hacia donde se venía
+ * pasando. */
 export function usePreloadNext(reel: MediaItem[], index: number, loaded: string | null): void {
   const before = useRef(index);
   const way = useRef(1);
@@ -19,16 +23,14 @@ export function usePreloadNext(reel: MediaItem[], index: number, loaded: string 
   useEffect(() => {
     const current = reel[index];
     if (!current || loaded !== current.path) return;
-    const at = (delta: number) => reel[(index + delta + reel.length) % reel.length];
-    const queue = [...new Set([at(way.current), at(-way.current)])]
-      .filter((item) => item !== current && item.kind === "image" && item.size <= MAX_BYTES);
+    const queue = preloadOrder(reel, index, way.current);
 
     const image = new Image();
     image.decoding = "async";
     image.fetchPriority = "low";
     const load = () => {
       const next = queue.shift();
-      if (next) image.src = originalUrl(next.path);
+      if (next !== undefined) image.src = next;
     };
     image.onload = load;
     image.onerror = load;
@@ -39,4 +41,13 @@ export function usePreloadNext(reel: MediaItem[], index: number, loaded: string 
       image.removeAttribute("src");
     };
   }, [loaded, reel, index]);
+}
+
+/** Las direcciones que conviene tener, por orden. */
+export function preloadOrder(reel: MediaItem[], index: number, way: number): string[] {
+  const at = (delta: number) => reel[(((index + delta * way) % reel.length) + reel.length) % reel.length];
+  const near = [...Array.from({ length: COPIES }, (_, step) => at(step + 1)), at(-1)];
+  const photos = [...new Set(near)].filter((item) => item !== reel[index] && item.kind === "image");
+  const next = photos.find((item) => item === at(1) && item.size <= MAX_BYTES);
+  return [...photos.map((item) => copyUrl(item.path, MAX_THUMB)), ...(next ? [originalUrl(next.path)] : [])];
 }

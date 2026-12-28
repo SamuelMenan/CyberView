@@ -8,6 +8,7 @@ use crate::cache::key::cache_key;
 use crate::cache::store::ThumbCache;
 use crate::error::{CvError, CvResult};
 use crate::filesystem::paths;
+use crate::media::source::{self, Turn};
 use crate::media::thumbnail::embedded::{apply_orientation, read_orientation};
 use crate::media::thumbnail::encode_jpeg;
 use crate::media::wic::Detail;
@@ -67,7 +68,7 @@ pub fn developed(path: &Path, cache: &ThumbCache) -> CvResult<Vec<u8>> {
         return Ok(ready);
     }
 
-    let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
+    let bytes = source::read_all(path, Turn::Original).map_err(|e| CvError::from_io(path, &e))?;
     /* La de dentro tal cual, sin recomprimir, siempre que no haya que girarla. */
     if formats::is_raw(path) && read_orientation(&bytes) == 1 {
         if let Some((jpeg, long)) = raw::largest_jpeg(&bytes) {

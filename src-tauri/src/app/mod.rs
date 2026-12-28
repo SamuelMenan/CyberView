@@ -9,6 +9,7 @@
 //! Los módulos de abajo no conocen Tauri. Lo que hay en medio —validar,
 //! arrancar un trabajo, contar cómo va, poder cancelarlo— vive aquí.
 
+pub mod ahead;
 pub mod awake;
 pub mod cache;
 pub mod closing;

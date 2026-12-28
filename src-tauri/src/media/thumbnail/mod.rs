@@ -18,6 +18,7 @@
 
 pub(crate) mod embedded;
 mod fit;
+mod inner;
 mod sidecar;
 #[cfg(test)]
 mod tests;
@@ -31,9 +32,11 @@ use fit::fit;
 
 use crate::error::{CvError, CvResult};
 use crate::media::wic::Detail;
-use crate::media::{formats, photo};
+use crate::media::{formats, photo, wic};
 
 pub use sidecar::sidecar_for;
+#[cfg(test)]
+pub(crate) use inner::with_copy;
 
 /// `PLAN.md` §8 fija 82. Se sube a 90 a la vista de cómo se veía.
 ///
@@ -51,6 +54,9 @@ pub use sidecar::sidecar_for;
 /// Y a 93 desde que la decodificación cuesta la mitad: en una pantalla densa
 /// el 90 todavía dejaba grano alrededor de los bordes finos.
 const JPEG_QUALITY: u8 = 93;
+
+/// Para lo que se ve un instante: a este tamaño no se distingue, y tarda menos.
+const PASSING_QUALITY: u8 = 85;
 
 /// Cuánto más grande que el objetivo se decodifica, en fracción.
 ///
@@ -115,17 +121,16 @@ impl Shape {
 
 /// Decodifica, rota y redimensiona. Devuelve JPEG.
 ///
-/// Con el archivo leído una sola vez: si la imagen principal no se puede
+/// `bytes` es la foto entera: si la imagen principal no se puede
 /// abrir —truncada, con sectores malos— la vista previa que la cámara dejó en
 /// la cabecera sale del mismo buffer. Ampliada se ve mal; se ve, que es toda
 /// la diferencia con una celda rota.
-pub fn generate(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
+pub fn generate(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
     if formats::kind_for_path(path) != formats::MediaKind::Image {
         return Err(CvError::UnsupportedFormat { path: path.to_path_buf() });
     }
-    let bytes = std::fs::read(path).map_err(|e| CvError::from_io(path, &e))?;
-    decode_and_fit(&bytes, path, target, shape)
-        .or_else(|error| decode_preview(&bytes, path, target, shape).ok_or(error))
+    decode_and_fit(bytes, path, target, shape)
+        .or_else(|error| decode_preview(bytes, path, target, shape).ok_or(error))
 }
 
 /// La vista previa del IFD1, servida a propósito y no como recurso.
@@ -155,6 +160,38 @@ fn decode_preview(bytes: &[u8], path: &Path, target: u32, shape: Shape) -> Optio
     let decoded = image::load_from_memory(&preview).ok()?;
     let oriented = apply_orientation(decoded, read_orientation(bytes));
     encode_jpeg(&fit(&oriented, target, shape), path, JPEG_QUALITY).ok()
+}
+
+/// Dónde está la copia mediana, si la cámara dejó una que valga: la misma foto,
+/// con el mismo encuadre y colores normales. Basta con la cabecera.
+pub fn copy_inside(head: &[u8], path: &Path) -> Option<(u64, u64)> {
+    let usable = !formats::is_raw(path) && embedded::has_plain_colours(head);
+    inner::find(head).filter(|_| usable)
+}
+
+/// Lo que se ve mientras llega la definitiva, hecho con la copia mediana.
+///
+/// Más grande que la copia no se hace nada: se da **tal cual**, que es lo que
+/// pide el visor. `None` si encuadra distinto que la foto, porque el cambio a
+/// la definitiva daría un salto.
+pub fn from_copy(head: &[u8], copy: &[u8], path: &Path, target: u32, shape: Shape) -> Option<Vec<u8>> {
+    let (width, height) = wic::dimensions(copy)?;
+    if !same_framing(wic::dimensions(head)?, (width, height)) {
+        return None;
+    }
+    let turned = read_orientation(head);
+    if turned == 1 && target >= width.max(height) && shape.is_whole() {
+        return Some(copy.to_vec());
+    }
+    let detail = Detail::AtLeast { target: target.min(width.max(height)), shorter_side: !shape.is_whole() };
+    let image = apply_orientation(photo::open(copy, detail).ok()?, turned);
+    encode_jpeg(&fit(&image, target, shape), path, PASSING_QUALITY).ok()
+}
+
+/// Con un píxel de redondeo de margen.
+fn same_framing((aw, ah): (u32, u32), (bw, bh): (u32, u32)) -> bool {
+    let (across, down) = (u64::from(aw) * u64::from(bh), u64::from(bw) * u64::from(ah));
+    across.abs_diff(down) <= u64::from(aw.max(ah))
 }
 
 /// Lo mismo, pero sin el filtro de extensión.

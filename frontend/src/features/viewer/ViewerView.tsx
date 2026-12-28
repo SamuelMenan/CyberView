@@ -11,6 +11,7 @@ import PictureSettings from "./PictureSettings";
 import { useArrival } from "./useArrival";
 import { useContinuation } from "./useContinuation";
 import { useQuietControls } from "./useQuietControls";
+import { useSettled } from "./useSettled";
 import { useSlideshow } from "./useSlideshow";
 import { useViewer } from "./useViewer";
 import { usePicture } from "../../store/picture";
@@ -19,7 +20,7 @@ import { useReel } from "../../store/useReel";
 import { useSettings } from "../../store/settings";
 import { useUi } from "../../store/ui";
 import { useWindow } from "../../store/window";
-import { pixelsFor, wholeThumbUrl } from "../../services/thumbs";
+import { copyUrl, MAX_THUMB, pixelsFor, wholeThumbUrl } from "../../services/thumbs";
 import { Fill } from "../../ui/Outlet";
 import { filterOf } from "../../utils/picture";
 
@@ -46,6 +47,7 @@ export default function ViewerView() {
   const { current, source, close } = useViewer(step);
   const { quiet, handlers } = useQuietControls(root, fullscreen, menuOpen);
   usePreloadNext(reel, index, loaded);
+  const settled = useSettled(index);
   useArrival(root, { id: current?.id, index, count: reel.length });
   /* La misma miniatura que la galería: ya está hecha. */
   const thumbPixels = pixelsFor(useSettings((s) => s.thumbStep));
@@ -63,8 +65,8 @@ export default function ViewerView() {
     <div className="viewer-frame" style={filter ? { "--viewer-picture": filter } as CSSProperties : undefined}>
       <ViewerAmbient src={current.kind === "image" ? wholeThumbUrl(current.path, thumbPixels) : null} />
       {current.kind === "image"
-        ? <PhotoViewer key={current.path} id={current.id} src={source.src} name={current.fileName}
-          placeholder={wholeThumbUrl(current.path, thumbPixels)} onReady={onReady}
+        ? <PhotoViewer key={current.path} id={current.id} src={settled ? source.src : undefined} name={current.fileName}
+          placeholder={wholeThumbUrl(current.path, thumbPixels)} glimpse={copyUrl(current.path, MAX_THUMB)} onReady={onReady}
           memory={keepZoom ? memory.current : null} remember={remember} controlsHost={photoTools}
           turns={current.turns} onRotate={() => turn([current], 1)} />
         : <VideoViewer key={current.path} item={current} onEnded={ended} {...source} />}

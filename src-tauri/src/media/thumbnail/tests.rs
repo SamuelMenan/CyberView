@@ -7,6 +7,10 @@ use super::fit::resize_to_square;
 use super::*;
 use crate::test_support::{jpeg_of, TempRoot};
 
+fn from_file(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
+    generate(&std::fs::read(path).unwrap(), path, target, shape)
+}
+
 /// El caso de la cámara: `MOV001.AVI` con su `MOV001.THM` al lado.
 #[test]
 fn el_hermano_se_encuentra_por_el_nombre() {
@@ -55,7 +59,7 @@ fn el_hermano_se_decodifica_aunque_generate_lo_rechace() {
     std::fs::write(&thm, &bytes).unwrap();
 
     assert!(
-        generate(&thm, 128, Shape::Square).is_err(),
+        from_file(&thm, 128, Shape::Square).is_err(),
         "por extensión, no se decodifica"
     );
     assert!(generate_from_sidecar(&thm, 128, Shape::Square).is_ok(), "por bytes, sí");
@@ -159,7 +163,7 @@ fn a_png_still_goes_through_the_general_path() {
     let img = DynamicImage::ImageRgb8(RgbImage::from_pixel(600, 400, Rgb([10, 20, 30])));
     img.save(&path).unwrap();
 
-    let thumb = generate(&path, 128, Shape::Square).expect("png");
+    let thumb = from_file(&path, 128, Shape::Square).expect("png");
     let decoded = image::load_from_memory(&thumb).unwrap();
     assert_eq!((decoded.width(), decoded.height()), (128, 128));
 }
@@ -249,7 +253,7 @@ fn a_broken_photo_falls_back_to_its_embedded_preview() {
     std::fs::write(&path, truncated_jpeg_with_preview(&tiny_jpeg(48))).unwrap();
 
     // Sin el nivel 3 esto es un Err: la imagen principal no existe.
-    let thumb = generate(&path, 64, Shape::Square).expect("no hubo recurso");
+    let thumb = from_file(&path, 64, Shape::Square).expect("no hubo recurso");
 
     /* Sale a 48, que es el tamaño de la vista previa, y no a los 64
      * pedidos: el redimensionador no amplía nunca. Es la regla que ya
@@ -269,7 +273,7 @@ fn a_broken_photo_with_no_preview_still_fails() {
     let path = fx.path().join("DSC09999.JPG");
     std::fs::write(&path, [0xFF, 0xD8, 0xFF, 0xDB, 0x00, 0x01]).unwrap();
 
-    assert!(generate(&path, 64, Shape::Square).is_err());
+    assert!(from_file(&path, 64, Shape::Square).is_err());
 }
 
 #[test]
@@ -442,12 +446,41 @@ fn what_comes_out_is_a_decodable_jpeg() {
 
 #[test]
 fn what_is_not_a_photo_is_rejected_before_reading() {
-    let err = generate(Path::new(r"E:\DCIM\MAH00001.MP4"), 256, Shape::Square).unwrap_err();
+    let err = generate(b"", Path::new(r"E:\DCIM\MAH00001.MP4"), 256, Shape::Square).unwrap_err();
     assert_eq!(err.code(), "unsupported-format");
 }
 
+fn turned(jpeg: &[u8], orientation: u8) -> Vec<u8> {
+    let mut tiff = b"Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".to_vec();
+    tiff.extend([orientation, 0, 0, 0, 0, 0, 0, 0]);
+    let mut out = [&jpeg[..2], &[0xFF, 0xE1], &(tiff.len() as u16 + 2).to_be_bytes()].concat();
+    out.extend(tiff);
+    out.extend(&jpeg[2..]);
+    out
+}
+
+fn passing(photo: &[u8], target: u32) -> Option<(u32, u32)> {
+    let (offset, length) = copy_inside(photo, Path::new("a.jpg"))?;
+    let copy = &photo[offset as usize..][..length as usize];
+    let shown = from_copy(photo, copy, Path::new("a.jpg"), target, Shape::Whole)?;
+    let image = image::load_from_memory(&shown).unwrap();
+    Some((image.width(), image.height()))
+}
+
 #[test]
-fn a_missing_file_reports_instead_of_panicking() {
-    let err = generate(Path::new(r"E:\DCIM\no-existe.JPG"), 256, Shape::Square).unwrap_err();
-    assert_eq!(err.code(), "not-found");
+fn the_copy_inside_stands_like_the_photo() {
+    let copy = jpeg_of(640, 480);
+    let photo = with_copy(&jpeg_of(1600, 1200), &copy, 0x4001_0002);
+    assert_eq!(passing(&photo, 320), Some((320, 240)));
+    assert_eq!(passing(&photo, 2048), Some((640, 480)), "no se amplía");
+    /* El EXIF va antes del índice, como en una cámara. */
+    let upright = turned(&photo, 6);
+    assert_eq!(passing(&upright, 320), Some((240, 320)));
+    assert_eq!(passing(&upright, 2048), Some((480, 640)));
+}
+
+#[test]
+fn a_copy_with_another_framing_is_not_shown() {
+    let photo = with_copy(&jpeg_of(1600, 900), &jpeg_of(640, 480), 0x4001_0002);
+    assert_eq!(passing(&photo, 320), None);
 }

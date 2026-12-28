@@ -80,6 +80,7 @@ fn run(app: &AppHandle, roots: &[PathBuf], job: &Job) {
     // barra se quedaría congelada en el penúltimo valor.
     reporter.emit_progress(totals);
 
+    app.state::<AppState>().ahead.set(reporter.found.iter().map(|item| &item.path));
     let scan_id = reporter.scan_id.clone();
     Event::ScanFinished { scan_id: scan_id.clone(), totals }.emit(app);
 

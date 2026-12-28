@@ -98,6 +98,17 @@ pub(crate) fn read_orientation(bytes: &[u8]) -> u32 {
         .unwrap_or(1)
 }
 
+/// Si los colores son los de siempre. En Adobe RGB la copia de dentro no lo
+/// dice, y saldría apagada un instante antes que la buena.
+pub(super) fn has_plain_colours(head: &[u8]) -> bool {
+    const SRGB: u32 = 1;
+    exif::Reader::new()
+        .read_from_container(&mut Cursor::new(head))
+        .ok()
+        .and_then(|exif| exif.get_field(exif::Tag::ColorSpace, exif::In::PRIMARY)?.value.get_uint(0))
+        .is_none_or(|space| space == SRGB)
+}
+
 /// Las ocho orientaciones. Las cuatro con espejo son raras pero existen
 /// —salen de algunas cámaras frontales y de escáneres— y cuestan una
 /// línea cada una.

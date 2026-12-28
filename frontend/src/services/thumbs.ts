@@ -92,7 +92,7 @@ export function thumbUrl(path: string, size: number): string {
  * La vista previa que la cámara dejó dentro del archivo.
  *
  * Es la **primera pasada** de la cuadrícula. Rust lee solo la cabecera del
- * JPEG —20-30 KB de seis megas— y saca el recuadro de 160×120 del EXIF,
+ * JPEG —128 KB de seis megas— y saca el recuadro de 160×120 del EXIF,
  * sin decodificar la imagen principal: 0,7 ms medidos contra los 64 de
  * una miniatura de verdad.
  *
@@ -109,8 +109,8 @@ export function previewUrl(path: string, size: number): string {
 
   const encoded = encodeURIComponent(path);
   return withRevision(IS_WINDOWS
-    ? `http://cvthumb.localhost/preview/${size}/${encoded}`
-    : `cvthumb://localhost/preview/${size}/${encoded}`);
+    ? `http://cvthumb.localhost/preview/whole/${size}/${encoded}`
+    : `cvthumb://localhost/preview/whole/${size}/${encoded}`);
 }
 
 /**
@@ -134,4 +134,22 @@ export function wholeThumbUrl(path: string, size: number): string {
   return withRevision(IS_WINDOWS
     ? `http://cvthumb.localhost/whole/${size}/${encoded}`
     : `cvthumb://localhost/whole/${size}/${encoded}`);
+}
+
+/**
+ * La copia mediana que muchas cámaras dejan dentro de la foto: 1440×1080 y
+ * nueve veces menos que leer. Se ve nítida mientras llega la de verdad, y
+ * nunca se queda: lo que hay en pantalla al final sale siempre de la original.
+ *
+ * Con `MAX_THUMB` llega tal cual está en el archivo, que es lo del visor.
+ * Responde 204 si no hay copia o si la miniatura definitiva ya está hecha.
+ */
+export function copyUrl(path: string, size: number): string {
+  const standIn = standInFor(path);
+  if (standIn !== null) return standIn;
+
+  const encoded = encodeURIComponent(path);
+  return withRevision(IS_WINDOWS
+    ? `http://cvthumb.localhost/copy/whole/${size}/${encoded}`
+    : `cvthumb://localhost/copy/whole/${size}/${encoded}`);
 }

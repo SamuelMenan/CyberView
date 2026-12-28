@@ -73,6 +73,11 @@ impl ThumbCache {
         Some(bytes)
     }
 
+    /// Si está, sin leerlo ni contarlo como usado.
+    pub fn has(&self, key: &str) -> bool {
+        cache_path(&self.root, key).exists()
+    }
+
     /// Guarda unos bytes bajo su clave.
     ///
     /// Escritura atómica: primero a `.cvpart`, después `rename`. Sin eso,

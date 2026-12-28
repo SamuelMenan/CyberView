@@ -22,6 +22,7 @@ use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
 
+use crate::media::source::{self, Turn};
 use crate::media::{formats, wic};
 use crate::library::details::Details;
 use crate::metadata::{local_time, model, video};
@@ -122,18 +123,22 @@ fn dimensions(path: &Path) -> Option<(u32, u32)> {
 /// Un RAW se lee solo por el principio, que es donde están los datos: el
 /// lector de EXIF cargaría los 25 MB en memoria.
 pub fn brief(path: &Path) -> Details {
-    const HEAD: u64 = 512 * 1024;
-    let Ok(file) = File::open(path) else {
-        return Details::default();
-    };
-    let mut reader = BufReader::new(file.take(HEAD));
-    let mut head = Vec::new();
-    if reader.read_to_end(&mut head).is_err() {
-        return Details::default();
+    /* En un JPEG los datos caben en los dos primeros segmentos. Leer cuatro veces
+     * más, por miles de fotos, eran segundos de tarjeta. */
+    const HEAD: u64 = 128 * 1024;
+    const LONGER: u64 = 512 * 1024;
+    let read = |length| source::read_part(path, 0, length, Turn::Details).map(|head| brief_of(&head));
+    match read(HEAD) {
+        Ok(found) if found.taken_at.is_some() && found.width.is_some() => found,
+        Ok(_) => read(LONGER).unwrap_or_default(),
+        Err(_) => Details::default(),
     }
+}
+
+fn brief_of(head: &[u8]) -> Details {
     let found = exif::Reader::new()
         .continue_on_error(true)
-        .read_from_container(&mut std::io::Cursor::new(&head))
+        .read_from_container(&mut std::io::Cursor::new(head))
         .or_else(|error| error.distill_partial_result(|_| {}))
         .ok();
     let uint = |tag| found.as_ref()?.get_field(tag, In::PRIMARY)?.value.get_uint(0);
@@ -141,7 +146,7 @@ pub fn brief(path: &Path) -> Details {
 
     let mut size = uint(Tag::PixelXDimension).zip(uint(Tag::PixelYDimension));
     if size.is_none() {
-        size = wic::dimensions(&head);
+        size = wic::dimensions(head);
     }
     Details {
         taken_at: found.as_ref().and_then(taken_at),

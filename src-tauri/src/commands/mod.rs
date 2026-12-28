@@ -13,4 +13,5 @@ pub mod log;
 pub mod metadata;
 pub mod playable;
 pub mod scan;
+pub mod thumbs;
 pub mod window;
