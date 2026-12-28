@@ -280,6 +280,7 @@ export const STRINGS = {
   import: {
     planning: "PREPARING IMPORT PLAN…",
     reading: "READING",
+    omitted: "SKIPPED",
     noSpace: "NOT ENOUGH SPACE ON THIS DRIVE",
     needed: "NEEDED",
     free: "FREE",

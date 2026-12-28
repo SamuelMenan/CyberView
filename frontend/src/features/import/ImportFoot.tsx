@@ -53,7 +53,7 @@ function Outcome({ unresolved }: { unresolved: boolean }) {
   if (summary === null) return unresolved && <span className="import-note">{S.unresolved}</span>;
   return (
     <span className="import-status">
-      {summary.cancelled ? S.stopped : S.done} · {S.copied} {summary.copied} · {S.skipped} {summary.skipped}
+      {summary.cancelled ? S.stopped : S.done} · {S.copied} {summary.copied} · {S.omitted} {summary.skipped}
       {summary.failed > 0 && ` · ${S.failed} ${summary.failed}`}
     </span>
   );
