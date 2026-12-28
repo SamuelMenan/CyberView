@@ -58,9 +58,12 @@ impl Gaze {
 }
 
 impl Ranks {
-    /// Cuanto menos, antes. Lo que la cuadrícula no ha nombrado nunca va el
-    /// primero: lo pide otra pantalla, y es una foto o dos.
-    pub fn of(&self, path: &Path) -> usize {
+    /// Cuanto menos, antes. Lo que no es de la cuadrícula va el primero: lo pide
+    /// otra pantalla —el visor, la ficha—, y es una foto o dos.
+    pub fn of(&self, path: &Path, size: u32) -> usize {
+        if size != self.size || self.rank.is_empty() {
+            return 0;
+        }
         match self.rank.get(path) {
             Some(rank) => rank + 1,
             None if self.seen.contains(path) => usize::MAX,
@@ -69,8 +72,8 @@ impl Ranks {
     }
 
     /// Si se está viendo, aquí o en otra pantalla.
-    pub fn is_visible(&self, path: &Path) -> bool {
-        self.of(path) <= self.visible
+    pub fn is_visible(&self, path: &Path, size: u32) -> bool {
+        self.of(path, size) <= self.visible
     }
 
     /// Si lo pidió una celda que ya no está. Con la cuadrícula cerrada nunca:

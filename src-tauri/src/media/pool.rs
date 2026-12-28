@@ -85,11 +85,11 @@ impl Queues {
 
 impl Errand {
     fn rank(&self, ranks: &Ranks) -> usize {
-        self.about.as_ref().map_or(0, |(path, _)| ranks.of(path))
+        self.about.as_ref().map_or(0, |(path, size)| ranks.of(path, *size))
     }
 
     fn is_visible(&self, ranks: &Ranks) -> bool {
-        self.about.as_ref().is_none_or(|(path, _)| ranks.is_visible(path))
+        self.about.as_ref().is_none_or(|(path, size)| ranks.is_visible(path, *size))
     }
 }
 
@@ -338,6 +338,25 @@ mod tests {
         assert!(rx.recv_timeout(Duration::from_millis(80)).is_err());
         drop(door);
         assert_eq!(rx.recv_timeout(PATIENCE), Ok("borde"));
+    }
+
+    /// Al abrir una foto, su copia no espera a la miniatura que quedó a medias.
+    #[test]
+    fn the_viewer_never_waits_for_the_gallery() {
+        let gaze = Arc::new(Gaze::default());
+        let (heavy, _door) = stopped(&gaze);
+        let light = ThumbPool::behind(&heavy, 1);
+        gaze.look(["otra", "foto"].map(PathBuf::from).to_vec(), 1, 9);
+        let (tx, rx) = mpsc::channel();
+        let ask = |size| {
+            let tx = tx.clone();
+            light.submit("foto".into(), size, move |_| tx.send(size).unwrap());
+        };
+        ask(2048);
+        assert_eq!(rx.recv_timeout(PATIENCE), Ok(2048), "con la cuadrícula aún puesta");
+        gaze.look(Vec::new(), 0, 9);
+        ask(9);
+        assert_eq!(rx.recv_timeout(PATIENCE), Ok(9), "y ya cerrada");
     }
 
     #[test]

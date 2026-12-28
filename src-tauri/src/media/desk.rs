@@ -13,6 +13,7 @@ use crate::media::cascade::{self, Lookup, Source, ThumbRequest};
 use crate::media::gaze::Gaze;
 use crate::media::pool::{default_workers, ThumbPool};
 use crate::media::source::{self, Turn};
+use crate::media::thumbnail::MAX_THUMB;
 
 /// `None`: no hay nada que enseñar, y no es un fallo.
 pub type Reply = Box<dyn FnOnce(CvResult<Option<Vec<u8>>>) + Send>;
@@ -28,6 +29,9 @@ pub struct Desk {
     gaze: Arc<Gaze>,
     lookers: ThumbPool,
     glimpsers: ThumbPool,
+    /// Solo para el visor. Los de la cuadrícula pueden estar todos esperando su
+    /// turno de lectura detrás de la propia foto que se acaba de abrir.
+    viewer: ThumbPool,
     card: ThumbPool,
     disk: ThumbPool,
     openers: ThumbPool,
@@ -41,6 +45,7 @@ impl Desk {
         Arc::new(Self {
             lookers: pool(LOOKERS),
             glimpsers: ThumbPool::behind(&card, GLIMPSERS),
+            viewer: pool(1),
             card,
             disk: pool(DISK_READERS),
             openers: pool(default_workers()),
@@ -61,7 +66,7 @@ impl Desk {
     }
 
     pub fn is_idle(&self) -> bool {
-        [&self.lookers, &self.glimpsers, &self.card, &self.disk, &self.openers].iter().all(|pool| pool.is_idle())
+        [&self.lookers, &self.glimpsers, &self.viewer, &self.card, &self.disk, &self.openers].iter().all(|pool| pool.is_idle())
     }
 
     /// Vuelve en el acto; `reply` llega cuando esté, y llega siempre.
@@ -72,6 +77,7 @@ impl Desk {
                 reply(if needed { cascade::glimpse(&cache, &request) } else { Ok(None) });
             };
             return match source {
+                _ if target == MAX_THUMB => self.viewer.submit(path, target, job),
                 Source::Preview => self.glimpsers.submit_first(path, target, job),
                 _ => self.glimpsers.submit(path, target, job),
             };
