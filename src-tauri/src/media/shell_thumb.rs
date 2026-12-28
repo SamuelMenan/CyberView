@@ -80,14 +80,12 @@ mod windows_impl {
 
     use std::ffi::c_void;
 
+    use crate::media::com::ComGuard;
     use windows::core::HSTRING;
     use windows::Win32::Foundation::SIZE;
     use windows::Win32::Graphics::Gdi::{
         CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
         BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP, HGDIOBJ,
-    };
-    use windows::Win32::System::Com::{
-        CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED,
     };
     use windows::Win32::UI::Shell::{
         IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK,
@@ -100,32 +98,6 @@ mod windows_impl {
     /// alguien hace scroll.
     fn unreadable(path: &Path, detail: impl ToString) -> CvError {
         CvError::Unreadable { path: path.to_path_buf(), detail: Some(detail.to_string()) }
-    }
-
-    /// Deja COM listo y dice si hay que cerrarlo al salir.
-    ///
-    /// `RPC_E_CHANGED_MODE` significa "este hilo ya está en otro modelo de
-    /// apartamento", que pasa porque los hilos de `spawn_blocking` se
-    /// reutilizan. No es un fallo: se sigue, y **no** se llama a
-    /// `CoUninitialize`, porque quien inicializó ese apartamento no fuimos
-    /// nosotros y cerrarlo le rompería el suyo.
-    struct ComGuard(bool);
-
-    impl ComGuard {
-        fn enter() -> Self {
-            // SAFETY: llamada de inicialización de COM, sin punteros.
-            let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
-            Self(hr.is_ok())
-        }
-    }
-
-    impl Drop for ComGuard {
-        fn drop(&mut self) {
-            if self.0 {
-                // SAFETY: solo se cierra lo que se abrió en este hilo.
-                unsafe { CoUninitialize() };
-            }
-        }
     }
 
     /// El `HBITMAP` que devuelve el Shell es nuestro y hay que soltarlo.
@@ -258,27 +230,7 @@ mod tests {
 
     use image::{Rgb, RgbImage};
 
-    struct TempRoot(std::path::PathBuf);
-
-    impl TempRoot {
-        fn new() -> Self {
-            use std::sync::atomic::{AtomicUsize, Ordering};
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let dir = std::env::temp_dir().join(format!(
-                "cyberview-shell-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            std::fs::create_dir_all(&dir).unwrap();
-            Self(dir)
-        }
-    }
-
-    impl Drop for TempRoot {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::TempRoot;
 
     /// Mitad de arriba roja, mitad de abajo azul. Los dos colores son
     /// puros para que sobrevivan al JPEG y a cualquier reescalado.
@@ -296,8 +248,8 @@ mod tests {
     /// códecs que tenga la máquina, y una prueba no puede depender de eso.
     #[test]
     fn el_shell_devuelve_la_miniatura_de_una_imagen() {
-        let root = TempRoot::new();
-        let file = root.0.join("DSC01234.JPG");
+        let root = TempRoot::new("shell");
+        let file = root.path().join("DSC01234.JPG");
         two_halves(&file);
 
         let image = grab(&file).expect("el Shell tiene miniatura de un JPEG");
@@ -316,8 +268,8 @@ mod tests {
     fn y_no_sale_boca_abajo() {
         use image::GenericImageView;
 
-        let root = TempRoot::new();
-        let file = root.0.join("DSC01235.JPG");
+        let root = TempRoot::new("shell");
+        let file = root.path().join("DSC01235.JPG");
         two_halves(&file);
 
         let image = grab(&file).expect("el Shell tiene miniatura de un JPEG");
@@ -334,8 +286,8 @@ mod tests {
     /// se queda sin nivel y sigue.
     #[test]
     fn lo_que_no_tiene_miniatura_da_error_y_no_panico() {
-        let root = TempRoot::new();
-        let file = root.0.join("notas.txt");
+        let root = TempRoot::new("shell");
+        let file = root.path().join("notas.txt");
         std::fs::write(&file, b"nada que ver").unwrap();
 
         assert!(grab(&file).is_err());

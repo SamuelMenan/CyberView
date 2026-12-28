@@ -23,7 +23,6 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::UNIX_EPOCH;
 
 use serde::Serialize;
 use walkdir::WalkDir;
@@ -108,10 +107,6 @@ pub trait ScanSink {
 pub fn stable_id(path: &Path) -> String {
     let bytes = path.to_string_lossy();
     blake3::hash(bytes.as_bytes()).to_hex()[..16].to_string()
-}
-
-fn to_millis(time: std::time::SystemTime) -> Option<u64> {
-    time.duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as u64)
 }
 
 /// Recorre `root` y empuja lo que encuentra al sink.
@@ -201,7 +196,7 @@ pub fn scan_many(roots: &[PathBuf], cancel: &AtomicBool, sink: &mut impl ScanSin
             path: path.to_path_buf(),
             file_name: entry.file_name().to_string_lossy().into_owned(),
             size: metadata.len(),
-            modified: metadata.modified().ok().and_then(to_millis),
+            modified: crate::filesystem::paths::modified_ms(&metadata),
             kind,
         });
 

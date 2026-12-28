@@ -17,15 +17,15 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol(
-            media::protocol::SCHEME,
-            |ctx, request, responder| media::protocol::handle(ctx.app_handle(), request, responder),
+            media::protocol::thumbs::SCHEME,
+            |ctx, request, responder| media::protocol::thumbs::handle(ctx.app_handle(), request, responder),
         )
         /* El original, para el visor. Esquema aparte y no un parametro de
          * `cvthumb` a proposito: aquel redimensiona y cachea, este sirve
          * bytes por trozos y no escribe nada. */
         .register_asynchronous_uri_scheme_protocol(
-            media::original::SCHEME,
-            |ctx, request, responder| media::original::handle(ctx.app_handle(), request, responder),
+            media::protocol::originals::SCHEME,
+            |ctx, request, responder| media::protocol::originals::handle(ctx.app_handle(), request, responder),
         )
         .manage(state::AppState::default())
         /* Lo que tiene que estar en marcha antes de que se vea nada.

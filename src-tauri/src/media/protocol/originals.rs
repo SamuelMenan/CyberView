@@ -55,8 +55,8 @@ use std::path::{Path, PathBuf};
 use tauri::http::{Request, Response, StatusCode};
 use tauri::{AppHandle, UriSchemeResponder};
 
+use super::{after_authority, media_path};
 use crate::error::CvError;
-use crate::media::formats;
 
 pub const SCHEME: &str = "cvmedia";
 
@@ -66,46 +66,12 @@ const MAX_CHUNK: u64 = 8 * 1024 * 1024;
 /// Lo máximo que se lee entero cuando no hay `Range`.
 const MAX_WHOLE: u64 = 64 * 1024 * 1024;
 
-/// Igual que en `cvthumb`: en Windows WebView2 no atiende esquemas
-/// propios y Tauri los sirve por `http://<esquema>.localhost`. Se aceptan
-/// las dos formas para que el handler no dependa del sistema.
-fn after_authority(uri: &str) -> Option<&str> {
-    for prefix in ["http://cvmedia.localhost/", "https://cvmedia.localhost/"] {
-        if let Some(rest) = uri.strip_prefix(prefix) {
-            return Some(rest);
-        }
-    }
-
-    let rest = uri.strip_prefix("cvmedia://")?;
-    // El host no se usa, pero tiene que estar y no puede ir vacío: si no,
-    // `cvmedia:///a.jpg` sería tan válida como la forma buena y habría dos
-    // maneras de escribir la misma URL.
-    let (host, rest) = rest.split_once('/')?;
-    if host.is_empty() {
-        return None;
-    }
-    Some(rest)
-}
-
 /// `<autoridad>/<ruta percent-encoded>`.
 fn parse(uri: &str) -> Option<PathBuf> {
-    let encoded = after_authority(uri)?;
+    let encoded = after_authority(uri, SCHEME)?;
     // Una query o un fragmento no forman parte de la ruta.
     let encoded = encoded.split(['?', '#']).next()?;
-
-    let decoded = urlencoding::decode(encoded).ok()?;
-    if decoded.is_empty() {
-        return None;
-    }
-
-    let path = PathBuf::from(decoded.as_ref());
-    // El filtro que convierte esto en un lector de medios y no de
-    // archivos.
-    if !formats::is_supported(&path) {
-        return None;
-    }
-
-    Some(path)
+    media_path(encoded)
 }
 
 /// El tipo que declara la respuesta.
