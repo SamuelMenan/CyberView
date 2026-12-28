@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const api=vi.hoisted(()=>({clearWindowShape:vi.fn(),flattenPath:vi.fn(),setWindowShape:vi.fn(),clientOffset:vi.fn()}));
+const api=vi.hoisted(()=>({clearWindowShape:vi.fn(),flattenPath:vi.fn(),setWindowShape:vi.fn(),clientOffset:vi.fn(),isWindowMaximized:vi.fn()}));
 vi.mock("../../services/shape",()=>api);
 vi.mock("../../services/window",()=>api);
 import { useWindowRegion } from "./useWindowRegion";
@@ -11,6 +11,7 @@ beforeEach(()=>{
   vi.resetAllMocks();
   api.flattenPath.mockReturnValue([{x:10,y:20},{x:20,y:20},{x:10,y:30}]);
   api.clientOffset.mockResolvedValue({x:3,y:4});
+  api.isWindowMaximized.mockResolvedValue(false);
   api.setWindowShape.mockResolvedValue(undefined);
   api.clearWindowShape.mockResolvedValue(undefined);
 });
@@ -34,6 +35,14 @@ describe("native shell region",()=>{
     rerender({active:false});
     await act(async()=>{resolve({x:0,y:0});});
     await waitFor(()=>expect(api.clearWindowShape).toHaveBeenCalledOnce());
+    expect(api.setWindowShape).not.toHaveBeenCalled();
+  });
+  it("does not cut a window on its way to full size",async()=>{
+    api.isWindowMaximized.mockResolvedValue(true);
+    renderHook(()=>useWindowRegion(outline,trace,1));
+    await waitFor(()=>expect(api.isWindowMaximized).toHaveBeenCalledOnce());
+    await act(async()=>{});
+    expect(api.flattenPath).not.toHaveBeenCalled();
     expect(api.setWindowShape).not.toHaveBeenCalled();
   });
   it("clears after an already submitted shape finishes, not before it",async()=>{

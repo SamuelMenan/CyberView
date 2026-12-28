@@ -1,3 +1,5 @@
+use tauri::Manager;
+
 pub mod app;
 pub mod cache;
 pub mod commands;
@@ -29,6 +31,14 @@ pub fn run() {
             |ctx, request, responder| media::protocol::originals::handle(ctx.app_handle(), request, responder),
         )
         .manage(state::AppState::default())
+        .manage(window::veil::Veil::default())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Resized(_) = event {
+                if let Some(window) = window.get_webview_window(window.label()) {
+                    window::veil::on_resized(&window);
+                }
+            }
+        })
         /* Lo que tiene que estar en marcha antes de que se vea nada.
          *
          * Hoy solo el latido de las unidades: el programa se abre
@@ -64,7 +74,9 @@ pub fn run() {
             commands::playable::cancel_playable,
             commands::playable::open_in_system_player,
             commands::window::set_window_shape,
-            commands::window::clear_window_shape
+            commands::window::clear_window_shape,
+            commands::window::conceal_window,
+            commands::window::reveal_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

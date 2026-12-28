@@ -22,6 +22,62 @@ export interface ShapePoint {
  * por la mitad. */
 const STEP_PX = 1;
 
+/* Contornos ya aplanados. Son ~4.500 puntos y el navegador tarda medio
+ * segundo, con la ventana parada mientras tanto; y la silueta es siempre la
+ * misma. Se guarda el resultado y no una aproximación más rápida: el recorte
+ * tiene que ser idéntico. Caben los pocos tamaños que se alternan. */
+const flattened = new Map<string, ShapePoint[]>();
+const REMEMBERED = 4;
+
+/* Un tercio de fotograma trabajando y uno entero de descanso. */
+const TURN_MS = 5;
+const REST_MS = 16;
+
+function remember(key: string, points: ShapePoint[]): void {
+  flattened.set(key, points);
+  if (flattened.size > REMEMBERED) flattened.delete(flattened.keys().next().value as string);
+}
+
+const keyOf = (path: SVGPathElement, scale: number, offset: number) =>
+  `${path.getAttribute("d")}|${scale}|${offset}`;
+
+const pointCount = (total: number) => Math.max(3, Math.ceil(total / STEP_PX));
+
+function pointAt(
+  path: SVGPathElement, total: number, i: number, scale: number, offset: number,
+): ShapePoint {
+  const at = path.getPointAtLength((i / pointCount(total)) * total);
+  return { x: (at.x + offset) * scale, y: (at.y + offset) * scale };
+}
+
+/**
+ * Aplana un contorno por adelantado, para que el cambio de modo lo
+ * encuentre hecho. Devuelve cómo dejarlo.
+ *
+ * En turnos de pocos milisegundos y con temporizador: en esta ventana
+ * `requestIdleCallback` no llega a dispararse.
+ */
+export function warmPath(outline: string, scale: number): () => void {
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", outline);
+  const key = keyOf(path, scale, 0);
+  if (flattened.has(key)) return () => {};
+
+  const points: ShapePoint[] = [];
+  const work = () => {
+    const total = path.getTotalLength();
+    if (!Number.isFinite(total) || total <= 0) return;
+    const until = performance.now() + TURN_MS;
+    while (points.length < pointCount(total) && performance.now() < until) {
+      points.push(pointAt(path, total, points.length, scale, 0));
+    }
+    if (points.length < pointCount(total)) timer = setTimeout(work, REST_MS);
+    else remember(key, points);
+  };
+  let timer = setTimeout(work, REST_MS);
+  return () => clearTimeout(timer);
+}
+
 /**
  * Convierte un `<path>` de SVG en la polilínea que Win32 necesita.
  *
@@ -43,15 +99,13 @@ export function flattenPath(
   scale: number,
   offset = 0,
 ): ShapePoint[] {
-  const total = path.getTotalLength();
-  if (!Number.isFinite(total) || total <= 0) return [];
-
-  const count = Math.max(3, Math.ceil(total / STEP_PX));
-  const points: ShapePoint[] = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const at = path.getPointAtLength((i / count) * total);
-    points.push({ x: (at.x + offset) * scale, y: (at.y + offset) * scale });
+  const key = keyOf(path, scale, offset);
+  let points = flattened.get(key);
+  if (points === undefined) {
+    const total = path.getTotalLength();
+    if (!Number.isFinite(total) || total <= 0) return [];
+    points = Array.from({ length: pointCount(total) }, (_, i) => pointAt(path, total, i, scale, offset));
+    remember(key, points);
   }
 
   lastBounds = points.reduce(

@@ -1,9 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { clearWindowShape, flattenPath, setWindowShape } from "../../services/shape";
-import { clientOffset } from "../../services/window";
-
-/* En fila: un «quitar» nunca adelanta a un «poner» que llegó tarde. */
-let pending: Promise<void> = Promise.resolve();
+import { queueRegion } from "../../services/regionQueue";
+import { clientOffset, isWindowMaximized } from "../../services/window";
 
 /**
  * Recorta la ventana de Windows al mismo trazo que se está pintando.
@@ -16,19 +14,18 @@ export function useWindowRegion(
 ): void {
   useEffect(() => {
     let live = true;
-    const points = outline && path.current ? flattenPath(path.current, dpr, 0) : null;
-    pending = pending.then(async () => {
+    queueRegion(async () => {
       if (!live) return;
       if (!outline) {
         await clearWindowShape();
-      } else if (points?.length) {
-        const offset = await clientOffset();
-        if (!live) return;
-        await setWindowShape(points.map((p) => ({ x: p.x + offset.x, y: p.y + offset.y })));
+      } else {
+        /* Maximizada nunca lleva silueta: es que va camino del tamaño
+         * completo y el modo aún no ha llegado. */
+        const [offset, maximized] = await Promise.all([clientOffset(), isWindowMaximized()]);
+        if (!live || maximized || !path.current) return;
+        const points = flattenPath(path.current, dpr, 0);
+        if (points.length > 0) await setWindowShape(points.map((p) => ({ x: p.x + offset.x, y: p.y + offset.y })));
       }
-    }).catch(() => {
-      /* Callado a propósito: en el navegador no hay región, y si Windows
-       * la rechaza la ventana sigue siendo usable, solo que cuadrada. */
     });
     return () => { live = false; };
   }, [path, outline, dpr]);

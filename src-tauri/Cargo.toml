@@ -72,6 +72,9 @@ sysinfo = { version = "0.39", default-features = false, features = ["disk"] }
 windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    # Fundir la ventana mientras cambia de modo (window/veil.rs).
+    "Win32_Graphics_Dwm",
+    "Win32_UI_WindowsAndMessaging",
     "Win32_Storage_FileSystem",
     "Win32_System_Time",
     "Win32_System_Com",

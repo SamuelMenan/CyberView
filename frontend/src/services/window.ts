@@ -10,6 +10,7 @@
  * barra de título de reserva por debajo.
  */
 
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
@@ -24,6 +25,23 @@ export async function closeWindow(): Promise<void> {
 /** Si la ventana está maximizada. Es lo que decide el modo. */
 export async function isWindowMaximized(): Promise<boolean> {
   return getCurrentWindow().isMaximized();
+}
+
+/** Minimizada, Windows deja de decir que estaba maximizada. */
+export async function isWindowMinimized(): Promise<boolean> {
+  return getCurrentWindow().isMinimized();
+}
+
+const animated = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Funde la ventana antes de cambiar de modo. */
+export async function concealWindow(): Promise<void> {
+  await invoke("conceal_window", { animate: animated() });
+}
+
+/** La enseña cuando ya está colocada. Si no estaba tapada, no hace nada. */
+export async function revealWindow(): Promise<void> {
+  await invoke("reveal_window", { animate: animated() });
 }
 
 /**

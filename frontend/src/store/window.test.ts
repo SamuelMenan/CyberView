@@ -4,9 +4,11 @@ import { chassisSize, LARGE_TEXT_FACTOR, scaleForScreen } from "../utils/scale";
 
 const native = vi.hoisted(() => ({
   isWindowMaximized: vi.fn(), lockToChassis: vi.fn(), maximizeWindow: vi.fn(), onWindowResized: vi.fn(),
+  isWindowMinimized: vi.fn(), concealWindow: vi.fn(), revealWindow: vi.fn(),
   restoreWindow: vi.fn(), setWindowFullscreen: vi.fn(), showWindow: vi.fn(), unlockSize: vi.fn(),
 }));
 vi.mock("../services/window", () => native);
+vi.mock("../services/regionQueue", () => ({ casingSettled: async () => {} }));
 
 let maximized = false;
 let resized: () => void;
@@ -99,6 +101,41 @@ describe("window owner", () => {
     resized();
     await settle();
     expect(native.lockToChassis).toHaveBeenCalledOnce();
+  });
+
+  /* Minimizar en grande encogía el aparato y guardaba «pequeña». */
+  it("changes nothing while minimized", async () => {
+    const store = await start("full");
+    native.lockToChassis.mockClear();
+    maximized = false;
+    native.isWindowMinimized.mockResolvedValue(true);
+    resized();
+    await settle();
+    expect(store.getState().mode).toBe("full");
+    expect(native.lockToChassis).not.toHaveBeenCalled();
+    expect(localStorage.getItem("cv.window.mode.v2")).toBe("full");
+  });
+
+  it("changes mode out of sight and shows the window at the end", async () => {
+    const order: string[] = [];
+    const store = await start("full");
+    native.concealWindow.mockImplementation(async () => { order.push("conceal"); });
+    native.restoreWindow.mockImplementation(async () => { maximized = false; order.push("restore"); });
+    native.lockToChassis.mockImplementation(async () => { order.push("fit"); });
+    native.revealWindow.mockImplementation(async () => { order.push("reveal"); });
+    store.getState().enterMin();
+    await settle();
+    expect(order).toEqual(["conceal", "restore", "fit", "reveal"]);
+  });
+
+  it("shows the window again when Windows refuses the change", async () => {
+    const store = await start("min");
+    native.revealWindow.mockClear();
+    native.maximizeWindow.mockRejectedValue(new Error("no"));
+    store.getState().enterFull();
+    await settle();
+    expect(native.revealWindow).toHaveBeenCalled();
+    expect(store.getState().mode).toBe("min");
   });
 
   it("undoes fullscreen when Windows refuses", async () => {

@@ -1,7 +1,9 @@
-import { useId, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import type { WindowMode } from "../../types/window";
 import CasingSurface from "./CasingSurface";
 import { FULL, MIN, SHARED } from "./measures";
+import { warmPath } from "../../services/shape";
+import { chassisSize } from "../../utils/scale";
 import { planCasing, SLOTS, type CasingPlan, type SlotName } from "./plan";
 import { rectSilhouette, skinSilhouette } from "./silhouette";
 import { useCasingSize } from "./useCasingSize";
@@ -69,6 +71,13 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onBa
   );
   const cut = shaped && !fullscreen ? parts.outline : "";
   useWindowRegion(outline, cut, dpr);
+
+  /* A tamaño completo se deja listo el recorte de la pequeña, para que
+   * volver a ella sea inmediato. */
+  useEffect(() => {
+    if (shaped) return;
+    return warmPath(skinSilhouette({ ...chassisSize(unit), unit }).outline, dpr);
+  }, [shaped, unit, dpr]);
 
   return (
     <div ref={container} className="shell"

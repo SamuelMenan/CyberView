@@ -6,12 +6,16 @@
  * cada parte respondía a ese aviso sin saber qué había pedido la otra. */
 
 import { create } from "zustand";
+import { casingSettled } from "../services/regionQueue";
 import {
+  concealWindow,
   isWindowMaximized,
+  isWindowMinimized,
   lockToChassis,
   maximizeWindow,
   onWindowResized,
   restoreWindow,
+  revealWindow,
   setWindowFullscreen,
   showWindow,
   unlockSize,
@@ -57,16 +61,45 @@ export const useWindow = create<WindowState>((set, get) => {
     await lockToChassis(width, height);
   }
 
-  /** Pregunta a Windows en qué modo está la ventana y la deja acorde. */
-  async function sync(): Promise<void> {
+  /** Pregunta a Windows en qué modo está la ventana y la deja acorde.
+   * Contesta si el modo es de fiar. */
+  async function adopt(): Promise<boolean> {
     /* A pantalla completa la ventana NO está maximizada: se concluiría
-     * «pequeña» y el vídeo se encogería nada más entrar. */
-    if (get().fullscreen) return;
+     * «pequeña» y el vídeo se encogería nada más entrar. Minimizada,
+     * tampoco: el aparato se encogía sin que nadie lo viera. */
+    if (get().fullscreen || (await isWindowMinimized())) return false;
     const mode: WindowMode = (await isWindowMaximized()) ? "full" : "min";
-    if (get().fullscreen) return;
+    if (get().fullscreen) return false;
     set({ mode });
     if (mode === "full") await unlockSize();
     else await fitToChassis();
+    return true;
+  }
+
+  /* Un cambio de modo trae varios avisos de tamaño seguidos. Solo el
+   * último sabe que la ventana ya está quieta. */
+  let latest = 0;
+
+  /** Deja la ventana acorde y la enseña cuando está pintada. */
+  async function sync(): Promise<boolean> {
+    const mine = ++latest;
+    try {
+      return await adopt();
+    } finally {
+      await casingSettled();
+      if (mine === latest) await revealWindow();
+    }
+  }
+
+  /** Cambia de modo con la ventana fundida: a la vista se mezclaban las
+   * piezas de los dos. */
+  async function change(order: () => Promise<void>): Promise<void> {
+    await concealWindow().catch(() => {});
+    try {
+      await order();
+    } finally {
+      await sync();
+    }
   }
 
   /* Un cambio de tamaño que Windows rechace deja la ventana como estaba,
@@ -104,8 +137,8 @@ export const useWindow = create<WindowState>((set, get) => {
         /* Después de asentarse, y sin guardarlo: esto comprueba lo que se
          * acaba de hacer, no es una elección del usuario. */
         await sync();
-        await onWindowResized(() => quietly(sync().then(() => {
-          if (!get().fullscreen) writePreferredMode(get().mode);
+        await onWindowResized(() => quietly(sync().then((sure) => {
+          if (sure) writePreferredMode(get().mode);
         })));
       } catch {
         /* En el navegador no hay ventana: se queda en el modo pedido. */
@@ -128,7 +161,7 @@ export const useWindow = create<WindowState>((set, get) => {
       void setWindowFullscreen(on).catch(() => set({ fullscreen: !on }));
     },
 
-    enterFull: () => quietly(maximizeWindow()),
-    enterMin: () => quietly(restoreWindow()),
+    enterFull: () => quietly(change(maximizeWindow)),
+    enterMin: () => quietly(change(restoreWindow)),
   };
 });

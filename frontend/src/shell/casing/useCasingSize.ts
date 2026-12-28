@@ -9,6 +9,10 @@ type Box = Omit<MeasuredCasing, "unit">;
 const same = (a: Box, b: Box) =>
   a.width === b.width && a.height === b.height && a.dpr === b.dpr;
 
+/* Minimizada, Windows la deja en 160×28. No es un tamaño que dibujar: al
+ * reabrirla se veía rehacer el aparato entero desde esa miniatura. */
+const isMinimized = (width: number, height: number) => width < 200 || height < 120;
+
 /**
  * El tamaño de la ventana, que es lo único que se mide: el resto de la
  * carcasa se calcula a partir de él.
@@ -30,6 +34,7 @@ export function useCasingSize(ref: RefObject<HTMLElement | null>): MeasuredCasin
     if (!element) return;
     const read = () => {
       const { width, height } = element.getBoundingClientRect();
+      if (isMinimized(width, height)) return;
       const next = { width, height, dpr: window.devicePixelRatio || 1 };
       setSize((previous) => (same(previous, next) ? previous : next));
     };
