@@ -73,7 +73,7 @@ no box — outside the outline there is no window at all.
 The cost is a hard, aliased edge, because GDI does not antialias a region.
 That is not a defect to hide; it is what the era looked like.
 
-The points come from the frontend: `ShellFrame` flattens the very `<path>`
+The points come from the frontend: `Casing` flattens the very `<path>`
 it draws and sends it over. Reimplementing those curves in Rust would give
 two silhouettes that drift apart the first time anyone edits one.
 
@@ -105,6 +105,7 @@ the title strip. It is the identity of the top-left corner throughout.
 Reference docs, read on demand — do not load unless relevant to the task:
 - `PLAN.md` — architecture decisions and rationale
 - `SPEC.md` — full product specification
+- `docs/CARCASA.md` — how to change each part of the casing safely
 - `VISUAL.md` — the visual system as built: what each piece does, where it
   lives, and **what was tried and discarded**. Read it before touching
   anything visual; its last sections exist to stop the same three mistakes
@@ -117,7 +118,9 @@ Reference docs, read on demand — do not load unless relevant to the task:
 ```bash
 npm run tauri dev                                    # dev with HMR
 npm run tauri build                                  # Windows installer
-npx tsc --noEmit                                     # typecheck
+npm run typecheck                                    # typecheck
+npm run lint                                         # eslint
+npm run look                                         # compare every screen with the approved captures
 npm test                                             # vitest
 cargo test   --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
@@ -202,6 +205,12 @@ invented. Light is canonical and decides visual questions.
 - **Rust owns the disk. React owns the screen.** No exceptions.
 - Zero filesystem logic in TypeScript. `services/` is the only layer that
   calls `invoke()`; components never call it directly.
+- Frontend imports go one way: `app` → `shell`, `features` → `ui` →
+  `store` → `services` → `utils` → `types`. `shell` and `features` do not
+  know each other. `layers.test.ts` enforces it.
+- Only `shell/casing/` places things in the window. A region fills its
+  slot and never positions itself. Read `docs/CARCASA.md` before touching
+  the casing.
 - `App.tsx` stays under 80 lines: shell plus view selection.
 - No router. The active view derives from `store/ui.ts`.
 - Thumbnails travel over the `cvthumb://` URI protocol. Originals travel
@@ -255,5 +264,5 @@ No network. No accounts. No cloud. No AI. No telemetry. No auto-updater.
 - Work in small, reviewable units. Stop and report rather than pushing
   through an ambiguous decision.
 - UI copy is English (`ALL MEDIA`, `IMPORT`, `SCAN COMPLETE`), centralized
-  in `src/strings.ts`. No hardcoded user-facing strings in components.
+  in `frontend/src/strings.ts`. No hardcoded user-facing strings in components.
   Spanish is added later from that file.

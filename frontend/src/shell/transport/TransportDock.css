@@ -1,0 +1,20 @@
+/* La fila sigue el tramo fino de la barra. Alto, márgenes y hueco los da
+ * la carcasa, porque dependen de la forma de la barra en cada modo. */
+.transport-row {
+  height: min(100%, var(--slot-row));
+  display: flex;
+  align-items: center;
+  gap: var(--slot-gap);
+  padding: var(--slot-pad);
+}
+
+/* En la ventana pequeña la barra es más honda a la izquierda, y el grupo
+ * del pomo se centra en ese ancho. */
+.transport-row [data-lead] {
+  transform: var(--slot-shift);
+}
+
+.transport-standard { display: contents; }
+
+/* Una vista puede traer sus propios mandos en lugar de los de siempre. */
+.transport-row:has([data-replaces-standard]) .transport-standard { display: none; }

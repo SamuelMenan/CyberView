@@ -154,11 +154,9 @@ fn work(shared: &Arc<Shared>) {
          * explicara. Los cuatro archivos malos de una tarjeta vieja
          * bastarían para quedarse sin pool.
          *
-         * En release esto no llega a correr: `panic = "abort"` en el
-         * perfil de `Cargo.toml` convierte cualquier pánico en un cierre
-         * del proceso. Se queda porque protege el build de desarrollo,
-         * que es donde se prueban archivos raros, y porque documenta que
-         * perder un trabajador no es aceptable. */
+         * Depende de `panic = "unwind"` en el perfil release de
+         * `Cargo.toml`. Con `abort`, una foto corrupta cerraría el
+         * programa entero. */
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
     }
 }

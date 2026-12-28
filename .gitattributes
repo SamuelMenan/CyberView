@@ -1,0 +1,3 @@
+# Un solo final de línea en todas partes.
+* text=auto eol=lf
+*.z binary

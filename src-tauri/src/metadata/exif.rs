@@ -22,6 +22,8 @@ use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
+use crate::metadata::local_time;
+
 use exif::{DateTime, In, Tag, Value};
 use serde::Serialize;
 
@@ -31,6 +33,7 @@ use serde::Serialize;
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExifData {
+    pub fields: Vec<ExifField>,
     pub make: Option<String>,
     pub model: Option<String>,
     pub width: Option<u32>,
@@ -49,6 +52,13 @@ pub struct ExifData {
     /// `true` si `taken_at` salió del mtime y no del EXIF. La ficha lo
     /// marca con ° para no dar por buena una fecha que no es de captura.
     pub date_is_fallback: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct ExifField {
+    pub tag: String,
+    pub ifd: String,
+    pub value: String,
 }
 
 impl ExifData {
@@ -127,6 +137,17 @@ fn from_exif(path: &Path) -> Option<ExifData> {
     };
 
     Some(ExifData {
+        fields: exif.fields().map(|field| {
+            let value = match &field.value {
+                Value::Undefined(bytes, _) => format!("{} bytes", bytes.len()),
+                _ => field.display_value().with_unit(&exif).to_string(),
+            };
+            // Bound unusually long comments; vendor blobs are represented by their size.
+            let mut chars = value.chars();
+            let mut value: String = chars.by_ref().take(2048).collect();
+            if chars.next().is_some() { value.push('\u{2026}'); }
+            ExifField { tag: field.tag.to_string(), ifd: field.ifd_num.to_string(), value }
+        }).collect(),
         make: text(Tag::Make),
         model: text(Tag::Model),
         width: uint(Tag::PixelXDimension),
@@ -201,36 +222,10 @@ fn datetime(exif: &exif::Exif, tag: Tag) -> Option<String> {
 }
 
 /// El mtime como fecha local ingenua, misma forma que la del EXIF.
-///
-/// Se calcula a mano desde el epoch en vez de traer `chrono`: son unas
-/// líneas de aritmética civil y `PLAN.md` §4 no lista una dependencia de
-/// fechas.
 fn mtime_as_naive(path: &Path) -> Option<String> {
-    let modified = std::fs::metadata(path).ok()?.modified().ok()?;
-    let secs = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
-
-    let days = (secs / 86_400) as i64;
-    let rem = secs % 86_400;
-    let (h, m, s) = (rem / 3600, (rem % 3600) / 60, rem % 60);
-    let (y, mo, d) = civil_from_days(days);
-
-    Some(format!("{y:04}-{mo:02}-{d:02}T{h:02}:{m:02}:{s:02}"))
+    local_time::naive(std::fs::metadata(path).ok()?.modified().ok()?)
 }
 
-/// Días desde el epoch a fecha civil. Algoritmo de Howard Hinnant.
-fn civil_from_days(z: i64) -> (i64, u32, u32) {
-    let z = z + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-
-    (if m <= 2 { y + 1 } else { y }, m, d)
-}
 
 #[cfg(test)]
 mod tests {
@@ -294,7 +289,7 @@ mod tests {
     /// EXIF. Se lee de los bytes crudos justamente por esto.
     #[test]
     fn exif_dates_become_iso() {
-        let exif = exif_with_date(b"2004:08:12 14:33:07 ");
+        let exif = exif_with_date(b"2004:08:12 14:33:07\0");
         assert_eq!(
             datetime(&exif, Tag::DateTimeOriginal).as_deref(),
             Some("2004-08-12T14:33:07")
@@ -306,13 +301,13 @@ mod tests {
     #[test]
     fn garbage_dates_are_rejected() {
         for raw in [
-            &b"0000:00:00 00:00:00 "[..],
-            &b"0000:01:01 00:00:00 "[..],
-            &b"2004:13:01 00:00:00 "[..],
-            &b"2004:00:12 00:00:00 "[..],
-            &b"2004:08:32 00:00:00 "[..],
-            &b"no es una fecha "[..],
-            &b" "[..],
+            &b"0000:00:00 00:00:00\0"[..],
+            &b"0000:01:01 00:00:00\0"[..],
+            &b"2004:13:01 00:00:00\0"[..],
+            &b"2004:00:12 00:00:00\0"[..],
+            &b"2004:08:32 00:00:00\0"[..],
+            &b"no es una fecha\0"[..],
+            &b"\0"[..],
         ] {
             let exif = exif_with_date(raw);
             assert!(
@@ -323,17 +318,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_epoch_converts_correctly() {
-        assert_eq!(civil_from_days(0), (1970, 1, 1));
-        assert_eq!(civil_from_days(19_000), (2022, 1, 8));
-    }
 
-    /// Un bisiesto de siglo, que es donde fallan las fórmulas ingenuas.
-    #[test]
-    fn leap_years_are_handled() {
-        assert_eq!(civil_from_days(11_016), (2000, 2, 29));
-    }
 
     #[test]
     fn ratio_guards_the_denominator() {

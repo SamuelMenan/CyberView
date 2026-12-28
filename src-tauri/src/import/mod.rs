@@ -17,6 +17,7 @@
 
 pub mod copier;
 pub mod duplicates;
+pub mod guard;
 pub mod layout;
 pub mod planner;
 pub mod runner;

@@ -29,3 +29,6 @@ dist-ssr
 referencias/**/*.exe
 referencias/*.rar
 referencias/*.zip
+
+# Capturas de `npm run look`.
+.look

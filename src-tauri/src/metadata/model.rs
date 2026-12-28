@@ -29,6 +29,21 @@ use crate::metadata::exif;
 /// Cuántos archivos se miran. `PLAN.md` §9.
 pub const SAMPLE_SIZE: usize = 20;
 
+/// Read a small sample on insertion, independently of the library scan.
+pub fn probe_card(root: &Path) -> Option<String> {
+    let sample: Vec<PathBuf> = walkdir::WalkDir::new(root.join("DCIM"))
+        .follow_links(false)
+        .max_depth(5)
+        .into_iter()
+        .take(4096)
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_file() && worth_sampling(entry.path()))
+        .take(SAMPLE_SIZE)
+        .map(|entry| entry.into_path())
+        .collect();
+    deduce(&sample)
+}
+
 /// El modelo predominante entre los archivos dados.
 ///
 /// Espera recibir ya la muestra, no la biblioteca entera: quien escanea

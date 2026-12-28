@@ -1,8 +1,8 @@
 [package]
 name = "cyberview"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "View and import photos and videos from a camera card."
+authors = ["CyberView"]
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -72,10 +72,12 @@ sysinfo = { version = "0.39", default-features = false, features = ["disk"] }
 windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Time",
     "Win32_System_Com",
     "Win32_UI_Shell",
     # Media Foundation: convertir a H.264 un video que WebView2 no sabe
-    # decodificar (media/transcode.rs). Los descodificadores son los del
+    # decodificar (media/transcode/). Los descodificadores son los del
     # sistema, los mismos que pintan la miniatura del Explorador.
     "Win32_Media_MediaFoundation",
 ] }
@@ -86,5 +88,7 @@ windows = { version = "0.61", features = [
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# `unwind` y no `abort`: una foto corrupta que haga entrar en pánico al
+# decodificador pierde su miniatura, no cierra el programa (media/pool.rs).
+panic = "unwind"
 strip = true

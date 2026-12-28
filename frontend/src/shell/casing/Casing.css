@@ -1,0 +1,93 @@
+/* La carcasa: el dibujo y sus huecos.
+ *
+ * Aquí no hay ni una posición. Dónde va cada hueco lo decide `plan.ts`;
+ * estas reglas dicen qué pinta la carcasa detrás de cada uno. */
+
+.shell {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 100%;
+}
+
+/* El dibujo no recibe clics. La sombra es solo suya. */
+.shell-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: var(--cv-shell-drop);
+}
+
+/* La capa de arrastre, por debajo de todo: queda expuesta solo donde no
+ * hay ningún control. Cubre la carcasa entera porque una tira fina arriba
+ * la recorta la silueta, y donde no hay ventana no llega el clic. */
+.casing-drag {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Un hueco es una caja cerrada: lo que no cabe se recorta y no empuja a
+ * nadie. Los menús desplegables se montan aparte y sí pueden salir. */
+.slot {
+  position: absolute;
+  /* Con 1px de gracia: con la pantalla al 125 % el borde cae entre dos
+   * píxeles, y recortar justo ahí emborronaría el canto. */
+  overflow: clip;
+  overflow-clip-margin: 1px;
+}
+
+/* Sin recorte: los discos, por su anillo de foco, que va por fuera; y el
+ * estado, porque recortarlo le quita el ClearType a su texto. */
+:is([data-slot="orb"], [data-slot="windowButtons"], [data-slot="status"]) {
+  overflow: visible;
+}
+
+/* ── Las bandas del tamaño completo ─────────────────────────────────── */
+
+/* Franja de título: degradado profundo, filo claro a 2 del canto y filete
+ * oscuro al terminar. */
+[data-slot="title"] {
+  background:
+    linear-gradient(var(--cv-title-glint), var(--cv-title-glint)) left
+      calc(2 * var(--cv-u)) / 100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-shell-edge), var(--cv-shell-edge)) left bottom /
+      100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-title-a), var(--cv-title-b));
+}
+
+/* Barra de menús: pálida y con filete inferior. El filete la separa del
+ * cuerpo sin dibujar un borde. */
+[data-slot="menu"] {
+  background:
+    linear-gradient(var(--cv-menuband-line), var(--cv-menuband-line)) left
+      bottom / 100% var(--cv-hairline) no-repeat,
+    var(--cv-menuband-grad);
+}
+
+/* ── El pie ─────────────────────────────────────────────────────────── */
+
+/* Un campo negro bajo el centro y el panel, para lecturas o fotos. */
+[data-slot="status"] {
+  background: var(--cv-stage);
+}
+
+/* La barra: en la ventana pequeña es parte del dibujo; aquí es una banda
+ * de borde a borde, como en la referencia. */
+[data-mode="full"] > [data-slot="transport"] {
+  background: var(--cv-chrome-grad);
+  border-top: var(--cv-hairline) solid var(--cv-shell-edge);
+  box-shadow: var(--cv-chrome-lift);
+}
+
+/* El logo sobre la repisa inferior. La mezcla va en el hueco y no en la
+ * imagen: dentro de él ya no vería la carcasa que tiene detrás. */
+[data-slot="brand"] {
+  mix-blend-mode: screen;
+}
+.brand {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

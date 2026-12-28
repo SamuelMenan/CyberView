@@ -1,0 +1,134 @@
+/* CyberView — los controles de la banda del orbe.
+ *
+ * Mudado desde StyleSample.css §10, en su variante sobre chasis. Es
+ * INTERIOR: bisel duro de 1px vía chrome.css, cuadrado.
+ */
+
+.toolbar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+.seg {
+  display: flex;
+}
+
+.seg-btn {
+  min-width: calc(44 * var(--cv-u));
+  height: calc(20 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-light),
+    inset -1px -1px 0 var(--cv-shadow);
+  font-family: inherit;
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  background: var(--cv-face);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+/* Solapan 1px: el canto entre dos botones es UNO, no dos pegados. */
+.seg-btn + .seg-btn {
+  margin-left: calc(-1 * var(--cv-hairline));
+}
+
+.seg-btn:hover {
+  background: var(--cv-light);
+}
+
+/* El activo se hunde y se subraya en ámbar. El subrayado no es adorno:
+ * hundido solo, a 1px de bisel, la diferencia se pierde en una fila de
+ * tres. El ámbar es "esto es lo que está pasando" del reparto de señal. */
+.seg-btn.is-on {
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light),
+    inset 0 calc(-2 * var(--cv-u)) 0 var(--cv-active);
+  background: var(--cv-light);
+  font-weight: 700;
+}
+
+.seg-btn:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(-3 * var(--cv-u));
+}
+
+/* Separador de 1px con su realce: un filete solo se pierde sobre el
+ * degradado del chasis. */
+.tb-sep {
+  flex: 0 0 auto;
+  width: var(--cv-hairline);
+  height: calc(16 * var(--cv-u));
+  background: var(--cv-shadow);
+  box-shadow: 1px 0 0 var(--cv-hilite);
+}
+
+.toolbar-search {
+  flex: 0 1 calc(220 * var(--cv-u));
+  min-width: calc(90 * var(--cv-u));
+}
+
+/* ── El desplegable de vista ─────────────────────────────────────────
+ * El `Now Playing ▾` de WMP9: el otro extremo de la banda del orbe.
+ * Copia el ancho del panel derecho y se alinea con él, que es donde la
+ * referencia lo pone.
+ *
+ * INTERIOR, no carcasa: está en la misma fila que el segmentado y el
+ * campo de búsqueda, y una pieza aerografiada entre dos de bisel duro
+ * mezclaría los dos sistemas en tres centímetros. El relieve es `.cv-out`
+ * de chrome.css; aquí no se inventa ningún bevel.
+ */
+.view-select {
+  /* Empuja el desplegable al extremo derecho de la banda. */
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: var(--slot-side);
+  height: calc(20 * var(--cv-u));
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  padding: 0 var(--cv-grid);
+  background: var(--cv-face);
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+.view-select:hover,
+.view-select[data-state="open"] {
+  background: var(--cv-light);
+}
+
+/* El padding en atajo de `.cv-out:active` pisa el de arriba, y el rótulo
+ * saltaría a la izquierda en vez de bajar en diagonal. Es la nota de
+ * composición que chrome.css deja escrita para los componentes con
+ * padding horizontal. */
+.view-select:active {
+  padding: 1px var(--cv-grid) 0 calc(var(--cv-grid) + 1px);
+}
+
+.view-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  letter-spacing: calc(1 * var(--cv-u));
+}
+
+.view-caret {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: calc(4 * var(--cv-u)) solid transparent;
+  border-right: calc(4 * var(--cv-u)) solid transparent;
+  border-top: calc(4 * var(--cv-u)) solid var(--cv-ink);
+}

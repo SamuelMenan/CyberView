@@ -1,0 +1,51 @@
+import type { RefObject } from "react";
+
+import { openInSystemPlayer } from "../../services/media";
+import { pixelsForUnits, wholeThumbUrl } from "../../services/thumbs";
+import { useNotice } from "../../store/notice";
+import { usePlayable } from "../../store/playable";
+import { usePlayback } from "../../store/playback";
+import { STRINGS } from "../../strings";
+
+const S = STRINGS.viewer;
+
+/** El vídeo; o, si WebView2 no lo sabe pintar, su fotograma y qué se está
+ * haciendo para remediarlo. */
+export default function VideoViewer({ path, src, video, playable, waiting, slow }: {
+  path: string;
+  src: string;
+  video: RefObject<HTMLVideoElement | null>;
+  playable: boolean;
+  /** Sin imagen propia y sin copia lista todavía. */
+  waiting: boolean;
+  /** El archivo todavía no ha dicho si tiene imagen. */
+  slow: boolean;
+}) {
+  const report = usePlayback((s) => s.report);
+  const toggle = usePlayback((s) => s.toggle);
+  return <>
+    {playable
+      ? <video key={src} ref={video} className="viewer-media" src={src} autoPlay
+        onPlay={() => report({ playing: true })} onPause={() => report({ playing: false })}
+        onEnded={() => report({ playing: false })}
+        onTimeUpdate={(event) => report({ position: event.currentTarget.currentTime })}
+        onLoadedMetadata={(event) => report({ duration: event.currentTarget.duration, position: 0 })}
+        onClick={toggle} />
+      : <img className="viewer-still" src={wholeThumbUrl(path, pixelsForUnits(420))} alt="" />}
+    {waiting && (slow
+      ? <div className="viewer-notice" role="status"><p>{S.reading}</p></div>
+      : <CopyNotice path={path} />)}
+  </>;
+}
+
+function CopyNotice({ path }: { path: string }) {
+  const status = usePlayable((s) => s.status);
+  const fraction = usePlayable((s) => s.fraction);
+  return <div className="viewer-notice" role="status">
+    <p>{status === "preparing" ? `${S.preparing} ${Math.round(fraction * 100)}%` : S.noPicture}</p>
+    {status === "failed" && <button type="button" className="cv-btn cv-out" onClick={() => {
+      void openInSystemPlayer(path).catch(useNotice.getState().report);
+    }}>{S.playInWindows}</button>}
+  </div>;
+}
+

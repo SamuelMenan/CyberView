@@ -1,11 +1,15 @@
+pub mod app;
 pub mod cache;
 pub mod commands;
 pub mod error;
 pub mod filesystem;
 pub mod import;
+pub mod log;
 pub mod media;
 pub mod metadata;
 pub mod state;
+#[cfg(test)]
+mod test_support;
 pub mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -14,15 +18,15 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol(
-            media::protocol::SCHEME,
-            |ctx, request, responder| media::protocol::handle(ctx.app_handle(), request, responder),
+            media::protocol::thumbs::SCHEME,
+            |ctx, request, responder| media::protocol::thumbs::handle(ctx.app_handle(), request, responder),
         )
         /* El original, para el visor. Esquema aparte y no un parametro de
          * `cvthumb` a proposito: aquel redimensiona y cachea, este sirve
          * bytes por trozos y no escribe nada. */
         .register_asynchronous_uri_scheme_protocol(
-            media::original::SCHEME,
-            |ctx, request, responder| media::original::handle(ctx.app_handle(), request, responder),
+            media::protocol::originals::SCHEME,
+            |ctx, request, responder| media::protocol::originals::handle(ctx.app_handle(), request, responder),
         )
         .manage(state::AppState::default())
         /* Lo que tiene que estar en marcha antes de que se vea nada.
@@ -32,26 +36,33 @@ pub fn run() {
          * §1), asi que enterarse de que hay una puesta no es una
          * funcion que el usuario pida, es lo primero que hace. */
         .setup(|app| {
-            commands::drives::watch(app.handle().clone());
-            commands::cache::sweep_on_startup(app.handle().clone());
+            if let Ok(folder) = app::local_data_dir(app.handle()) {
+                log::install(folder.join("logs"));
+            }
+            app::drives::watch(app.handle().clone());
+            app::cache::sweep_on_startup(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::cache::cache_report,
             commands::cache::clear_thumb_cache,
             commands::drives::list_drives,
+            commands::drives::detect_camera,
             commands::formats::get_supported_formats,
             commands::scan::scan_folder,
             commands::scan::open_paths,
             commands::scan::cancel_scan,
+            commands::log::log_problem,
             commands::metadata::read_metadata,
             commands::import::plan_import,
+            commands::import::cancel_plan,
             commands::import::default_destination,
             commands::import::execute_import,
             commands::import::cancel_import,
             commands::import::verify_entries,
             commands::playable::prepare_playable,
             commands::playable::cancel_playable,
+            commands::playable::open_in_system_player,
             commands::window::set_window_shape,
             commands::window::clear_window_shape
         ])

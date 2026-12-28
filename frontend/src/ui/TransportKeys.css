@@ -1,0 +1,64 @@
+/* Shared appliance controls for startup, photo and video transport.
+ * The shell owns the curved surface; wells retain the square cv-in bevel. */
+.transport-group {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--cv-u));
+}
+
+.transport-context {
+  flex: 0 1 calc(435 * var(--cv-u));
+  margin-left: auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--cv-u));
+}
+
+.transport-context > .transport-seek {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.transport-btn, .transport-key {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-knob-grad);
+  color: var(--cv-ink);
+  box-shadow: inset 1px 1px 0 var(--cv-shell-rim), inset -1px -1px 0 var(--cv-shell-edge), 0 1px 0 var(--cv-shell-edge);
+  cursor: default;
+  transition: filter 100ms ease-out, translate 70ms ease-out;
+}
+
+.transport-btn {
+  width: calc(30 * var(--cv-u));
+  height: calc(30 * var(--cv-u));
+  margin: 0;
+  align-self: center;
+}
+
+.transport-key {
+  width: calc(18 * var(--cv-u));
+  height: calc(18 * var(--cv-u));
+}
+
+.transport-btn svg { width: 40%; height: 40%; display: block; }
+.transport-key svg { width: calc(10 * var(--cv-u)); height: calc(10 * var(--cv-u)); display: block; }
+
+:is(.transport-btn, .transport-key):hover:not(:disabled) { filter: brightness(1.08); }
+:is(.transport-btn, .transport-key):active:not(:disabled) { filter: brightness(0.94); translate: 0 1px; }
+:is(.transport-btn, .transport-key):disabled { color: var(--cv-ink-dim); }
+.transport-key[aria-pressed="true"] { filter: brightness(1.08); }
+:is(.transport-btn, .transport-key):focus-visible {
+  outline: 1px dotted var(--cv-focus);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transport-btn, .transport-key { transition: none; }
+}

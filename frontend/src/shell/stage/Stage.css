@@ -1,0 +1,60 @@
+/* El centro. Llena su hueco; a pantalla completa el hueco es el monitor. */
+
+.stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cv-stage);
+  /* Columna: la cabecera con su alto y la vista en lo que queda. */
+  display: flex;
+  flex-direction: column;
+}
+
+/* `min-height: 0` para que la cuadrícula virtualizada haga su scroll aquí
+ * dentro en vez de estirar el centro. */
+.stage-content {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Los corchetes de visor en las cuatro esquinas: ocho degradados de 1px
+ * formando cuatro ángulos. Es una marca de encuadre de cámara, y es de
+ * las señas de identidad del diseño.
+ *
+ * Va en el ::before del escenario y no en un elemento porque no es
+ * contenido: no se puede seleccionar, no se puede pulsar y no participa
+ * del flujo. */
+.stage::before {
+  --af: calc(14 * var(--cv-u));
+  content: "";
+  position: absolute;
+  inset: calc(10 * var(--cv-u));
+  pointer-events: none;
+  z-index: var(--cv-z-mark);
+  opacity: 0.5;
+  background:
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left top / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left top /
+      var(--cv-hairline) var(--af) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right top / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right top /
+      var(--cv-hairline) var(--af) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left bottom / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) left bottom /
+      var(--cv-hairline) var(--af) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right bottom / var(--af)
+      var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-osd), var(--cv-osd)) right bottom /
+      var(--cv-hairline) var(--af) no-repeat;
+}
+
+/* Algo colgando sobre la ventana, esperando a soltarse (SPEC §24). En el
+ * centro y no en la carcasa: ámbar sobre negro es "en marcha". `inset` y
+ * no un borde, que movería el contenido 1px al aparecer. */
+.stage.is-drop {
+  box-shadow: inset 0 0 0 var(--cv-hairline) var(--cv-active);
+}

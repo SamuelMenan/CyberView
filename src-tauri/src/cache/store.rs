@@ -132,29 +132,8 @@ fn write_then_rename(partial: &Path, final_path: &Path, bytes: &[u8]) -> io::Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempRoot;
     use crate::cache::key::cache_key;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    struct TempRoot(PathBuf);
-
-    impl TempRoot {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let dir = std::env::temp_dir().join(format!(
-                "cyberview-cache-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir_all(&dir).unwrap();
-            Self(dir)
-        }
-    }
-
-    impl Drop for TempRoot {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
 
     fn key_for(name: &str) -> String {
         cache_key(Path::new(name), 1700, 2048, 256, false)
@@ -162,16 +141,16 @@ mod tests {
 
     #[test]
     fn a_miss_is_none_not_an_error() {
-        let tmp = TempRoot::new();
-        let cache = ThumbCache::new(&tmp.0);
+        let tmp = TempRoot::new("cache");
+        let cache = ThumbCache::new(tmp.path());
 
         assert!(cache.get(&key_for("nunca-guardado")).is_none());
     }
 
     #[test]
     fn what_goes_in_comes_out() {
-        let tmp = TempRoot::new();
-        let cache = ThumbCache::new(&tmp.0);
+        let tmp = TempRoot::new("cache");
+        let cache = ThumbCache::new(tmp.path());
         let key = key_for(r"E:\DCIM\DSC01234.JPG");
 
         cache.put(&key, b"unos bytes jpeg").unwrap();
@@ -182,8 +161,8 @@ mod tests {
     /// La caché se crea sola. Es la primera ejecución del programa.
     #[test]
     fn the_shard_directory_is_created_on_demand() {
-        let tmp = TempRoot::new();
-        let cache = ThumbCache::new(&tmp.0);
+        let tmp = TempRoot::new("cache");
+        let cache = ThumbCache::new(tmp.path());
         assert!(!cache.root().exists(), "todavía no existe nada");
 
         let key = key_for(r"E:\DCIM\DSC01234.JPG");
@@ -196,8 +175,8 @@ mod tests {
     /// truncado bajo una clave válida y se serviría roto para siempre.
     #[test]
     fn writing_leaves_no_partial_behind() {
-        let tmp = TempRoot::new();
-        let cache = ThumbCache::new(&tmp.0);
+        let tmp = TempRoot::new("cache");
+        let cache = ThumbCache::new(tmp.path());
         let key = key_for(r"E:\DCIM\DSC01234.JPG");
 
         cache.put(&key, b"x").unwrap();
@@ -215,8 +194,8 @@ mod tests {
     /// de origen no aparece por ninguna parte de la ruta de escritura.
     #[test]
     fn the_source_path_never_reaches_the_destination() {
-        let tmp = TempRoot::new();
-        let cache = ThumbCache::new(&tmp.0);
+        let tmp = TempRoot::new("cache");
+        let cache = ThumbCache::new(tmp.path());
         let source = r"E:\DCIM\100MSDCF\DSC01234.JPG";
         let key = key_for(source);
 
@@ -231,8 +210,8 @@ mod tests {
 
     #[test]
     fn size_on_disk_adds_up_and_is_zero_when_empty() {
-        let tmp = TempRoot::new();
-        let cache = ThumbCache::new(&tmp.0);
+        let tmp = TempRoot::new("cache");
+        let cache = ThumbCache::new(tmp.path());
         assert_eq!(cache.size_on_disk(), 0);
 
         cache.put(&key_for("a"), &[0u8; 100]).unwrap();
@@ -243,8 +222,8 @@ mod tests {
 
     #[test]
     fn overwriting_a_key_replaces_it() {
-        let tmp = TempRoot::new();
-        let cache = ThumbCache::new(&tmp.0);
+        let tmp = TempRoot::new("cache");
+        let cache = ThumbCache::new(tmp.path());
         let key = key_for("a");
 
         cache.put(&key, b"viejo").unwrap();

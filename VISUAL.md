@@ -1,6 +1,6 @@
 # CyberView — el sistema visual
 
-Estado al cierre de la sesión 4. Describe **qué hace cada pieza, dónde vive
+Las rutas son relativas a `frontend/src/`. Describe **qué hace cada pieza, dónde vive
 y por qué acabó así**. Las reglas normativas están en `CLAUDE.md`; esto es
 el mapa y el registro.
 
@@ -21,9 +21,9 @@ Es la distinción operativa que hay que tener clara antes de tocar nada.
 | `styles/tokens.light.css` | sí | global — **único sitio con hex**, junto al oscuro |
 | `styles/tokens.dark.css` | sí | global |
 | `styles/chrome.css` | sí | global — relieve, foco, grabado, barra de desplazamiento |
-| `components/ShellFrame.tsx` | sí | la carcasa |
-| `components/GalleryCell.tsx` + `.css` | sí | la celda de galería |
-| `components/MetaPanel.tsx` + `.css` | sí | la ficha EXIF |
+| `shell/casing/` | sí | la carcasa: medidas, plano, silueta y recorte |
+| `features/gallery/GalleryCell.tsx` + `.css` | sí | la celda de galería |
+| `features/details/PhotoDetails.tsx` | sí | la ficha EXIF |
 | `StyleSample.tsx` + `StyleSample.css` | ~~NO~~ | **borrado**, 2.603 líneas |
 
 `main.tsx` carga las cinco hojas globales en la raíz, así que **tokens,
@@ -46,7 +46,7 @@ El resto era andamiaje de la propia página —`.sample`, `.sec*`, `.group*`,
 `.prose`, `.hint`, `.swatches*`, `.metrics*`, `.silhouette`— y murió con
 ella. `visual-v1` sigue siendo la copia recuperable.
 
-> Los dos componentes de `components/` tuvieron su CSS dentro de
+> La celda y la ficha tuvieron su CSS dentro de
 > `StyleSample.css` durante un tiempo. Era una bomba de relojería: el día
 > del borrado se habrían quedado sin estilos y no se habría notado hasta
 > ejecutarlo. Cada uno tiene ahora su hoja al lado, importada desde el
@@ -61,10 +61,10 @@ Es la decisión de la que cuelga el resto.
 
 | Sistema | Qué es | Profundidad | Dónde |
 |---|---|---|---|
-| **Carcasa** | el marco físico: silueta, riel, transporte, tejas, orbe, botones de ventana | aerografiada — degradados largos, sombreado blando, redondeado | `ShellFrame`, `ShellChrome`, `LibraryRail`, `TransportBar` |
+| **Carcasa** | el marco físico: silueta, riel, transporte, tejas, orbe, botones de ventana | aerografiada — degradados largos, sombreado blando, redondeado | `shell/` |
 | **Interior** | lo que vive dentro de un panel: botones, campos, pozos, celdas, barras | bisel duro de **1px**, cuadrado, denso | `chrome.css` + componentes |
 | **OSD** | los valores: lecturas, contadores, indicadores | sin profundidad — es luz sobre negro | tokens `--cv-osd*`, `--cv-active`, `--cv-phosphor` |
-| **Flotantes** | menús y desplegables | sombreado blando permitido: flotan | `ShellMenu.css` |
+| **Flotantes** | menús y desplegables | sombreado blando permitido: flotan | `ui/Menu.css` |
 
 El único sitio donde los cuatro se tocan es la barra de transporte: chrome
 de carcasa, con una barra de progreso de interior dentro y una lectura de
@@ -73,36 +73,26 @@ respeta.
 
 ---
 
-## 3. La carcasa — `components/ShellFrame.tsx`
+## 3. La carcasa — `shell/casing/`
 
-**Son dos chasis, no uno**, y `ShellFrame` elige por `mode`:
+Cómo cambiarla, pieza a pieza, está en `docs/CARCASA.md`. Aquí, qué forma
+tiene y cómo se mide.
+
+**Son dos chasis, no uno**, y `Casing` elige por `mode`:
 
 | Modo | Qué dibuja | Quién pinta las bandas |
 |---|---|---|
-| `min` | la silueta completa: platillo, saliente, esquina barrida, barra de transporte perfilada | `ShellFrame`, en tres `<path>` |
-| `full` | un rectángulo, y nada más — `upper`, `rim` y `pill` vienen vacíos | **CSS**, bajo `.shell[data-mode="full"]` |
+| `min` | la silueta completa: platillo, saliente, esquina barrida, barra de transporte perfilada | `CasingSurface`, en `<path>` |
+| `full` | un rectángulo, y nada más | **CSS**, en `Casing.css` |
 
-El reparto no es arbitrario: a tamaño completo las bandas son rectas, y
-un rectángulo no necesita SVG. Lo que sí hace falta saber es que durante
-un tiempo **nadie** las pintaba: las bandas estaban escritas para
-apoyarse en el degradado de `ShellFrame` —así lo decían sus comentarios—
-y a tamaño completo no había nada debajo. No existía la franja de
-título, ni la banda de menús, ni la barra de transporte.
-
-`ShellFrame` publica el modo en `data-mode` sobre `.shell`. Antes el CSS
-lo adivinaba con `:has(.shell-menubar)`, o sea preguntando si existe un
-componente de otra banda.
-
-Y en modo completo hay tres medidas de la silueta que se apagan porque no
-hay silueta: `--cv-wing-out` (a 0: no sobresale nada), `--cv-lip` (de 30
-a 8: el canto no baja) y `--cv-h-transport` (de 22 a 44: 22 es el alto
-del tramo FINO de la barra del mínimo, no el de una banda).
+Las medidas de los dos están en `measures.ts` y dónde cae cada zona lo
+calcula `plan.ts`. Ninguna hoja de estilo coloca nada en la ventana.
 
 ### El modo mínimo
 
 No es un rectángulo redondeado y **no se puede expresar con `border-radius`**.
 Se dibuja como tres `<path>` de SVG generados a partir de la caja medida con
-`ResizeObserver`, leyendo la geometría de los tokens con la sonda de `--cv-u`.
+`ResizeObserver` y de las medidas de `measures.ts`.
 
 Tres figuras, un solo perfil:
 
@@ -152,7 +142,7 @@ retoque.
   vacias y siempre dan un falso positivo. El orbe da 1 punto fuera por
   caja y 0 sobre 72 por circunferencia.
 - **Antes de creerte una medida, comprueba que el SVG corresponde.**
-  `ShellFrame` re-mide con un `ResizeObserver`, y si le fuerzas el
+  `Casing` re-mide con un `ResizeObserver`, y si le fuerzas el
   tamano a `.shell` desde las herramientas del navegador el SVG puede
   quedarse con el anterior: entonces estas comparando cajas de una caja
   contra una silueta de otra, y las coordenadas no coinciden. Da
@@ -177,7 +167,7 @@ dónde vive hoy cada receta, y cuál no llegó.
 
 | # | Sección | Dónde acabó |
 |---|---|---|
-| 0 | Carcasa y escenario | `ShellFrame` + `ShellFrame.css` + `ShellBody.css` |
+| 0 | Carcasa y escenario | `shell/casing/` + `shell/stage/` |
 | 1 | Tokens de color | **`styles/tokens.test.ts`** — la tabla viva era una página que había que mirar; el test falla solo |
 | 2 | Relieve | `chrome.css` |
 | 3 | Botón | `chrome.css` (`.cv-btn`) |
@@ -186,10 +176,10 @@ dónde vive hoy cada receta, y cuál no llegó.
 | 6 | Tipografía | `styles/fonts.css` + tokens |
 | 7 | Métricas | nada que portar: era la muestra midiéndose a sí misma |
 | 8 | Celda de galería | `GalleryCell` |
-| 9 | Ficha CAMERA INFORMATION | `MetaPanel` |
-| 10 | Toolbar y barra de acción | `ShellToolbar`; la barra de acción, **no** — es una función que no existe |
+| 9 | Ficha CAMERA INFORMATION | `PhotoDetails` |
+| 10 | Toolbar y barra de acción | `shell/chrome/Toolbar`; la barra de acción, **no** — es una función que no existe |
 | 11 | Campos | `chrome.css` (`.cv-field`, `.cv-chk`, `.cv-rad-box`) |
-| 12 | Menú del orbe | `OrbMenu` + `ShellMenu.css`, compartido con la barra de menús |
+| 12 | Menú del orbe | `OrbMenu` + `ui/Menu.css`, compartido con la barra de menús |
 | 13 | Diálogo modal | **no llegó**: los conflictos se resuelven en la fila |
 | 14 | Chrome menor | `chrome.css` (`.cv-empty*`, `.cv-err`, barra de desplazamiento) |
 | 15 | Extras de cámara | el LED, en `StatusStrip`. Medidor y CAMERA STORAGE piden `sysinfo` |
@@ -198,8 +188,8 @@ dónde vive hoy cada receta, y cuál no llegó.
 
 ## 5. Tokens
 
-**105 declarados** en claro, **42 redefinidos** en oscuro, **1 solo en
-oscuro** (`--cv-stage-edge`, el hilo que le devuelve el canto al escenario
+Se declaran todos en claro, el oscuro redefine los de color, y hay **uno
+solo en oscuro** (`--cv-stage-edge`, el hilo que le devuelve el canto al escenario
 cuando el chasis se oscurece), más los dos de `fonts.css`.
 
 Eran 107 y llegaron a tener **31 sin consumir**. La limpieza no fue de
@@ -376,7 +366,7 @@ Lo que funcionó, en orden de utilidad:
   con tinta propia (`--cv-tile-ink`) porque en oscuro hay que invertirla.
 - ~~**Teclado** en el menú del orbe.~~ Lo pone Radix, que ya está: el
   orbe, la barra de menús y el desplegable de vista comparten
-  `react-dropdown-menu` / `react-menubar` y `ShellMenu.css`.
+  `react-dropdown-menu` / `react-menubar` y `ui/Menu.css`.
 - **Miniaturas reales** en la celda y en el pozo del panel.
 - ~~**La pantallita del vídeo.**~~ `VideoThumb`, con los tres niveles que
   `PLAN.md` §8 había decidido:
@@ -441,10 +431,10 @@ Lo que funcionó, en orden de utilidad:
   es de ventana, no de CSS.
 
   La pantalla completa está repartida a propósito y conviene saber dónde
-  mirar: `store/ui.ts` levanta la bandera y se lo pide a la ventana,
-  `ShellFrame` publica `data-fullscreen` y **quita el recorte de la
-  silueta**, `ShellBody.css` saca el escenario a `fixed` por encima de
-  todo el chasis, y `useWindowMode` deja de sondear mientras dura.
+  mirar: `store/window.ts` levanta la bandera y se lo pide a la ventana,
+  `Casing` publica `data-fullscreen` y **quita el recorte de la
+  silueta**, pone el hueco del centro por encima de todo el
+  chasis, y `store/window.ts` ignora los cambios de tamaño mientras dura.
 
   Las tres trampas, que no son evidentes ninguna:
 
@@ -452,7 +442,7 @@ Lo que funcionó, en orden de utilidad:
      Sin quitarla, el vídeo sale a pantalla completa recortado con la
      forma de la skin, platillo y saliente incluidos.
   2. **Una ventana a pantalla completa NO está maximizada.** El sondeo de
-     `useWindowMode` concluiría "mínimo" y respondería fijando el chasis a
+     `store/window.ts` concluiría "mínimo" y respondería fijando el chasis a
      734×442 — o sea, encogiendo el vídeo a una skin en mitad del salto.
      Por eso la bandera se levanta ANTES de pedir el cambio: para que el
      evento de redimensionado la encuentre puesta.
@@ -464,7 +454,7 @@ Lo que funcionó, en orden de utilidad:
   Hace falta `core:window:allow-set-fullscreen` en
   `capabilities/default.json`: no viene en `core:window:default`, y las
   capabilities se compilan dentro del binario.
-- **Zoom** en el visor. `PLAN.md` §15 lo dejó abierto a propósito.
+- ~~**Zoom** en el visor.~~ Implementado; ver «Visor fotográfico — septiembre 2026» al final.
 - ~~**Progreso de importación**.~~ Hecho. La barra segmentada subió al
   kit como `.cv-progress` —la tenía `TransportBar` en privado y la copia
   la necesitaba igual— y el avance vive en `store/importRun.ts`, no en un
@@ -479,3 +469,127 @@ Lo que funcionó, en orden de utilidad:
   abre bien sobre el escritorio real. El riesgo que Chrome no podía
   descartar queda descartado: `decorations: false` + `transparent: true`
   se comportan como se esperaba en WebView2.
+
+## Visor fotográfico — septiembre 2026
+
+El visor mide un viewport con límites propios. La imagen es absoluta dentro
+de esa caja: sus dimensiones intrínsecas no participan en el tamaño de una
+rejilla. FIT usa el mínimo entre las dos escalas disponibles y se recalcula
+con ResizeObserver. Cambiar de modo no remonta la imagen ni el vídeo.
+
+- `features/viewer/geometry.ts`: ajuste, anclaje del zoom, límites del
+  desplazamiento, giro y encuadre del navegador. Funciones puras probadas.
+- `PhotoViewer.tsx`: rueda/trackpad, arrastre con captura del puntero,
+  doble clic FIT/1:1, niveles de zoom, giro temporal y carga/error/reintento.
+  1:1 significa un píxel de origen por píxel físico, descontando DPR.
+- `ViewerControls.tsx`: navegación, contador, miniaturas, menú de opciones
+  y salida. El menú reutiliza Radix y el aspecto del menú del shell.
+- `ViewerFilmstrip.tsx`: tira virtualizada; solo pide miniaturas cercanas.
+- `ViewerInfo.tsx`: lectura opcional de los metadatos existentes, también
+  disponible a pantalla completa.
+- `ViewerView.tsx`: presentación de fotos a 3/5/10 segundos, precarga de
+  una vecina tras cargar la actual y controles por inactividad. La
+  presentación espera la carga, omite vídeos y se pausa con navegación
+  manual. Escape pausa, luego sale de pantalla completa y luego del visor.
+- Al regresar a la biblioteca se recuperan scroll, filtro y selección;
+  si cambió la foto o el número de columnas, se lleva la selección a vista.
+
+### Diseño aplicado
+
+La referencia mínima sigue siendo `referenciafinal copy.jpg`; la completa,
+`Windows-Media-Player-9.png`; el material y paleta, `windows-media-player.webp`.
+La inspiración vaporwave queda en la nostalgia del aparato y sus superficies
+azules, manteniendo el escenario negro y el registro OSD blanco/ámbar.
+
+Los controles del visor pertenecen al INTERIOR: cuadrados, biseles cv-out /
+cv-in, sin nuevos halos ni sombras. La franja de herramientas reserva altura
+para no tapar la imagen. En espacios estrechos se adapta a varias filas;
+el porcentaje tiene ancho estable y las dimensiones son información secundaria.
+El transporte de la carcasa conserva sus discos y su material aerografiado.
+
+El zoom por botón transita 140 ms. La rueda y el arrastre responden sin
+interpolación que añada retraso. Los controles desaparecen sin alterar el
+encuadre y se mantienen visibles con foco de teclado, interacción o menú
+abierto. `prefers-reduced-motion` elimina las transiciones.
+
+Referencias de interacción externas:
+- Apple Photos: https://support.apple.com/en-sa/guide/photos/pht8b9ba4aa9/mac
+  (zoom, arrastre y tira de miniaturas opcional).
+- Sony Cyber-shot: https://helpguide.sony.net/dsc/1210/v1/en/contents/03/01/02/02.html
+  (indicador de la región visible al ampliar).
+- XnView: https://www.xnview.com/en/jpeg-viewer/
+  (navegación, zoom y presentación).
+
+Toda transformación es de visualización. No se modifica el archivo original
+ni se añade una dependencia o una capacidad de red.
+
+### Verificación de esta entrega
+
+- `npm run build`: correcto; TypeScript estricto y compilación de producción.
+- `npm test`: 172 pruebas correctas en 27 archivos.
+- Edge headless, con imágenes de prueba de 4000×3000, 3000×4000,
+  6000×1000 y 640×480: FIT sin recorte en las cajas de los tres modos.
+- Comprobados rueda, arrastre mediante eventos de ratón, doble clic,
+  navegación, retorno al scroll de la biblioteca, menú, presentación a
+  3 segundos, pausa con Escape y conservación explícita del zoom.
+- 1:1 comprobado a DPR 1.25, 1.5 y 2; controles dentro de un escenario
+  de 340×380, ocultación por inactividad y movimiento reducido.
+- Capturas revisadas en claro y oscuro. Esta comprobación de navegador
+  no sustituye la validación de la región Win32, gestos de un trackpad
+  físico ni lectura de fotografías desde una tarjeta real en Tauri.
+
+## Mandos del visor en el transporte
+
+Al abrir una foto, el transporte inferior recibe presentación/paro,
+anterior/siguiente, zoom, tamaño real, FIT, giro, miniaturas y opciones.
+El alojamiento del visor ocupa la misma barra de la carcasa: la pila de
+controles es un solo dispositivo WMP, no una fila de botones flotando sobre
+la foto. La lectura del nombre y el contador, junto a pantalla completa y
+cerrar, se quedan como OSD compacto dentro del escenario.
+
+Los mandos inferiores son discos como los de WMP9, con la misma superficie
+perlosa del chasis, un reflejo radial y un filo azul de 1px. El brillo solo
+cambia al pasar o pulsar; la selección activa sigue en ámbar. Pantalla
+completa usa una franja inferior temporal con ese mismo material y conserva
+el escenario sin paneles laterales. La tira opcional reserva su propio alto
+para que los mandos de esquina nunca tapen una miniatura.
+
+### Contenedor de la cinta inferior
+
+`.body-transport` abarca ahora toda la superficie del transporte en mínimo,
+incluido el extremo ancho. Sus medidas salen de `transportBounds()` y su
+recorte usa el mismo `transportSurface` que pinta `ShellSurface`, trasladado
+al origen del contenedor. No se dibuja una segunda curva ni se desplaza la
+cinta cuando se oculta el riel. `.body-transport-controls` coloca la fila
+en el tramo fino y centra el grupo Play/Stop/Previous/Next en el extremo ancho; ya no depende de un
+margen negativo. En modo completo la cinta sigue siendo rectangular.
+
+### Coherencia entre inicio, fotos y vídeos
+
+`TransportBar.css` define los discos de las tres barras: Play de 30du,
+teclas de 18du, el mismo relieve, foco y respuesta al puntero. El grupo
+Play/Stop/Previous/Next mantiene su orden y separación de 4du al cambiar
+de medio. El área central recibe zoom o reproducción sin desplazar ese
+grupo. El volumen usa también un disco; sus niveles siguen en un pozo.
+`MediaGlyph` comparte los iconos de línea entre inicio, foto y vídeo.
+Los controles deshabilitados conservan las mismas medidas y el movimiento
+de pulsación respeta `prefers-reduced-motion`.
+
+El indicador de tamaño o tiempo ya no ocupa la cinta. El volumen aparece
+inmediatamente después de Siguiente cuando se reproduce un vídeo; el bloque
+de saltos y progreso se alinea a la derecha y gana el espacio restante.
+
+Miniaturas y Opciones viven en el extremo izquierdo del escenario;
+Pantalla completa y Cerrar quedan en el extremo derecho. Los dos grupos
+se reflejan a ambos lados de la franja, en fotos y vídeos.
+
+Al visualizar una foto, el panel lateral omite la miniatura y la fila con
+el nombre, que ya aparecen en el escenario. EXPOSURE y CAPTURE ocupan el
+panel desde arriba; en biblioteca se conserva la vista previa habitual.
+
+La franja de estado inicia oculta. El LED de su antigua primera fila ahora
+es el botón situado antes de Miniaturas; revela u oculta la franja. Cuando
+está oculta, el escenario recupera su alto reservado; al mostrarla, vuelve
+a cederle su espacio. La tira de miniaturas ocupa la misma posición y alto
+que la franja, y ambas opciones son excluyentes. El LED permanece accesible
+en fotos y vídeos. Al salir del visor se cierran las dos franjas.

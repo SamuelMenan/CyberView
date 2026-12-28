@@ -27,6 +27,8 @@
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
+
+use crate::filesystem::paths;
 use sysinfo::Disks;
 
 /// La carpeta que escribe toda cámara que cumple DCF.
@@ -90,6 +92,20 @@ pub fn list() -> Vec<Drive> {
     drives
 }
 
+/// Lo que queda libre en el disco donde caería `path`, exista o no todavía.
+/// `None` si no es un disco de la lista: una carpeta de red, por ejemplo.
+pub fn free_space(path: &Path) -> Option<u64> {
+    space_on(&list(), path)
+}
+
+fn space_on(drives: &[Drive], path: &Path) -> Option<u64> {
+    let volume = paths::volume(&paths::resolve(path))?;
+    drives
+        .iter()
+        .find(|drive| paths::volume(&paths::resolve(&drive.mount)).as_ref() == Some(&volume))
+        .map(|drive| drive.available)
+}
+
 /// Construye la entrada, mirando el `DCIM` si toca.
 ///
 /// Separada de [`list`] porque `list` lee los discos de verdad y no se
@@ -126,27 +142,18 @@ fn has_dcim(mount: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use crate::test_support::TempRoot;
 
-    struct TempRoot(PathBuf);
+    #[test]
+    fn free_space_is_that_of_the_disk_the_folder_would_be_on() {
+        let fx = TempRoot::new("space");
+        let root = fx.path().canonicalize().unwrap();
+        let mount = root.ancestors().last().unwrap().to_path_buf();
+        let ours = Drive { available: 42, ..describe(&mount, "", 100, 42, false) };
+        let other = describe(Path::new(r"\\?\Q:\"), "", 100, 7, false);
 
-    impl TempRoot {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let dir = std::env::temp_dir().join(format!(
-                "cyberview-drives-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            std::fs::create_dir_all(&dir).unwrap();
-            Self(dir)
-        }
-    }
-
-    impl Drop for TempRoot {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
+        assert_eq!(space_on(&[other.clone(), ours], &fx.path().join("aún/no/existe")), Some(42));
+        assert_eq!(space_on(&[other], fx.path()), None);
     }
 
     #[test]
@@ -167,10 +174,10 @@ mod tests {
 
     #[test]
     fn a_removable_drive_with_dcim_is_a_camera_card() {
-        let fx = TempRoot::new();
-        std::fs::create_dir(fx.0.join(DCIM)).unwrap();
+        let fx = TempRoot::new("drives");
+        std::fs::create_dir(fx.path().join(DCIM)).unwrap();
 
-        let drive = describe(&fx.0, "CAM", 100, 50, true);
+        let drive = describe(fx.path(), "CAM", 100, 50, true);
 
         assert!(drive.has_dcim);
         assert!(drive.is_camera_card());
@@ -178,9 +185,9 @@ mod tests {
 
     #[test]
     fn a_removable_drive_without_dcim_is_not_a_camera_card() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("drives");
 
-        let drive = describe(&fx.0, "USB", 100, 50, true);
+        let drive = describe(fx.path(), "USB", 100, 50, true);
 
         assert!(!drive.has_dcim);
         assert!(!drive.is_camera_card());
@@ -190,10 +197,10 @@ mod tests {
     /// Ni siquiera se mira: el `DCIM` solo se busca en lo extraíble.
     #[test]
     fn a_fixed_drive_is_never_a_camera_card_even_with_dcim() {
-        let fx = TempRoot::new();
-        std::fs::create_dir(fx.0.join(DCIM)).unwrap();
+        let fx = TempRoot::new("drives");
+        std::fs::create_dir(fx.path().join(DCIM)).unwrap();
 
-        let drive = describe(&fx.0, "Windows", 100, 50, false);
+        let drive = describe(fx.path(), "Windows", 100, 50, false);
 
         assert!(!drive.has_dcim);
         assert!(!drive.is_camera_card());
@@ -201,12 +208,12 @@ mod tests {
 
     #[test]
     fn an_empty_label_is_none_not_an_empty_string() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("drives");
 
-        assert_eq!(describe(&fx.0, "", 1, 1, true).label, None);
-        assert_eq!(describe(&fx.0, "   ", 1, 1, true).label, None);
+        assert_eq!(describe(fx.path(), "", 1, 1, true).label, None);
+        assert_eq!(describe(fx.path(), "   ", 1, 1, true).label, None);
         assert_eq!(
-            describe(&fx.0, " CAM ", 1, 1, true).label,
+            describe(fx.path(), " CAM ", 1, 1, true).label,
             Some("CAM".to_string())
         );
     }
@@ -216,21 +223,21 @@ mod tests {
     /// mientras la tarjeta se llena.
     #[test]
     fn free_space_counts_as_a_change() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("drives");
 
-        let before = describe(&fx.0, "CAM", 100, 50, true);
-        let after = describe(&fx.0, "CAM", 100, 49, true);
+        let before = describe(fx.path(), "CAM", 100, 50, true);
+        let after = describe(fx.path(), "CAM", 100, 49, true);
 
         assert_ne!(before, after);
     }
 
     #[test]
     fn the_same_drive_twice_is_not_a_change() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("drives");
 
         assert_eq!(
-            describe(&fx.0, "CAM", 100, 50, true),
-            describe(&fx.0, "CAM", 100, 50, true)
+            describe(fx.path(), "CAM", 100, 50, true),
+            describe(fx.path(), "CAM", 100, 50, true)
         );
     }
 }

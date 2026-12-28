@@ -1,0 +1,265 @@
+/* CyberView — el plan de importación.
+ *
+ * Todo interior: bisel duro de 1px vía chrome.css, cuadrado, denso. Las
+ * lecturas van en pozo porque `--cv-phosphor` no pasa AA sobre el chasis
+ * pálido, y aquí el fondo es el escenario negro.
+ */
+
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid-2);
+  height: 100%;
+  min-height: 0;
+  padding: var(--cv-grid-3);
+  background: var(--cv-stage);
+}
+
+.import-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-3);
+}
+
+.import-title {
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+.import-dest {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+/* La ruta se trunca por la IZQUIERDA: el final de una ruta dice más que
+ * el principio, igual que en la pantalla de origen. */
+.import-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd-dim);
+}
+
+/* Solo la rejilla: el fondo, el padding y los colores vienen de
+ * `.cv-well`. */
+.import-totals {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--cv-grid) var(--cv-grid-3);
+  justify-content: start;
+}
+
+.import-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--cv-well);
+}
+
+/* El alto de todas las filas, aunque solo se monten las que se ven. */
+.import-runway {
+  position: relative;
+}
+
+.import-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+/* Cuatro columnas de ancho fijo salvo el destino, que es el que puede
+ * ser largo y por tanto el que cede. */
+.plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto auto;
+  gap: var(--cv-grid-3);
+  align-items: baseline;
+  padding: var(--cv-grid) var(--cv-grid-2);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-ink-stage);
+}
+
+.plan-name,
+.plan-dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-name {
+  color: var(--cv-osd);
+}
+
+.plan-size {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-status {
+  text-align: right;
+  letter-spacing: calc(1 * var(--cv-u));
+}
+
+/* El reparto de señal de CLAUDE.md, no decoración: verde confirma, ámbar
+ * es lo que requiere atención, y lo ya importado se apaga porque no va a
+ * pasar nada con ello. */
+.plan-row.is-new .plan-status {
+  color: var(--cv-phosphor);
+}
+
+.plan-row.is-conflict .plan-status {
+  color: var(--cv-active);
+}
+
+.plan-row.is-identicalDuplicate {
+  color: var(--cv-osd-dim);
+}
+
+.plan-row.is-identicalDuplicate .plan-name {
+  color: var(--cv-osd-dim);
+}
+
+.import-empty,
+.import-error {
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd-dim);
+}
+
+/* ── Resolución de conflictos, en la fila ──────────────────────────── */
+
+.import-applyall {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+.import-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-3);
+}
+
+/* La barra se lleva el sitio que sobra; el botón y la lectura, el suyo.
+ * `.cv-progress` ya trae `flex: 1 1 auto`, así que aquí solo se fijan
+ * los que NO crecen — sin esto la lectura de bytes se encoge al cambiar
+ * de "1.2 MB" a "340.5 MB" y el texto baila mientras copia. */
+.import-foot > button,
+.import-foot > .import-status {
+  flex: 0 0 auto;
+}
+
+.import-status.is-running {
+  /* Tabular: el contador sube y las cifras tienen que quedarse quietas. */
+  font-variant-numeric: tabular-nums;
+}
+
+.import-note,
+.import-status {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-osd-dim);
+}
+
+.import-status.is-running {
+  color: var(--cv-active);
+}
+
+.plan-choice {
+  display: flex;
+  gap: var(--cv-grid-2);
+  justify-content: flex-end;
+}
+
+.plan-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3 * var(--cv-u));
+  color: var(--cv-ink-stage);
+  cursor: default;
+}
+
+/* Cuarta excepción al `border-radius: 0`, y CLAUDE.md la nombra: un
+ * radio cuadrado no es un radio, es una casilla. La forma ES el
+ * significado del control.
+ *
+ * Se estiliza el input nativo con `appearance: none` en vez de
+ * esconderlo tras un span: menos elementos, y el teclado —flechas para
+ * moverse dentro del grupo, espacio para elegir— funciona solo. */
+.plan-opt .cv-radio {
+  appearance: none;
+  width: calc(11 * var(--cv-u));
+  height: calc(11 * var(--cv-u));
+  margin: 0;
+  border-radius: 50%;
+  /* Hundido, como todo campo de interior: bisel duro de 1px. */
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  background: var(--cv-field);
+  cursor: default;
+}
+
+/* El punto. No lleva halo: la emisión es solo para lámparas, y esto es
+ * un control, no un LED. */
+.plan-opt .cv-radio:checked::after {
+  content: "";
+  display: block;
+  width: calc(5 * var(--cv-u));
+  height: calc(5 * var(--cv-u));
+  margin: calc(2 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-ink);
+}
+
+.plan-opt .cv-radio:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-osd);
+  outline-offset: calc(2 * var(--cv-u));
+}
+
+.plan-opt .cv-radio:disabled {
+  background: var(--cv-face);
+}
+
+.plan-opt:has(.cv-radio:disabled) {
+  color: var(--cv-ink-dim);
+}
+
+/* La fila en conflicto necesita más sitio para los tres controles. */
+.plan-row.is-conflict {
+  grid-template-columns: minmax(0, 12em) minmax(0, 1fr) auto auto;
+}
+
+/* El botón y el veredicto del nivel 3 de duplicados.
+ *
+ * Comparten sitio en la fila —uno sustituye al otro— para que verificar
+ * no mueva las columnas de al lado. Una fila que se ensancha al pulsar
+ * empuja las demás y hace perder de vista la que se estaba mirando. */
+.plan-verify,
+.plan-verdict {
+  min-width: calc(96 * var(--cv-u));
+  text-align: center;
+}
+
+.plan-verdict {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd-dim);
+}
+
+/* Verde de confirmación: es un dato contrastado, no una advertencia.
+ * `SAME (QUICK CHECK)` lleva el mismo verde porque también es un sí — lo
+ * que matiza es la palabra, no el color, y dos verdes distintos para dos
+ * grados de certeza serían un código que nadie puede leer. */
+.plan-verdict.is-same {
+  color: var(--cv-phosphor);
+}

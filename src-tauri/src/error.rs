@@ -37,6 +37,11 @@ use serde::{Serialize, Serializer};
 /// Se miran antes que el `kind()` porque son más específicos.
 const ERROR_NOT_READY: i32 = 21; // unidad presente, medio ilegible
 const ERROR_DISK_FULL: i32 = 112;
+const ERROR_HANDLE_DISK_FULL: i32 = 39;
+
+/// Las otras formas que tiene Windows de decir "ya no está": la unidad se
+/// desconectó, el medio se expulsó o el lector desapareció.
+const ERRORS_DEVICE_GONE: [i32; 6] = [ERROR_NOT_READY, 55, 433, 1112, 1167, 1617];
 
 pub type CvResult<T> = Result<T, CvError>;
 
@@ -64,6 +69,16 @@ pub enum CvError {
     #[error("CyberView doesn't support this file format.")]
     UnsupportedFormat { path: PathBuf },
 
+    /// El destino elegido es la propia tarjeta, o la carpeta de la que se
+    /// está leyendo. Ver `import::guard`.
+    #[error("CyberView never writes to the source. Choose a folder somewhere else.")]
+    DestinationIsSource { path: PathBuf },
+
+    /// Lo pidió el usuario. No es un fallo y no se cuenta como tal, pero
+    /// viaja por `Err` porque corta igual que uno.
+    #[error("The operation was cancelled.")]
+    Cancelled,
+
     /// Último recurso. Existe para que ninguna ruta de código tenga
     /// excusa para devolver el error del sistema tal cual.
     #[error("Something went wrong inside CyberView.")]
@@ -82,6 +97,8 @@ impl CvError {
             Self::DiskFull { .. } => "disk-full",
             Self::Unreadable { .. } => "unreadable",
             Self::UnsupportedFormat { .. } => "unsupported-format",
+            Self::DestinationIsSource { .. } => "destination-is-source",
+            Self::Cancelled => "cancelled",
             Self::Unexpected { .. } => "unexpected",
         }
     }
@@ -102,8 +119,9 @@ impl CvError {
             | Self::DeviceUnavailable { path, .. }
             | Self::DiskFull { path, .. }
             | Self::Unreadable { path, .. }
+            | Self::DestinationIsSource { path }
             | Self::UnsupportedFormat { path } => Some(path),
-            Self::Unexpected { .. } => None,
+            Self::Cancelled | Self::Unexpected { .. } => None,
         }
     }
 
@@ -117,7 +135,10 @@ impl CvError {
             | Self::DiskFull { detail, .. }
             | Self::Unreadable { detail, .. }
             | Self::Unexpected { detail } => detail.as_deref(),
-            Self::NotADirectory { .. } | Self::UnsupportedFormat { .. } => None,
+            Self::NotADirectory { .. }
+            | Self::UnsupportedFormat { .. }
+            | Self::DestinationIsSource { .. }
+            | Self::Cancelled => None,
         }
     }
 
@@ -131,8 +152,10 @@ impl CvError {
         let detail = Some(err.to_string());
 
         match err.raw_os_error() {
-            Some(ERROR_NOT_READY) => return Self::DeviceUnavailable { path, detail },
-            Some(ERROR_DISK_FULL) => return Self::DiskFull { path, detail },
+            Some(code) if ERRORS_DEVICE_GONE.contains(&code) => {
+                return Self::DeviceUnavailable { path, detail }
+            }
+            Some(ERROR_DISK_FULL | ERROR_HANDLE_DISK_FULL) => return Self::DiskFull { path, detail },
             _ => {}
         }
 
@@ -172,7 +195,9 @@ mod tests {
             CvError::DeviceUnavailable { path: p.clone(), detail: d.clone() },
             CvError::DiskFull { path: p.clone(), detail: d.clone() },
             CvError::Unreadable { path: p.clone(), detail: d.clone() },
-            CvError::UnsupportedFormat { path: p },
+            CvError::UnsupportedFormat { path: p.clone() },
+            CvError::DestinationIsSource { path: p },
+            CvError::Cancelled,
             CvError::Unexpected { detail: d },
         ]
     }
@@ -250,6 +275,10 @@ mod tests {
         let disk_full = CvError::from_io(&p, &io::Error::from_raw_os_error(ERROR_DISK_FULL));
 
         assert_eq!(not_ready.code(), "device-unavailable");
+        for code in ERRORS_DEVICE_GONE {
+            let gone = CvError::from_io(&p, &io::Error::from_raw_os_error(code));
+            assert_eq!(gone.code(), "device-unavailable", "{code}");
+        }
         assert_eq!(disk_full.code(), "disk-full");
     }
 

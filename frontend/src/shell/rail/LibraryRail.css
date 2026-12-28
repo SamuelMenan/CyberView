@@ -1,0 +1,141 @@
+/* El riel. Cromo de carcasa con las pestañas de interior encima. */
+
+.rail {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  /* La carcasa dice cuánto baja la primera pestaña para quedar junto a su
+   * icono; a tamaño completo, nada. */
+  padding-top: var(--slot-inset);
+  background: var(--cv-rail-grad);
+  /* Excepción al `border-radius: 0`: redondeado solo por la izquierda. */
+  border-radius: var(--cv-radius-chrome) 0 0 var(--cv-radius-chrome);
+}
+
+.rail-tab {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--cv-u));
+  width: 100%;
+  height: var(--casing-pitch);
+  padding-left: calc(8 * var(--cv-u));
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  text-align: left;
+  color: var(--cv-ink);
+  cursor: default;
+  /* Una pestaña en dos líneas rompe el paso del riel y descuadra los
+   * iconos. Si una etiqueta no cabe, se recorta. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sin relleno: el riel ya es casi blanco. En la referencia la activa se
+ * distingue por el peso del trazo, nada más. */
+.rail-tab.is-active {
+  font-weight: 700;
+}
+
+.rail-tab:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(-3 * var(--cv-u));
+}
+
+/* El icono dentro de la fila. Es la misma pieza que la de la columna, en
+ * otro sitio: carcasa, no interior. */
+.rail-icon {
+  flex: 0 0 auto;
+  width: calc(14 * var(--cv-u));
+  height: calc(14 * var(--cv-u));
+  border-radius: calc(2 * var(--cv-u));
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  background: var(--cv-gloss), var(--cv-tile-grad);
+  display: grid;
+  place-items: center;
+  color: var(--cv-tile-ink);
+}
+
+.rail-icon > svg {
+  display: block;
+  width: 70%;
+  height: 70%;
+}
+
+.rail-camera {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin: auto 0 var(--cv-grid);
+}
+
+.rail-camera-title,
+.rail-camera-model {
+  color: var(--cv-ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+  font-size: var(--cv-fs-tech);
+  line-height: var(--cv-lh-tech);
+}
+.rail-camera-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: calc(8 * var(--cv-u));
+  text-align: left;
+  font-size: var(--cv-fs-ui);
+  letter-spacing: 0;
+}
+.rail-camera-device {
+  display: grid;
+  justify-items: center;
+  gap: var(--cv-grid);
+  margin-bottom: var(--cv-grid-2);
+  padding: 0 var(--cv-grid);
+}
+.rail-camera-icon {
+  width: calc(32 * var(--cv-u));
+  height: var(--casing-pitch);
+  color: var(--cv-tile-ink);
+}
+
+.rail-camera-device:last-child {
+  margin-bottom: 0;
+}
+
+.rail .rail-section-title {
+  width: 100%;
+  height: var(--casing-pitch);
+  flex-shrink: 0;
+  background: var(--cv-panel);
+  color: var(--cv-ink-on-select);
+  font-weight: 700;
+  padding: 0 0 0 calc(8 * var(--cv-u));
+}
+
+/* Apagada: texto GRABADO, no gris con opacidad.
+ *
+ * Es la misma receta que `.cv-engraved` y `.cv-field:disabled` de
+ * chrome.css, y se repite aquí en vez de componer la clase porque la
+ * pestaña la construye el riel y no el kit. El grabado funciona porque el
+ * riel es casi blanco: sombra un píxel abajo-derecha en el highlight, y
+ * el texto se hunde en la superficie en vez de desteñirse.
+ *
+ * `VISUAL.md` §6: deshabilitado da 1.97:1 y es correcto — WCAG 1.4.3
+ * exceptúa los controles deshabilitados. Lo que no vale es usar esto para
+ * texto secundario vivo.
+ *
+ * Y el icono se apaga con él: una teja a todo color junto a un rótulo
+ * grabado se lee como que la fila está a medias, no apagada. */
+.rail-tab:disabled {
+  color: var(--cv-shadow);
+  text-shadow: 1px 1px 0 var(--cv-hilite);
+}
+
+.rail-tab:disabled .rail-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}

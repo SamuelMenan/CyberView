@@ -18,7 +18,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::Serialize;
 
 use crate::error::CvError;
-use crate::import::copier::{self, FileOutcome, Resolution};
+use crate::filesystem::paths;
+use crate::import::copier::{self, FileOutcome, Placement, Resolution};
+use crate::import::layout;
 use crate::import::planner::{ImportEntry, ImportPlan, ImportStatus};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
@@ -48,13 +50,41 @@ pub trait ImportSink {
 /// copiar mañana; uno que se sobrescribe sin querer no vuelve.
 fn decide(entry: &ImportEntry, resolutions: &HashMap<String, Resolution>) -> Resolution {
     match entry.status {
-        // Nada que resolver: no hay nada en el destino.
-        ImportStatus::New => Resolution::Replace,
+        /* No había nada en el destino AL PLANIFICAR. Si mientras tanto
+         * apareció algo, es del usuario: se conservan los dos. */
+        ImportStatus::New => Resolution::KeepBoth,
         ImportStatus::Conflict | ImportStatus::IdenticalDuplicate => resolutions
             .get(&entry.id)
             .copied()
             .unwrap_or(Resolution::Skip),
     }
+}
+
+/// ¿Está ya en su sitio este mismo archivo, de una pasada anterior?
+///
+/// Reintentar un plan cortado no puede volver a copiar lo que ya copió. Con
+/// una resolución KEEP BOTH el nombre original no cuenta: el usuario lo vio
+/// ocupado y pidió otra copia igualmente.
+fn already_there(entry: &ImportEntry) -> bool {
+    let matches = |path: &std::path::Path| {
+        std::fs::metadata(path).is_ok_and(|m| {
+            m.len() == entry.size
+                && entry.modified.is_some()
+                && paths::modified_ms(&m) == entry.modified
+        })
+    };
+
+    if entry.status == ImportStatus::New && matches(&entry.destination) {
+        return true;
+    }
+
+    let Some(name) = entry.destination.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    (2..=layout::MAX_KEEP_BOTH)
+        .map(|n| entry.destination.with_file_name(layout::keep_both_name(name, n)))
+        .take_while(|path| path.exists())
+        .any(|path| matches(&path))
 }
 
 /// Aplica el plan.
@@ -76,7 +106,13 @@ pub fn run(
 
         let resolution = decide(entry, resolutions);
 
-        if resolution == Resolution::Skip {
+        let skip = match resolution {
+            Resolution::Skip => true,
+            Resolution::KeepBoth => already_there(entry),
+            Resolution::Replace => false,
+        };
+
+        if skip {
             summary.skipped += 1;
             done += 1;
             sink.file_done(entry, FileOutcome::Skipped);
@@ -84,22 +120,23 @@ pub fn run(
             continue;
         }
 
-        let target = match resolution {
-            Resolution::KeepBoth => copier::free_keep_both_path(&entry.destination),
-            // `fs::rename` en Windows sustituye el destino, así que
-            // REPLACE no necesita borrar nada antes — y mejor así: no
-            // hay una ventana en la que el archivo viejo ya no esté y el
-            // nuevo todavía no.
-            _ => Ok(entry.destination.clone()),
+        let placement = match resolution {
+            Resolution::Replace => Placement::Replace,
+            _ => Placement::KeepBoth,
         };
 
-        let outcome = target.and_then(|path| copier::copy_file(&entry.source, &path, cancel));
+        let outcome = copier::copy_file(&entry.source, &entry.destination, placement, cancel);
 
         match outcome {
             Ok(_) => {
                 summary.copied += 1;
                 summary.bytes += entry.size;
                 sink.file_done(entry, FileOutcome::Copied);
+            }
+            // Cancelar a media copia no es un archivo que falló.
+            Err(CvError::Cancelled) => {
+                summary.cancelled = true;
+                break;
             }
             Err(error) => {
                 summary.failed += 1;
@@ -118,40 +155,10 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempRoot;
     use crate::import::planner::ImportTotals;
     use std::fs;
     use std::path::PathBuf;
-    use std::sync::atomic::AtomicUsize;
-
-    struct Fixture {
-        root: PathBuf,
-    }
-
-    impl Fixture {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let root = std::env::temp_dir().join(format!(
-                "cyberview-run-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir_all(&root).unwrap();
-            Self { root }
-        }
-
-        fn file(&self, rel: &str, contents: &[u8]) -> PathBuf {
-            let path = self.root.join(rel);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(&path, contents).unwrap();
-            path
-        }
-    }
-
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.root);
-        }
-    }
 
     #[derive(Default)]
     struct Recorder {
@@ -190,6 +197,7 @@ mod tests {
         ImportPlan {
             id: "plan-0".to_string(),
             destination_root: root,
+            free_bytes: None,
             entries,
             totals: ImportTotals::default(),
         }
@@ -203,12 +211,12 @@ mod tests {
 
     #[test]
     fn a_new_file_is_copied() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let source = fx.file("card/DSC01234.JPG", b"foto");
-        let dest = fx.root.join("out/DSC01234.JPG");
+        let dest = fx.path().join("out/DSC01234.JPG");
         let plan = plan_of(
             vec![entry("a", source, dest.clone(), ImportStatus::New)],
-            fx.root.join("out"),
+            fx.path().join("out"),
         );
 
         let (summary, rec) = go(&plan, &HashMap::new());
@@ -224,13 +232,13 @@ mod tests {
     /// mañana; uno sobrescrito sin querer no vuelve.
     #[test]
     fn an_unresolved_conflict_is_never_overwritten() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let source = fx.file("card/DSC01234.JPG", b"nuevo");
         let dest = fx.file("out/DSC01234.JPG", b"el que ya estaba");
 
         let plan = plan_of(
             vec![entry("a", source, dest.clone(), ImportStatus::Conflict)],
-            fx.root.join("out"),
+            fx.path().join("out"),
         );
 
         let (summary, _) = go(&plan, &HashMap::new());
@@ -242,13 +250,13 @@ mod tests {
 
     #[test]
     fn replace_overwrites_when_asked() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let source = fx.file("card/DSC01234.JPG", b"nuevo");
         let dest = fx.file("out/DSC01234.JPG", b"viejo");
 
         let plan = plan_of(
             vec![entry("a", source, dest.clone(), ImportStatus::Conflict)],
-            fx.root.join("out"),
+            fx.path().join("out"),
         );
         let res = HashMap::from([("a".to_string(), Resolution::Replace)]);
 
@@ -260,13 +268,13 @@ mod tests {
 
     #[test]
     fn keep_both_writes_beside_the_original() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let source = fx.file("card/DSC01234.JPG", b"nuevo");
         let dest = fx.file("out/DSC01234.JPG", b"viejo");
 
         let plan = plan_of(
             vec![entry("a", source, dest.clone(), ImportStatus::Conflict)],
-            fx.root.join("out"),
+            fx.path().join("out"),
         );
         let res = HashMap::from([("a".to_string(), Resolution::KeepBoth)]);
 
@@ -275,21 +283,64 @@ mod tests {
         assert_eq!(summary.copied, 1);
         assert_eq!(fs::read(&dest).unwrap(), b"viejo", "el original no se toca");
         assert_eq!(
-            fs::read(fx.root.join("out/DSC01234 (2).JPG")).unwrap(),
+            fs::read(fx.path().join("out/DSC01234 (2).JPG")).unwrap(),
             b"nuevo"
         );
+    }
+
+    /// C4 de la auditoría: el plan dijo "nuevo", pero entre tanto apareció
+    /// un archivo con ese nombre. Se conservan los dos.
+    #[test]
+    fn a_file_that_appeared_after_planning_is_never_overwritten() {
+        let fx = TempRoot::new("run");
+        let source = fx.file("card/A.JPG", b"de la tarjeta");
+        let dest = fx.file("out/A.JPG", b"del usuario");
+        let plan = plan_of(
+            vec![entry("a", source, dest.clone(), ImportStatus::New)],
+            fx.path().join("out"),
+        );
+
+        let (summary, _) = go(&plan, &HashMap::new());
+
+        assert_eq!(summary.copied, 1);
+        assert_eq!(fs::read(&dest).unwrap(), b"del usuario");
+        assert_eq!(fs::read(fx.path().join("out/A (2).JPG")).unwrap(), b"de la tarjeta");
+    }
+
+    /// Reintentar un plan no repite lo que ya está hecho.
+    #[test]
+    fn running_a_plan_twice_copies_nothing_the_second_time() {
+        let fx = TempRoot::new("run");
+        let out = fx.path().join("out");
+        let mut fresh = entry("a", fx.file("card/A.JPG", b"a"), out.join("A.JPG"), ImportStatus::New);
+        fresh.modified = paths::modified_ms(&fs::metadata(&fresh.source).unwrap());
+        let mut both = entry(
+            "b",
+            fx.file("card/B.JPG", b"b"),
+            fx.file("out/B.JPG", b"otra"),
+            ImportStatus::Conflict,
+        );
+        both.modified = paths::modified_ms(&fs::metadata(&both.source).unwrap());
+        let plan = plan_of(vec![fresh, both], out.clone());
+        let res = HashMap::from([("b".to_string(), Resolution::KeepBoth)]);
+
+        assert_eq!(go(&plan, &res).0.copied, 2);
+        let (second, _) = go(&plan, &res);
+
+        assert_eq!((second.copied, second.skipped), (0, 2));
+        assert_eq!(fs::read_dir(&out).unwrap().count(), 3);
     }
 
     /// Un duplicado idéntico se salta sin preguntar: es el mismo archivo.
     #[test]
     fn an_identical_duplicate_defaults_to_skip() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let source = fx.file("card/DSC01234.JPG", b"foto");
         let dest = fx.file("out/DSC01234.JPG", b"foto");
 
         let plan = plan_of(
             vec![entry("a", source, dest, ImportStatus::IdenticalDuplicate)],
-            fx.root.join("out"),
+            fx.path().join("out"),
         );
 
         let (summary, _) = go(&plan, &HashMap::new());
@@ -299,12 +350,12 @@ mod tests {
     /// `PLAN.md` §10: tres fallan, los otros se copian igual.
     #[test]
     fn one_failure_does_not_stop_the_rest() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let good_a = fx.file("card/A.JPG", b"a");
         let good_b = fx.file("card/B.JPG", b"b");
-        let missing = fx.root.join("card/no-existe.JPG");
+        let missing = fx.path().join("card/no-existe.JPG");
 
-        let out = fx.root.join("out");
+        let out = fx.path().join("out");
         let plan = plan_of(
             vec![
                 entry("a", good_a, out.join("A.JPG"), ImportStatus::New),
@@ -327,13 +378,13 @@ mod tests {
     /// la tarjeta desaparece, pase lo que pase.
     #[test]
     fn no_source_is_ever_removed() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let sources = [
             fx.file("card/A.JPG", b"a"),
             fx.file("card/B.JPG", b"b"),
             fx.file("card/C.JPG", b"c"),
         ];
-        let out = fx.root.join("out");
+        let out = fx.path().join("out");
 
         let plan = plan_of(
             vec![
@@ -353,9 +404,9 @@ mod tests {
 
     #[test]
     fn cancelling_stops_the_run_and_says_so() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let source = fx.file("card/A.JPG", b"a");
-        let out = fx.root.join("out");
+        let out = fx.path().join("out");
         let plan = plan_of(
             vec![
                 entry("a", source.clone(), out.join("A.JPG"), ImportStatus::New),
@@ -374,8 +425,8 @@ mod tests {
 
     #[test]
     fn progress_is_reported_once_per_entry() {
-        let fx = Fixture::new();
-        let out = fx.root.join("out");
+        let fx = TempRoot::new("run");
+        let out = fx.path().join("out");
         let plan = plan_of(
             vec![
                 entry("a", fx.file("card/A.JPG", b"a"), out.join("A.JPG"), ImportStatus::New),
@@ -391,12 +442,12 @@ mod tests {
     #[test]
     fn a_new_entry_ignores_any_resolution_sent_for_it() {
         // Nada que resolver: no hay nada en el destino que proteger.
-        let fx = Fixture::new();
+        let fx = TempRoot::new("run");
         let source = fx.file("card/A.JPG", b"a");
-        let dest = fx.root.join("out/A.JPG");
+        let dest = fx.path().join("out/A.JPG");
         let plan = plan_of(
             vec![entry("a", source, dest.clone(), ImportStatus::New)],
-            fx.root.join("out"),
+            fx.path().join("out"),
         );
 
         let res = HashMap::from([("a".to_string(), Resolution::Skip)]);

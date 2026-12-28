@@ -1,0 +1,56 @@
+/* CyberView — la cuadrícula.
+ *
+ * La disposición de las celdas (`.cells`) la trae GalleryCell.css, que
+ * la incluye a propósito: el contrato de tamaño solo se sostiene si la
+ * rejilla y la celda van juntas. Aquí solo va el contenedor que
+ * desplaza.
+ */
+
+.library {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--cv-stage);
+}
+
+/* El área desplazable, y el elemento que mide el virtualizador. La barra
+ * queda fuera a propósito: dentro desplazaría el origen de las filas.
+ * `min-height: 0` porque un hijo flex no encoge por debajo de su
+ * contenido sin él, y entonces el scroll se iría al contenedor de fuera. */
+.library-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.library.is-empty {
+  align-items: center;
+  justify-content: center;
+  gap: var(--cv-grid-3);
+}
+
+/* La pista del virtualizador: su alto es el de TODAS las filas, aunque
+ * solo existan las visibles. Es lo que hace que la barra de
+ * desplazamiento sea la real y no dé saltos al hacer scroll. */
+.library-runway {
+  position: relative;
+  width: 100%;
+}
+
+/* Cada fila se coloca con `transform` y no con `top`: `transform` no
+ * provoca layout, solo composición, que es lo que permite que el scroll
+ * vaya suave con miles de filas. */
+/* El `gap` lo pone LibraryView en línea: es lo que sobra de la fila
+ * repartido, para que no quede una franja negra pegada al borde. El valor
+ * de aquí es la reserva por si todavía no se ha medido el ancho. */
+.library-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: var(--cv-grid-3);
+  padding: 0 var(--cv-grid-3) var(--cv-grid-3);
+  will-change: transform;
+}
+

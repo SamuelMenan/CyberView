@@ -1,0 +1,360 @@
+/* CyberView — tokens, modo claro (PLAN §5.1 métricas, §5.3 paleta)
+ *
+ * Este archivo y tokens.dark.css son los DOS únicos sitios del proyecto
+ * donde puede aparecer un valor hex. En cualquier otro archivo, un hex
+ * literal es un bug.
+ *
+ * La paleta sale de un muestreo de píxeles de referencias/windows-media-
+ * player.webp (WMP8). El reparto de la referencia es: carcasa exterior
+ * azul aciano, paneles interiores azul pálido casi blanco, paneles
+ * profundos navy, escenario negro puro. NO es un chasis plateado: eso
+ * era un cuadro de diálogo de Windows 2000, que es otro artefacto.
+ */
+
+:root {
+  /* ─── Escala ────────────────────────────────────────────────────────
+   * "Texto grande" en Settings multiplica --cv-scale y el chasis entero
+   * crece con él. --cv-u es un píxel de diseño: a escala 1, 1rem = 11px,
+   * luego --cv-u = 1px exacto.
+   *
+   * Se usa rem y no em a propósito. Un custom property en em se resuelve
+   * contra la font-size del elemento que lo CONSUME, así que
+   * `--cv-h-titlebar: 2em` leído dentro de una lectura mono de 10px daría
+   * 20px en vez de 22px. rem siempre mira a la raíz. */
+  /* 1.75 es la escala de render de referencias/referenciafinal.jpg: a ese
+   * valor una ventana de 1240×755 reproduce la referencia 1:1. Las medidas
+   * de PLAN §5.1 siguen expresadas en unidades de diseño sobre --cv-u; lo
+   * único que cambia es cuántos píxeles mide una unidad.
+   *
+   * Es también la perilla de "texto grande" de Settings, y aquí ponía que
+   * si algún día hacían falta las dos cosas a la vez habría que separar
+   * --cv-zoom (render) de --cv-scale (accesibilidad).
+   *
+   * Llegó el día y NO hizo falta. En este programa todo está en unidades
+   * de diseño, así que agrandar el texto es agrandar el aparato: no son
+   * dos efectos que haya que multiplicar, es uno. Y el número final tiene
+   * que salir de `utils/scale.ts` de todas formas, porque el tope no lo
+   * pone el usuario sino el monitor. Dos variables habrían sido dos
+   * sitios donde escribir un producto que se calcula en uno.
+   *
+   * Lo que sí cambió: este valor ya no es función solo de la pantalla.
+   * Es función de la pantalla Y del ajuste, con la pantalla de árbitro. */
+  --cv-scale: 1.75;
+  font-size: calc(11px * var(--cv-scale));
+  --cv-u: calc(1rem / 11);
+
+  /* La hairline NO escala. Un bevel de 1.25px se emborrona, y el relieve
+   * de desplazamientos duros de 1px es la identidad del interior (§5.4). */
+  --cv-hairline: 1px;
+
+  /* ═══ CARCASA EXTERIOR — sistema blando ═══════════════════════════
+   * Aerografiada: degradados largos, sombreado suave, esquinas
+   * redondeadas. Es la mitad "cibernética" del programa y la única que
+   * puede saltarse el límite de recorrido de los degradados (§5.4).
+   * Muestra de referencia: #5586EE .. #95B6FF, brillo #B0C6F7. */
+
+  /* PLACA SUPERIOR. Muestreada píxel a píxel de referenciafinal.jpg
+   * (columna x=600, y 37→61): es prácticamente PLANA en #5d76b5. Los dos
+   * primeros muestreos de esta sesión la pusieron en #8AA1D8 y luego en
+   * #7B91CE, los dos demasiado claros — el azul de la referencia es
+   * bastante más profundo de lo que parece a tamaño reducido.
+   *
+   * Regalo del color correcto: blanco sobre #5D76B5 da 4.39:1, así que
+   * "CARD INFO" pasa AA de texto grande con holgura en vez de rozarlo. */
+  --cv-shell-a: #6379B8;
+  --cv-shell-b: #5A72B0;
+
+  /* PLACA BASE: la capa que asoma por debajo y se ensancha en la esquina
+   * inferior izquierda. Muestreada en la misma columna, y 700→760. */
+  --cv-base-a: #7A8FD2;
+  --cv-base-b: #7E92CD;
+
+  /* La sombra que la placa superior proyecta sobre la base. Es el fondo
+   * del surco medido entre las dos (#20345f … #263668). Sin ella las dos
+   * placas se leen como dos rectángulos de distinto azul, no como una
+   * pieza con profundidad. */
+  --cv-plate-shadow: #1B2B54;
+
+  /* El canto superior lleva un filo claro de 1-2px, medido en #a3b2ca.
+   * No es --cv-shell-hilite: ese es el brillo general de carcasa (§5.3) y
+   * es bastante más claro; este es un valor concreto de ese canto. */
+  --cv-shell-rim: #A3B2CA;
+
+  --cv-shell-edge: #122452; /* 4.0:1 sobre la placa superior: cumple no-texto */
+
+  /* Botones de ventana. NO son --cv-amber ni --cv-red: esos dos son
+   * colores de LECTURA y solo viven en escenario o pozo (CLAUDE.md).
+   * Estos son chapa de carcasa y necesitan tokens propios. */
+  --cv-win-min: #E9B93C;
+  --cv-win-min-glyph: #5A4208; /* 5.4:1 sobre el ámbar */
+  /* El tercer botón de ventana. Verde porque ámbar ya es "en curso" y
+   * rojo ya es destructivo; maximizar no es ninguna de las dos. */
+  --cv-win-max: #6FAE52;
+  --cv-win-max-glyph: #123305; /* 5.9:1 sobre el verde */
+  --cv-win-close: #D2453C;
+  --cv-win-close-glyph: #FFE8E6; /* 4.3:1 sobre el rojo */
+
+  /* Tejas de la columna de iconos, sobre el saliente izquierdo. */
+  --cv-tile-grad: linear-gradient(#DEE9FC, #7E97D4);
+  /* La tinta del glifo grabado en la teja. Coincide con --cv-shell-edge
+   * en claro, y aun así es token propio: en oscuro la teja se funde en
+   * navy y un glifo casi negro encima da 1.66:1, o sea no se ve. Medido
+   * contra el extremo OSCURO del degradado, que es el caso peor: 5.19:1. */
+  --cv-tile-ink: #122452;
+
+  /* El brillo de las piezas redondas de la carcasa: orbe, botones de
+   * ventana, tejas y botón de transporte. Es una capa que se superpone al
+   * color de cada pieza, por eso es blanco translúcido y no un color
+   * propio — así el mismo token vale sobre ámbar, rojo y azul. Va aquí y
+   * no en los componentes porque lleva literales de color. */
+  --cv-gloss: radial-gradient(
+    circle at 34% 26%,
+    rgb(255 255 255 / 58%),
+    rgb(255 255 255 / 0) 62%
+  );
+
+  /* Los pomos redondos de la carcasa: el orbe de arriba a la izquierda y
+   * el botón de transporte. Chrome pálido, curvo.
+   * Muestra de referencia: #BECBE9.
+   *
+   * Se llamaba --cv-crown, por una "corona" superior que la referencia no
+   * tiene y que se ha eliminado. El nombre viejo describía una pieza
+   * inexistente; este describe las dos que sí existen. */
+  --cv-knob-grad: linear-gradient(#DCE6F6, #AEBDDE);
+
+  /* El orbe de arriba a la izquierda va más oscuro que el marco, no más
+   * claro: en la referencia se lee como un disco embutido EN la carcasa,
+   * mientras que el botón de transporte es una pieza de chrome puesta
+   * ENCIMA. Con --cv-knob-grad los dos salían iguales y el orbe se
+   * convertía en un foco blanco en la esquina. */
+  --cv-orb-grad: linear-gradient(#6E83BC, #9BB0E2);
+
+  /* La barra a tamaño COMPLETO, donde es un rectángulo y se pinta en CSS.
+   * Estuvo huérfano desde que el modo mínimo pasó a dibujarla en SVG
+   * (VISUAL §5 lo daba por muerto) y vuelve aquí, que es para lo que
+   * estaba. Ya no son dos paradas planas: en
+   * Windows-Media-Player-9.png el chrome es un BRILLO —canto oscuro,
+   * pico claro al 45%, caída— y esa curvatura es lo que lo hace leerse
+   * como metal y no como una franja de color. Las paradas son las de
+   * --cv-chrome-a/b, o sea nuestro azul, con la forma de la referencia. */
+  --cv-chrome-grad: linear-gradient(
+    #8598B0 0%,
+    #DCE7F2 10%,
+    #EFF5FD 45%,
+    #D4E0F0 75%,
+    #A9BACF 100%
+  );
+
+  /* Las dos paradas sueltas del mismo degradado. Hacen falta porque la
+   * barra ya no se pinta con un background de CSS: la dibuja la carcasa
+   * como <path>, y un <stop> de SVG quiere un color, no un gradiente.
+   * Muestreadas en la barra de referenciafinal (#d9e4f0 arriba,
+   * #8a9db2 abajo): recorrido del 31.8%, que CLAUDE.md autoriza
+   * expresamente para chrome — ese recorrido ES el gesto. */
+  --cv-chrome-a: #DCE7F2;
+  --cv-chrome-b: #8598B0;
+
+  --cv-rail-grad: linear-gradient(#FFFFFF, #E6EEF9);
+
+  /* ─── Las bandas del modo completo ───────────────────────────────
+   * A tamaño completo la carcasa es un rectángulo y sus bandas son
+   * rectas, así que se pintan en CSS; la carcasa se queda con las curvas
+   * del modo mínimo, que es lo único que no se puede expresar de otra
+   * forma.
+   *
+   * El orden y las proporciones salen de Windows-Media-Player-9.png. El
+   * COLOR no: muestreada, su franja de título es el azul Luna de Windows
+   * XP (#0055E2 en el tramo plano) y su barra de menús el beige #EDE8D8.
+   * Copiarlos habría metido el chrome de XP dentro de un aparato que es
+   * aciano — y CLAUDE.md dice que la paleta la fija WMP8 en LOS DOS
+   * modos. De la referencia se toma el gesto: banda profunda arriba,
+   * banda muy pálida justo debajo, cuerpo medio, chrome claro al pie. */
+  --cv-title-a: #3A62B4;
+  --cv-title-b: #24427F;
+  /* El filo claro a dos píxeles del canto. En la referencia es lo que
+   * hace que la franja se lea abombada en vez de plana; sin él, un
+   * degradado de dos paradas parece papel pintado. */
+  --cv-title-glint: #8AA6E6;
+  /* 5.86:1 en el caso PEOR, que es arriba del todo contra --cv-title-a;
+   * contra --cv-title-b, al pie de la franja, son 9.72:1. Medido en la
+   * página, no estimado: la primera versión de este comentario decía 9.9
+   * porque miré la parada equivocada. */
+  --cv-title-ink: #FFFFFF;
+
+  --cv-menuband-grad: linear-gradient(#F2F6FD, #DCE5F3);
+  /* El filete con el que la banda de menús termina contra el cuerpo. En
+   * la referencia es una línea de 1px casi blanca (#FEFEFF) y es lo que
+   * separa la banda del azul sin dibujar un borde. */
+  --cv-menuband-line: #FDFEFF;
+
+  /* ═══ INTERIOR — sistema duro ═════════════════════════════════════
+   * Paneles, listas, campos y celdas. Bisel de 1px, cuadrado, denso.
+   * El riel de WMP8 NO es azul saturado: es blanco azulado (#EFF4FB).
+   * El azul aciano es el marco exterior, no el interior. */
+  --cv-face: #EFF4FB;
+  --cv-face-grad: linear-gradient(#FAFDFF, #E2EAF6); /* 6.5%, dentro del límite */
+  --cv-hilite: #FFFFFF;
+
+  /* Superficie de campo: cajas de texto, listas, casillas. En claro
+   * coincide con --cv-hilite, y por eso es tentador reutilizar aquel —
+   * pero son cosas distintas y en oscuro se separan: --cv-hilite es el
+   * canto luminoso del bisel (#6175AC, un azul medio) y usarlo de fondo
+   * dejaba los campos MÁS CLAROS que el chasis, o sea salientes, que es
+   * justo lo contrario de lo que es un campo. */
+  --cv-field: #FFFFFF;
+  --cv-light: #F8FAFE;
+  --cv-shadow: #A8B0C2;
+  --cv-dark: #4A5268;
+
+  /* Panel profundo: el de información a la derecha en la referencia. */
+  --cv-panel: #313C66;
+
+  /* ─── Escenario ──────────────────────────────────────────────────
+   * Negro puro, como el panel derecho de WMP7 y el marco del vídeo en
+   * WMP8. Contra el interior pálido da 19.0:1 — el escenario se lee
+   * como pantalla empotrada mejor que con el chasis plateado (12.6:1). */
+  --cv-stage: #000000;
+  --cv-well: #12161F;
+
+  /* ─── Acento ──────────────────────────────────────────────────────
+   * Era una rampa de cuatro —deep, medio, lit, select— de las que se
+   * declaran por si acaso. No la usó nadie salvo en el último escalón:
+   * el azul de selección es lo único que el programa señala con un
+   * color de acento, y para eso basta uno. */
+  --cv-select: #2F5BB8;
+
+  /* ─── Lecturas — SOLO sobre pozo o escenario ─────────────────────
+   * Ningún hex consigue pasar AA sobre chasis Y sobre escenario a la
+   * vez: el ámbar da 12.30:1 en escenario y 1.55:1 en chasis. No es un
+   * valor mal elegido, es que son dos problemas distintos. Estos son
+   * colores de lectura y viven en el pozo. Para texto de error sobre
+   * chasis está --cv-red-ink. */
+  /* ─── OSD ────────────────────────────────────────────────────────
+   * El lenguaje de señal sale de la PANTALLA DE UNA CÁMARA, no de una
+   * paleta futurista.
+   *
+   * Aquí hubo un cian neón (#3FE0FF) con halo, y era un error de fondo:
+   * el "cyber" de Cyber-shot nunca fue cian neón — era el diseño
+   * industrial plata y azul, y su pantalla usaba blanco, ámbar y verde.
+   * Cian sobre negro con resplandor es la firma más manoseada del
+   * género y hace que cualquier interfaz parezca generada, no diseñada.
+   *
+   * El reparto de una cámara, que es específico y por eso no se parece
+   * a nada de stock:
+   *   BLANCO  los datos. La mayoría de lo que hay en pantalla.
+   *   ÁMBAR   lo ACTIVO: el modo elegido, lo que está en marcha.
+   *   VERDE   confirmación: enfoque bloqueado, operación terminada.
+   *   ROJO    grabando, o error. */
+  --cv-osd: #F0F4FA;
+  --cv-osd-dim: #A7B2C6; /* rótulos y unidades, no valores; AA sobre panel */
+  --cv-active: #FF9E2C;
+
+  --cv-phosphor: #6FE08A;
+  --cv-phosphor-dim: #4A8F5C;
+  --cv-amber: #E8C25A;
+  --cv-red: #C9524A;
+
+  /* ─── Emisión ────────────────────────────────────────────────────
+   * SOLO PARA LÁMPARAS. Un LED de verdad florece; un número en una
+   * pantalla, no. La versión anterior repartía halo por cada valor,
+   * cada rótulo y cada costura, y eso es precisamente lo que delata un
+   * "efecto" aplicado por encima en vez de un aparato.
+   *
+   * Regla: si el elemento no es literalmente una luz, no lleva halo.
+   * Hoy eso son los dos puntos de LED y nada más.
+   *
+   * Aquí vivían además --cv-scan (líneas de barrido) y --cv-grid-lines
+   * (retícula técnica). Borrados: el barrido caía sobre miniaturas —un
+   * CRT encima de una foto no tiene sentido— y la retícula era relleno
+   * de plantilla. */
+  --cv-glow-lock: 0 0 calc(4 * var(--cv-u)) rgb(111 224 138 / 55%);
+
+  /* ─── Tinta ─────────────────────────────────────────────────────── */
+  --cv-ink: #121620;
+  --cv-ink-dim: #4E5670;
+  --cv-ink-stage: #C8D0E0;
+  --cv-red-ink: #B02F26; /* error sobre chasis; se redefine en oscuro */
+
+  /* Texto sobre superficies de acento. Nunca --cv-hilite: en oscuro
+   * hilite es un azul medio y el contraste se hunde. */
+  --cv-ink-on-select: #FFFFFF;
+
+  /* Foco: el rectángulo punteado de Windows 2000 (§5.4). */
+  --cv-focus: #121620;
+
+  /* Aquí vivían --cv-tooltip, --cv-tooltip-ink y --cv-overlay. Los tres
+   * describían piezas que no existen: el programa usa el globo de ayuda
+   * del navegador (`title`), y no hay ningún modal — los conflictos de
+   * importación se resuelven EN la fila, que es la decisión de
+   * `PLAN.md` §10. Un token es la promesa de que algo está pensado, y
+   * estos prometían pantallas que nadie iba a construir. Vuelven con su
+   * componente el día que lo haya. */
+
+  /* Banda bajo el ▶ de una celda de vídeo. Va sobre la miniatura, que
+   * puede ser cualquier foto, así que tiene que ser opaca de sobra. */
+  --cv-band: rgb(0 0 0 / 66%);
+
+  /* ─── Métricas (§5.1) ─────────────────────────────────────────────
+   *
+   * Aquí no hay ni una medida de la carcasa: dónde va cada zona y cuánto
+   * ocupa vive en `shell/casing/measures.ts`, y solo ahí. */
+
+  /* --cv-gutter valía lo mismo que --cv-pad-panel y no lo usaba nadie:
+   * dos nombres para 6du es una invitación a que media aplicación use
+   * uno y media el otro. */
+  --cv-pad-panel: calc(6 * var(--cv-u));
+  --cv-pad-panel-lg: calc(8 * var(--cv-u));
+
+  /* Rejilla de 4px (§5.1). Todo espaciado es múltiplo de esto. */
+  --cv-grid: calc(4 * var(--cv-u));
+  --cv-grid-2: calc(8 * var(--cv-u));
+  --cv-grid-3: calc(12 * var(--cv-u));
+  --cv-grid-4: calc(16 * var(--cv-u));
+
+  /* ─── Quién tapa a quién ─────────────────────────────────────────
+   *
+   * Dentro de un hueco de la carcasa, de abajo arriba. El orden entre los
+   * huecos es otro y vive en `shell/casing/Casing.tsx`. */
+  --cv-z-mark: 1;
+  --cv-z-control: 2;
+  --cv-z-handle: 3;
+  --cv-z-readout: 5;
+  --cv-z-strip: 10;
+  --cv-z-dock: 60;
+  --cv-z-menu: 100;
+
+  /* ─── Tipo (§5.1, §5.2) — nada por debajo de 10px ───────────────── */
+  --cv-fs-ui: calc(11 * var(--cv-u));
+  --cv-fs-tech: calc(10 * var(--cv-u));
+  --cv-lh-ui: calc(14 * var(--cv-u));
+  --cv-lh-tech: calc(12 * var(--cv-u));
+
+  /* ─── Geometría (§5.4) ──────────────────────────────────────────
+   * border-radius: 0 en todos los controles interiores: botones,
+   * campos, paneles, pozos, celdas de galería, barras.
+   *
+   * TRES excepciones, y solo tres: la carcasa exterior de la ventana,
+   * las pestañas del riel de biblioteca (borde derecho redondeado) y
+   * el botón circular de la barra de transporte. Las tres están en las
+   * referencias. Ver CLAUDE.md, "Visual rules", y PLAN §5.4.
+   * Si dudas, es cuadrado.
+   *
+   * Geometría vive solo aquí: es idéntica en ambos temas y
+   * tokens.dark.css no declara geometría. */
+  --cv-radius: 0;
+  --cv-radius-chrome: calc(14 * var(--cv-u));
+
+  /* Sombreado blando: exclusivo de la carcasa, el chrome y los
+   * elementos flotantes (menús, modales). Prohibido en el interior. */
+  --cv-shell-shade: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
+    rgb(18 22 32 / 28%);
+
+  --cv-shell-drop: drop-shadow(0 calc(3 * var(--cv-u)) calc(7 * var(--cv-u))
+    rgb(10 16 34 / 45%));
+
+  /* El relieve de la barra de transporte sobre la carcasa. Sombreado
+   * blando, permitido: la barra es carcasa, no interior (§5.4). */
+  --cv-chrome-lift: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
+    rgb(12 20 44 / 45%);
+}
+

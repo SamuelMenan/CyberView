@@ -1,0 +1,50 @@
+/* El panel derecho. Llena su hueco: la banda de título arriba y, asomando
+ * por debajo de ella, la ficha. */
+
+.side-label {
+  position: absolute;
+  z-index: var(--cv-z-mark);
+  inset: 0 0 auto;
+  height: var(--casing-pitch);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(4 * var(--cv-u)) 0 calc(8 * var(--cv-u));
+  background: var(--cv-panel);
+  color: var(--cv-ink-on-select);
+  font-size: var(--cv-fs-ui);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.side-panel {
+  position: absolute;
+  inset: calc(18 * var(--cv-u)) 0 0;
+  overflow: hidden auto;
+  background: var(--cv-panel);
+}
+
+.side-toggle {
+  width: var(--casing-pitch);
+  height: var(--casing-pitch);
+  flex: 0 0 var(--casing-pitch);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--cv-ink-on-select);
+  cursor: pointer;
+}
+
+.side-toggle svg {
+  width: calc(12 * var(--cv-u));
+  height: calc(12 * var(--cv-u));
+}
+
+/* Con el panel cerrado, en la esquina del centro. */
+.side-toggle.is-floating {
+  position: absolute;
+  z-index: var(--cv-z-handle);
+  top: calc(2 * var(--cv-u));
+  right: 0;
+}

@@ -1,0 +1,22 @@
+/* CyberView — el mando del volumen.
+ *
+ * Va al final de la barra de transporte, que es CARCASA, pero el mando en
+ * sí es un pozo INTERIOR: hundido, cuadrado, bisel duro de 1px. Es el
+ * mismo reparto que ya tiene la barra de búsqueda a su izquierda.
+ */
+
+.volume {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  /* El icono hereda el color de aquí, y solo de aquí: sobre el chasis es
+   * tinta, y sobre el escenario —a pantalla completa— lo cambia la barra
+   * del visor a OSD. Una sola línea decide en cuál de los dos está. */
+  color: var(--cv-ink);
+}
+
+.volume-bar {
+  flex: 0 0 auto;
+  width: calc(44 * var(--cv-u));
+}

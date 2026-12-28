@@ -1,0 +1,359 @@
+/* CyberView — sistema de relieve (PLAN §5.4)
+ *
+ * Tres clases componibles. Es un sistema, no decoración ad hoc: ningún
+ * componente inventa sus propios bevels, todos usan estos.
+ *
+ * El relieve sale de desplazamientos duros de 1px, nunca de blur. El único
+ * blur permitido en todo el programa es --cv-blur-float bajo menús y
+ * modales, porque flotan.
+ */
+
+/* Saliente: botones, paneles, celdas de riel. */
+.cv-out {
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-light),
+    inset -1px -1px 0 var(--cv-shadow);
+  border-radius: var(--cv-radius);
+}
+
+/* Hundido: campos, pozos, barras de progreso, escenario. */
+.cv-in {
+  border: var(--cv-hairline) solid;
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+  border-radius: var(--cv-radius);
+}
+
+/* Pulsado: invierte el bevel y desplaza el contenido 1px.
+ *
+ * NOTA sobre §5.4: el bloque de código del plan solo trae
+ * `padding: 1px 0 0 1px`, pero su propio comentario dice "invierte y
+ * desplaza". Sin la inversión, un botón pulsado sigue pareciendo saliente
+ * y el gesto no se lee. Aquí se implementa lo que dice la prosa.
+ *
+ * NOTA de composición: `padding` en atajo pisa el padding propio del
+ * componente. Para un .cv-out con padding horizontal, el contenido salta a
+ * la izquierda al pulsarlo en vez de bajar 1px en diagonal. Los componentes
+ * de la sesión 5 tendrán que reponer su padding en :active — o convertirlo
+ * en token. Se deja así porque §5.4 lo fija literal. */
+.cv-out:active {
+  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
+  box-shadow:
+    inset 1px 1px 0 var(--cv-shadow),
+    inset -1px -1px 0 var(--cv-light);
+  padding: 1px 0 0 1px;
+}
+
+/* Foco: el rectángulo punteado de Windows 2000, literalmente. Cumple
+ * accesibilidad moderna sin negociar con el estilo de época — convergencia
+ * feliz, no hay que elegir. */
+:focus-visible {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: -3px;
+}
+
+/* ─── Barra de desplazamiento ───────────────────────────────────────
+ * El único control que dibuja el motor por nosotros, así que se le aplica
+ * el sistema de relieve desde fuera. Se queda en este archivo justamente
+ * por eso: es relieve, no decoración de una pantalla concreta.
+ *
+ * Cuadrada y con bisel duro, como todo el interior. El pulgar sale
+ * (.cv-out), el canal se hunde (.cv-in) — pero escritos a mano, porque un
+ * pseudo-elemento no puede llevar clase. */
+::-webkit-scrollbar {
+  width: calc(4 * var(--cv-u));
+  height: calc(4 * var(--cv-u));
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cv-osd-dim);
+  border: none;
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--cv-osd);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* ═══════════════════════════════════════════════════════════════════════
+ * El kit de interior: botón, pozo y campo.
+ *
+ * Estaban en StyleSample.css y **cada vista se hizo su propia copia** —
+ * `.home-btn`, `.import-btn`, `.library-back`, y dos rejillas distintas
+ * haciendo de pozo. Las tres copias del botón se olvidaron del `:hover`,
+ * que es justo lo que pasa cuando una receta se copia a mano: se copia lo
+ * que se está mirando y se pierde lo que no.
+ *
+ * Viven aquí, junto al relieve, porque son el mismo sistema: `.cv-out` y
+ * `.cv-in` dan la profundidad y esto da el resto. Ninguna es un
+ * componente — son clases, y se componen con el relieve:
+ *
+ *     <button class="cv-btn cv-out">     <div class="cv-well cv-in">
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+.cv-btn {
+  /* El padding vive en variables locales para poder recomponerlo en el
+   * estado pulsado sin que el contenido salte. Ver la nota de
+   * composición en `.cv-out:active`, arriba. */
+  --btn-pad-y: var(--cv-grid);
+  --btn-pad-x: var(--cv-grid-3);
+
+  min-width: calc(76 * var(--cv-u));
+  padding: var(--btn-pad-y) var(--btn-pad-x);
+  border: 0;
+  /* El reset le quita la fuente a los botones y el navegador les pone un
+   * cursor de texto que aquí no significa nada: esto no es una página. */
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  letter-spacing: calc(1 * var(--cv-u));
+  /* Degradado, no plano. --cv-face-grad recorre un 6,5 %, dentro del 12 %
+   * que PLAN §5.4 permite al interior, y es la diferencia entre un botón
+   * con superficie y un rectángulo de color. Llevaba declarado desde la
+   * sesión 4 sin que lo usara nadie, que es justo la pieza para la que
+   * estaba. */
+  background: var(--cv-face-grad);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+/* Lo que las tres copias perdieron. */
+.cv-btn:hover:not(:disabled) {
+  background: var(--cv-light);
+}
+
+/* Desplaza el contenido 1px en diagonal manteniendo la caja del mismo
+ * tamaño: el gesto de hundirse sin que la fila se mueva. */
+.cv-btn:active:not(:disabled) {
+  padding:
+    calc(var(--btn-pad-y) + var(--cv-hairline))
+    calc(var(--btn-pad-x) - var(--cv-hairline))
+    calc(var(--btn-pad-y) - var(--cv-hairline))
+    calc(var(--btn-pad-x) + var(--cv-hairline));
+}
+
+.cv-btn:disabled {
+  color: var(--cv-ink-dim);
+}
+
+/* ── El pozo ───────────────────────────────────────────────────────────
+ * Campo hundido para lecturas. Va con `.cv-in`. Las filas se separan con
+ * un filete, no con espacio: es lo que hace que un pozo de seis valores
+ * se lea como una tabla y no como una lista suelta. */
+
+.cv-well {
+  padding: var(--cv-pad-panel-lg);
+  background: var(--cv-well);
+}
+
+.cv-well-key {
+  font-size: var(--cv-fs-tech);
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-ink-stage);
+}
+
+/* Fósforo sobre el pozo negro. Es la regla de CLAUDE.md sobre colores de
+ * lectura: sobre el chasis pálido este verde no pasa AA, sobre el pozo
+ * sí. Es aritmética, no gusto. */
+.cv-well-val {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-phosphor);
+}
+
+/* ── El campo ──────────────────────────────────────────────────────── */
+
+.cv-field {
+  height: calc(20 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  border: 0;
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  background: var(--cv-field);
+  color: var(--cv-ink);
+}
+
+.cv-field::placeholder {
+  color: var(--cv-ink-dim);
+}
+
+/* Deshabilitado se GRABA, no se apaga: texto en sombra con un realce de
+ * 1px debajo. Bajar la opacidad lo dejaría flotando sobre el chasis en
+ * vez de hundido en él. */
+.cv-field:disabled {
+  background: var(--cv-face);
+  color: var(--cv-shadow);
+  text-shadow: 1px 1px 0 var(--cv-hilite);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Casilla y radio.
+ *
+ * Mudados de StyleSample.css, que se borra. Son la última pieza del kit
+ * de interior que faltaba, y hacen falta para SETTINGS.
+ *
+ * El control nativo se ESCONDE pero no se quita: sigue recibiendo foco,
+ * teclado, y lectores de pantalla. Lo que se dibuja es el `span` de al
+ * lado. Por eso `opacity: 0` y no `display: none`.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+.cv-chk {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid);
+  position: relative;
+  white-space: nowrap;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-ink);
+  cursor: default;
+}
+
+.cv-chk input {
+  position: absolute;
+  width: calc(13 * var(--cv-u));
+  height: calc(13 * var(--cv-u));
+  margin: 0;
+  opacity: 0;
+}
+
+.cv-rad-box {
+  flex: 0 0 auto;
+  position: relative;
+  width: calc(13 * var(--cv-u));
+  height: calc(13 * var(--cv-u));
+  background: var(--cv-field);
+}
+
+/* CUARTA EXCEPCIÓN al `border-radius: 0`, de las cinco que hay.
+ *
+ * La regla existe para que no se redondeen RECTÁNGULOS, que es lo que
+ * convierte esto en una UI de 2020. Aquí la forma ES el significado del
+ * control: un radio cuadrado no es un radio, es una casilla. Mismo
+ * argumento que el botón circular de transporte, que ya estaba
+ * exceptuado. La quinta es el punto de LED. */
+.cv-rad-box {
+  border-radius: 50%;
+}
+
+.cv-chk input:disabled ~ .cv-rad-box {
+  background: var(--cv-face);
+}
+
+.cv-chk input:focus-visible ~ .cv-rad-box {
+  outline: var(--cv-hairline) dotted var(--cv-focus);
+  outline-offset: calc(2 * var(--cv-u));
+}
+
+.cv-chk input:checked ~ .cv-rad-box::after {
+  content: "";
+  position: absolute;
+  inset: calc(4 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-ink);
+}
+
+/* Deshabilitado: texto grabado, no gris con opacidad. Ver más arriba. */
+.cv-chk:has(input:disabled) {
+  color: var(--cv-ink-dim);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Estado vacío y error, sobre el escenario.
+ *
+ * Las tres vistas enseñaban un `<p>` suelto y centrado. Un párrafo no es
+ * un estado: no dice si esto es normal, si hay algo que hacer, ni qué.
+ *
+ * Van sobre NEGRO, así que la tinta es OSD. Para un error sobre chasis
+ * —un menú, un diálogo— está `--cv-red-ink`, que es otro valor y no se
+ * puede intercambiar con este: ninguno de los dos pasa AA sobre los dos
+ * fondos. Es aritmética, no gusto.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+.cv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cv-grid);
+  padding: var(--cv-grid-4);
+  text-align: center;
+}
+
+.cv-empty-title {
+  margin: 0;
+  font-size: var(--cv-fs-ui);
+  font-weight: 700;
+  letter-spacing: calc(2 * var(--cv-u));
+  color: var(--cv-osd);
+}
+
+/* La línea que dice qué hacer. Es la mitad útil del estado vacío: sin
+ * ella, "NO MEDIA FOUND" deja al usuario mirando el negro. */
+.cv-empty-sub {
+  margin: 0;
+  max-width: calc(320 * var(--cv-u));
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd-dim);
+}
+
+/* El error, sobre escenario o pozo. Sin icono y sin caja: el color ya es
+ * el aviso, y una caja roja alrededor de una frase de una línea es el
+ * gesto de una web, no el de un aparato. */
+.cv-err {
+  margin: 0;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-red);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Barra de progreso.
+ *
+ * Bloques segmentados, nunca relleno liso: es la barra de Windows 2000 y
+ * la de las dos referencias, y la diferencia se nota — un relleno
+ * continuo sobre un pozo de 8du parece una barra de carga de una web.
+ *
+ * Estaba dentro de `TransportBar.css` como `.transport-bar`, y la
+ * importación necesitaba la misma. Copiarla habría sido la tercera vez
+ * que este proyecto tropieza con lo mismo: las tres vistas ya copiaron a
+ * mano la receta del botón y las tres copias se olvidaron del `:hover`.
+ * Sube al kit y la usan las dos.
+ *
+ * El verde es confirmación, no decoración: mide algo que avanza.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+.cv-progress {
+  flex: 1 1 auto;
+  height: calc(8 * var(--cv-u));
+  padding: var(--cv-hairline);
+  background: var(--cv-well);
+}
+
+.cv-progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cv-phosphor) 0,
+    var(--cv-phosphor) calc(2 * var(--cv-u)),
+    transparent calc(2 * var(--cv-u)),
+    transparent calc(4 * var(--cv-u))
+  );
+}
+
+/* Cuando la barra es además un mando. */
+.cv-progress[role="slider"] { cursor: default; }
+.cv-progress[role="slider"]:focus-visible {
+  outline: 1px dotted var(--cv-focus);
+  outline-offset: -3px;
+}

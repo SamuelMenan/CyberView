@@ -1,0 +1,51 @@
+/* Los botones de la ventana. CARCASA, no interior: discos con brillo
+ * blando, sin bisel duro. */
+
+.win {
+  height: 100%;
+  display: flex;
+  gap: var(--cv-grid);
+}
+
+/* Carcasa, no interior: redondos y con brillo blando. */
+.win-btn {
+  height: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--cv-hairline) solid var(--cv-shell-edge);
+  font-family: inherit;
+  cursor: default;
+}
+
+.win-btn.is-min {
+  background: var(--cv-gloss), var(--cv-win-min);
+  color: var(--cv-win-min-glyph);
+}
+
+/* Verde para maximizar: el reparto de señal de CLAUDE.md ya usa ámbar
+ * para "en curso" y rojo para destructivo, así que el tercero coge el de
+ * confirmación. */
+.win-btn.is-max {
+  background: var(--cv-gloss), var(--cv-win-max, var(--cv-win-min));
+  color: var(--cv-win-max-glyph, var(--cv-win-min-glyph));
+}
+
+.win-btn.is-close {
+  background: var(--cv-gloss), var(--cv-win-close);
+  color: var(--cv-win-close-glyph);
+}
+
+/* Se hunde con luz, no con bisel: invertir un bevel de 1px en una pieza
+ * redonda de carcasa mezclaría los dos sistemas. */
+.win-btn:active {
+  filter: brightness(0.9);
+}
+
+.win-glyph {
+  font-style: normal;
+  font-size: var(--cv-fs-tech);
+  line-height: 1;
+}

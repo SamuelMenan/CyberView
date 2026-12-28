@@ -4,11 +4,15 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "preview": "vite preview",
+    "dev": "vite frontend",
+    "typecheck": "tsc --noEmit -p frontend",
+    "build": "npm run typecheck && vite build frontend",
+    "lint": "eslint frontend --max-warnings 0",
+    "test": "vitest run --root frontend",
+    "test:watch": "vitest --root frontend",
+    "look": "node frontend/tools/look.mjs",
+    "look:save": "node frontend/tools/look.mjs save",
+    "preview": "vite preview frontend",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -23,14 +27,18 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@tauri-apps/cli": "^2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^30.1.1",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
     "vite": "^8.0.16",
     "vitest": "^5.0.1"
   }

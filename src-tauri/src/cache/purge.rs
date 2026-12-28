@@ -128,58 +128,37 @@ pub fn touch(path: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempRoot;
     use std::path::PathBuf;
-    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 
-    struct TempRoot(PathBuf);
+    /// Un archivo de `bytes` bytes en su shard, con la fecha dada.
+    ///
+    /// La fecha se pone a mano y no durmiendo entre escrituras: la
+    /// resolución del reloj del sistema de archivos puede ser de
+    /// varios milisegundos, y un test que depende de eso parpadea.
+    fn put(fx: &TempRoot, name: &str, bytes: usize, age: Duration) -> PathBuf {
+        let shard = fx.path().join(&name[..2]);
+        fs::create_dir_all(&shard).unwrap();
 
-    impl TempRoot {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let dir = std::env::temp_dir().join(format!(
-                "cyberview-purge-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir_all(&dir).unwrap();
-            Self(dir)
-        }
+        let path = shard.join(format!("{name}.jpg"));
+        fs::write(&path, vec![b'x'; bytes]).unwrap();
 
-        /// Un archivo de `bytes` bytes en su shard, con la fecha dada.
-        ///
-        /// La fecha se pone a mano y no durmiendo entre escrituras: la
-        /// resolución del reloj del sistema de archivos puede ser de
-        /// varios milisegundos, y un test que depende de eso parpadea.
-        fn put(&self, name: &str, bytes: usize, age: Duration) -> PathBuf {
-            let shard = self.0.join(&name[..2]);
-            fs::create_dir_all(&shard).unwrap();
+        let when = SystemTime::now() - age;
+        let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        file.set_times(fs::FileTimes::new().set_accessed(when).set_modified(when))
+            .unwrap();
 
-            let path = shard.join(format!("{name}.jpg"));
-            fs::write(&path, vec![b'x'; bytes]).unwrap();
-
-            let when = SystemTime::now() - age;
-            let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
-            file.set_times(fs::FileTimes::new().set_accessed(when).set_modified(when))
-                .unwrap();
-
-            path
-        }
-    }
-
-    impl Drop for TempRoot {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
+        path
     }
 
     #[test]
     fn a_cache_that_fits_is_left_alone() {
-        let fx = TempRoot::new();
-        let a = fx.put("aa01", 100, Duration::from_secs(600));
-        let b = fx.put("bb02", 100, Duration::from_secs(1));
+        let fx = TempRoot::new("purge");
+        let a = put(&fx, "aa01", 100, Duration::from_secs(600));
+        let b = put(&fx, "bb02", 100, Duration::from_secs(1));
 
-        to_budget(&fx.0, 1_000);
+        to_budget(fx.path(), 1_000);
 
         assert!(a.exists());
         assert!(b.exists());
@@ -189,13 +168,13 @@ mod tests {
     /// cabe, se va lo más viejo y se queda lo más reciente.
     #[test]
     fn over_budget_the_oldest_goes_first() {
-        let fx = TempRoot::new();
-        let oldest = fx.put("aa01", 100, Duration::from_secs(9_000));
-        let middle = fx.put("bb02", 100, Duration::from_secs(600));
-        let newest = fx.put("cc03", 100, Duration::from_secs(1));
+        let fx = TempRoot::new("purge");
+        let oldest = put(&fx, "aa01", 100, Duration::from_secs(9_000));
+        let middle = put(&fx, "bb02", 100, Duration::from_secs(600));
+        let newest = put(&fx, "cc03", 100, Duration::from_secs(1));
 
         // Caben dos de tres.
-        to_budget(&fx.0, 250);
+        to_budget(fx.path(), 250);
 
         assert!(!oldest.exists(), "no se tiró el más viejo");
         assert!(middle.exists(), "se tiró uno que cabía");
@@ -205,12 +184,12 @@ mod tests {
     /// Y para de borrar en cuanto cabe: no vacía la caché entera.
     #[test]
     fn it_stops_as_soon_as_it_fits() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("purge");
         let files: Vec<PathBuf> = (0..5)
-            .map(|i| fx.put(&format!("{i}{i}0{i}"), 100, Duration::from_secs(9_000 - i * 100)))
+            .map(|i| put(&fx, &format!("{i}{i}0{i}"), 100, Duration::from_secs(9_000 - i * 100)))
             .collect();
 
-        to_budget(&fx.0, 300);
+        to_budget(fx.path(), 300);
 
         let left = files.iter().filter(|p| p.exists()).count();
         assert_eq!(left, 3, "quedaron {left} y caben 3");
@@ -221,12 +200,12 @@ mod tests {
     /// verdad y no en "se va lo que se escribió antes".
     #[test]
     fn touching_a_file_saves_it_from_the_next_purge() {
-        let fx = TempRoot::new();
-        let old_but_used = fx.put("aa01", 100, Duration::from_secs(9_000));
-        let never_used = fx.put("bb02", 100, Duration::from_secs(600));
+        let fx = TempRoot::new("purge");
+        let old_but_used = put(&fx, "aa01", 100, Duration::from_secs(9_000));
+        let never_used = put(&fx, "bb02", 100, Duration::from_secs(600));
 
         touch(&old_but_used);
-        to_budget(&fx.0, 150);
+        to_budget(fx.path(), 150);
 
         assert!(old_but_used.exists(), "se tiró el que se acababa de usar");
         assert!(!never_used.exists(), "se conservó el que nadie mira");
@@ -236,8 +215,8 @@ mod tests {
     /// fecha reciente no se reescribe.
     #[test]
     fn touching_a_recent_file_writes_nothing() {
-        let fx = TempRoot::new();
-        let path = fx.put("aa01", 10, Duration::from_secs(60));
+        let fx = TempRoot::new("purge");
+        let path = put(&fx, "aa01", 10, Duration::from_secs(60));
 
         let before = fs::metadata(&path).unwrap().modified().unwrap();
         touch(&path);
@@ -249,8 +228,8 @@ mod tests {
     /// Y una vieja sí, o el LRU dejaría de saber qué se usa.
     #[test]
     fn touching_an_old_file_does_rewrite_it() {
-        let fx = TempRoot::new();
-        let path = fx.put("aa01", 10, Duration::from_secs(9_000));
+        let fx = TempRoot::new("purge");
+        let path = put(&fx, "aa01", 10, Duration::from_secs(9_000));
 
         let before = fs::metadata(&path).unwrap().modified().unwrap();
         touch(&path);
@@ -261,25 +240,25 @@ mod tests {
 
     #[test]
     fn a_cache_that_does_not_exist_yet_is_not_an_error() {
-        let fx = TempRoot::new();
-        to_budget(&fx.0.join("todavia-no"), 100);
+        let fx = TempRoot::new("purge");
+        to_budget(&fx.path().join("todavia-no"), 100);
     }
 
     #[test]
     fn an_empty_cache_is_not_an_error() {
-        let fx = TempRoot::new();
-        to_budget(&fx.0, 0);
+        let fx = TempRoot::new("purge");
+        to_budget(fx.path(), 0);
     }
 
     /// Un presupuesto de cero lo tira todo, que es lo que pide "vaciar la
     /// caché" de Tools → Cache.
     #[test]
     fn a_budget_of_zero_empties_it() {
-        let fx = TempRoot::new();
-        let a = fx.put("aa01", 100, Duration::from_secs(600));
-        let b = fx.put("bb02", 100, Duration::from_secs(1));
+        let fx = TempRoot::new("purge");
+        let a = put(&fx, "aa01", 100, Duration::from_secs(600));
+        let b = put(&fx, "bb02", 100, Duration::from_secs(1));
 
-        to_budget(&fx.0, 0);
+        to_budget(fx.path(), 0);
 
         assert!(!a.exists());
         assert!(!b.exists());
@@ -288,13 +267,13 @@ mod tests {
     /// Lo que no es un archivo no se cuenta ni se borra.
     #[test]
     fn a_directory_inside_a_shard_is_left_alone() {
-        let fx = TempRoot::new();
-        fx.put("aa01", 100, Duration::from_secs(600));
+        let fx = TempRoot::new("purge");
+        put(&fx, "aa01", 100, Duration::from_secs(600));
 
-        let stray = fx.0.join("aa").join("una-carpeta");
+        let stray = fx.path().join("aa").join("una-carpeta");
         fs::create_dir_all(&stray).unwrap();
 
-        to_budget(&fx.0, 0);
+        to_budget(fx.path(), 0);
 
         assert!(stray.exists());
     }

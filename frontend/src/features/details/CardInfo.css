@@ -1,0 +1,132 @@
+/* CyberView — el panel derecho.
+ *
+ * Mudado desde StyleSample.css. El panel entero es `--cv-panel`, el azul
+ * profundo del que WMP8 saca su modo oscuro; la miniatura va en un pozo
+ * hundido y la fila de selección a sangre.
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid);
+  padding: var(--cv-grid) 0;
+  height: 100%;
+}
+
+/* El pozo de la miniatura. Alto fijo: el panel no puede cambiar de
+ * geometría según la foto que se elija. */
+.side-art {
+  flex: 1 0 60%;
+  min-height: calc(160 * var(--cv-u));
+  position: relative;
+  margin: 0 calc(6 * var(--cv-u));
+  background: var(--cv-well);
+  overflow: hidden;
+}
+
+/* `contain` y no `cover`: aquí la foto se está mirando, no reconociendo.
+ * Recortarla para llenar el pozo escondería justo lo que se quiere ver,
+ * que es lo contrario de lo que toca en la cuadrícula. */
+.side-art img,
+.side-art video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.side-details {
+  flex: 0 1 35%;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: var(--cv-grid);
+  margin: 0 calc(6 * var(--cv-u));
+}
+
+/* The stage already shows the selected photo at full size. In the viewer,
+   let its useful capture data take the full panel from the top. */
+.card.is-details-first .side-details {
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+
+.photo-detail-list {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--cv-grid);
+  padding: var(--cv-grid);
+  font: var(--cv-fs-tech) var(--cv-font-tech);
+  color: var(--cv-osd);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-detail-list dt { color: var(--cv-osd-dim); }
+.photo-detail-list dd { text-align: right; }
+.photo-detail-list dt,
+.photo-detail-list dd { overflow-wrap: anywhere; white-space: normal; }
+.photo-detail-title {
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd-dim);
+  margin: var(--cv-grid) 0;
+}
+
+/* A sangre: el azul toca los dos bordes del panel. */
+.side-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-grid);
+  height: calc(17 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  font-size: var(--cv-fs-tech);
+  background: var(--cv-select);
+  color: var(--cv-ink-on-select);
+}
+
+.side-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-t {
+  flex: 0 0 auto;
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+}
+
+/* La fila sin selección. Sin el azul de --cv-select: nada está elegido,
+ * y pintarla como la fila de selección sería decir que sí. Tinta apagada
+ * sobre el panel, que es lo que hace `--cv-osd-dim` — el panel es navy
+ * profundo, así que aquí manda el reparto del pozo, no el del chasis. */
+.side-row.is-empty {
+  background: none;
+  color: var(--cv-osd-dim);
+}
+
+/* El medidor de la tarjeta, al pie del panel.
+ *
+ * `margin-top: auto` lo empuja abajo: con el pozo de la miniatura arriba
+ * y esto al fondo, el panel tiene los dos extremos ocupados y el hueco
+ * queda en medio, que es donde la referencia lo deja. Pegado bajo la
+ * fila de selección parecería parte de ella.
+ */
+.side-space {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid);
+  margin-top: auto;
+  padding: var(--cv-pad-panel);
+}
+
+/* Dos columnas, como el pozo de la pantalla de origen: rótulo a la
+ * izquierda, valor a la derecha. */
+.side-space-well {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--cv-grid) var(--cv-grid-2);
+}
+

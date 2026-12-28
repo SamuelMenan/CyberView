@@ -1,0 +1,60 @@
+/* El pie de la importación. Escucha el avance él solo, para que cada
+ * archivo copiado no repinte la lista. */
+
+import { useImportRun } from "../../store/importRun";
+import { formatSize, STRINGS } from "../../strings";
+import Slider from "../../ui/Slider";
+import type { PlanProgress } from "./usePlan";
+
+const S = STRINGS.import;
+
+export default function ImportFoot({ planning, canStart, unresolved, onStart, onLeave }: {
+  /** Cuánto lleva el plan, si está tardando. */
+  planning: PlanProgress | null;
+  canStart: boolean;
+  /** Quedan conflictos sin decidir, y se van a saltar. */
+  unresolved: boolean;
+  onStart: () => void;
+  onLeave: () => void;
+}) {
+  const running = useImportRun((s) => s.status === "running");
+  const cancel = useImportRun((s) => s.cancel);
+  return (
+    <div className="import-foot">
+      {running ? <Copying onCancel={cancel} />
+        : planning ? <Working label={S.reading} {...planning} onCancel={onLeave} />
+          : <button type="button" className="cv-btn cv-out" onClick={onStart} disabled={!canStart}>{S.start}</button>}
+      {!running && <Outcome unresolved={unresolved} />}
+    </div>
+  );
+}
+
+function Copying({ onCancel }: { onCancel: () => void }) {
+  const done = useImportRun((s) => s.done);
+  const total = useImportRun((s) => s.total);
+  const bytes = useImportRun((s) => s.bytes);
+  return <Working label={S.copying} done={done} total={total} detail={` · ${formatSize(bytes)}`} onCancel={onCancel} />;
+}
+
+function Working({ label, done, total, detail = "", onCancel }: PlanProgress & {
+  label: string; detail?: string; onCancel: () => void;
+}) {
+  return (
+    <>
+      <button type="button" className="cv-btn cv-out" onClick={onCancel}>{S.cancel}</button>
+      <Slider value={total === 0 ? 0 : done / total} label={label} />
+      <span className="import-status is-running">{label} {done}/{total}{detail}</span>
+    </>
+  );
+}
+
+function Outcome({ unresolved }: { unresolved: boolean }) {
+  const summary = useImportRun((s) => s.summary);
+  if (summary === null) return unresolved && <span className="import-note">{S.unresolved}</span>;
+  return (
+    <span className="import-status">
+      {summary.cancelled ? S.stopped : S.done} · {S.copied} {summary.copied} · {S.omitted} {summary.skipped}
+      {summary.failed > 0 && ` · ${S.failed} ${summary.failed}`}
+    </span>
+  );
+}

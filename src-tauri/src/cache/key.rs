@@ -70,7 +70,7 @@ pub fn cache_path(root: &Path, key: &str) -> PathBuf {
 ///
 /// El arreglo de la ardilla. La versión 1 escribía el audio de la tarjeta
 /// —24 kHz mono— reetiquetado como 48 kHz estéreo, así que sonaba cuatro
-/// veces más rápido (`media/transcode.rs`, `setup_audio`).
+/// veces más rápido (`media/transcode/`, `setup_audio`).
 ///
 /// Subirlo aquí es lo que hace que el arreglo LLEGUE: sin esto,
 /// `prepare_playable` encuentra la copia vieja, la da por buena y la
