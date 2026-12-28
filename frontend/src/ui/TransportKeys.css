@@ -16,7 +16,7 @@
   gap: calc(4 * var(--cv-u));
 }
 
-.transport-context > [data-fills] {
+.transport-context > .transport-seek {
   flex: 1 1 0;
   min-width: 0;
 }

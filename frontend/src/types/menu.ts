@@ -1,15 +1,9 @@
-export interface MenuActions {
-  onOpenFolder: () => void;
-  /** Escanea la tarjeta detectada. SPEC §21. */
-  onOpenCamera: () => void;
-  onRescan: () => void;
-  onImport: () => void;
-  onSettings: () => void;
-  /** Tools → Cache y Tools → Diagnostics. `SPEC.md` §21. */
-  onCache: () => void;
-  onDiagnostics: () => void;
-  /** Solo lo usa el menú del orbe: la barra no lo necesita. */
-  onFullSize: () => void;
-  onExit: () => void;
-  onFilter: (filter: "all" | "image" | "video") => void;
-}
+/** Todo lo que se puede pedir desde un menú. */
+export type CommandId =
+  | "open" | "openCamera" | "rescan" | "import"
+  | "viewAll" | "viewPhotos" | "viewVideos"
+  | "fullSize" | "settings" | "cache" | "diagnostics" | "about" | "exit";
+
+/** Qué hace cada orden ahora mismo. La que falta sale apagada: que esté
+ * dice qué va a poder hacerse, y que esté apagada, que todavía no. */
+export type Commands = Partial<Record<CommandId, () => void>>;

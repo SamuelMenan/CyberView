@@ -1,126 +1,33 @@
+/* El orbe en la ventana pequeña. Allí no cabe una barra —el canto superior
+ * baja en platillo justo donde iría—, así que es la única entrada al menú. */
+
+import { Fragment } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 
 import "../../ui/Menu.css";
 import "./Orb.css";
-
 import { STRINGS } from "../../strings";
-import type { MenuActions } from "../../types/menu";
+import type { Commands } from "../../types/menu";
+import { LABELS, ORB } from "./menus";
 
-/* ═══════════════════════════════════════════════════════════════════════
- * OrbMenu — el orbe, en modo mínimo.
- *
- * A tamaño mínimo no hay barra de menús: el canto superior baja en
- * platillo justo donde iría, y la referencia (`referenciafinal copy.jpg`)
- * no la tiene. El orbe es el único punto de entrada, y por eso aquí SÍ es
- * un `button` — a diferencia del orbe decorativo de tamaño completo, que
- * no despliega nada porque la barra ya está.
- *
- * Reúne lo mismo que la barra, sin separarlo en cuatro menús: con seis
- * entradas, cuatro submenús serían ceremonia.
- *
- * Radix pone el comportamiento y ni un píxel; el aspecto sale de
- * `ui/Menu.css`, que comparte con la barra para que una entrada se vea
- * igual en los dos modos.
- * ═══════════════════════════════════════════════════════════════════════ */
-
-export default function OrbMenu({
-  actions,
-  hasMedia,
-  hasCard,
-}: {
-  actions: MenuActions;
-  hasMedia: boolean;
-  hasCard: boolean;
-}) {
+export default function OrbMenu({ commands }: { commands: Commands }) {
   return (
     <Dropdown.Root>
       <Dropdown.Trigger asChild>
-        <button
-          type="button"
-          className="app-orb is-button"
-          title={STRINGS.menu.file}
-          aria-label={STRINGS.menu.file}
-        />
+        <button type="button" className="app-orb is-button" title={STRINGS.menu.file} aria-label={STRINGS.menu.file} />
       </Dropdown.Trigger>
-
       <Dropdown.Portal>
         <Dropdown.Content className="menu-pop" align="start" sideOffset={4}>
-          <Dropdown.Item className="menu-item" onSelect={actions.onOpenFolder}>
-            {STRINGS.menu.open}
-          </Dropdown.Item>
-          {/* Las dos superficies de menú dicen lo mismo. Que el orbe se
-              quedara sin una entrada que la barra sí tiene es como se
-              empieza a tener dos menús distintos. */}
-          <Dropdown.Item
-            className="menu-item"
-            disabled={!hasCard}
-            onSelect={actions.onOpenCamera}
-          >
-            {STRINGS.menu.openCamera}
-          </Dropdown.Item>
-          <Dropdown.Item
-            className="menu-item"
-            disabled={!hasMedia}
-            onSelect={actions.onRescan}
-          >
-            {STRINGS.menu.rescan}
-          </Dropdown.Item>
-
-          <Dropdown.Separator className="menu-sep" />
-
-          <Dropdown.Item
-            className="menu-item"
-            disabled={!hasMedia}
-            onSelect={() => actions.onFilter("all")}
-          >
-            {STRINGS.menu.viewAll}
-          </Dropdown.Item>
-          <Dropdown.Item
-            className="menu-item"
-            disabled={!hasMedia}
-            onSelect={() => actions.onFilter("image")}
-          >
-            {STRINGS.menu.viewPhotos}
-          </Dropdown.Item>
-          <Dropdown.Item
-            className="menu-item"
-            disabled={!hasMedia}
-            onSelect={() => actions.onFilter("video")}
-          >
-            {STRINGS.menu.viewVideos}
-          </Dropdown.Item>
-          <Dropdown.Item
-            className="menu-item"
-            disabled={!hasMedia}
-            onSelect={actions.onImport}
-          >
-            {STRINGS.menu.importMedia}
-          </Dropdown.Item>
-
-          <Dropdown.Separator className="menu-sep" />
-
-          {/* Duplica el botón de la banda alta, y eso está bien: un menú
-              que repite lo que hay en pantalla es lo normal desde que
-              existen los menús, y esta entrada además dice cómo se llama
-              lo que hace ese cuadradito. */}
-          <Dropdown.Item className="menu-item" onSelect={actions.onFullSize}>
-            {STRINGS.menu.fullSize}
-          </Dropdown.Item>
-          <Dropdown.Item className="menu-item" onSelect={actions.onSettings}>
-            {STRINGS.menu.settings}
-          </Dropdown.Item>
-          {/* Las dos superficies dicen lo mismo. Que el orbe se quedara
-              sin Cache y Diagnostics es como se empieza a tener dos
-              menús distintos que hay que mantener por separado. */}
-          <Dropdown.Item className="menu-item" onSelect={actions.onCache}>
-            {STRINGS.menu.cache}
-          </Dropdown.Item>
-          <Dropdown.Item className="menu-item" onSelect={actions.onDiagnostics}>
-            {STRINGS.menu.diagnostics}
-          </Dropdown.Item>
-          <Dropdown.Item className="menu-item" onSelect={actions.onExit}>
-            {STRINGS.menu.exit}
-          </Dropdown.Item>
+          {ORB.map((group, index) => (
+            <Fragment key={group[0]}>
+              {index > 0 && <Dropdown.Separator className="menu-sep" />}
+              {group.map((id) => (
+                <Dropdown.Item key={id} className="menu-item" disabled={!commands[id]} onSelect={commands[id]}>
+                  {LABELS[id]}
+                </Dropdown.Item>
+              ))}
+            </Fragment>
+          ))}
         </Dropdown.Content>
       </Dropdown.Portal>
     </Dropdown.Root>

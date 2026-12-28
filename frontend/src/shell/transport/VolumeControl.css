@@ -16,8 +16,6 @@
   color: var(--cv-ink);
 }
 
-/* The mute key uses the same disc and glyph metrics as the transport. */
-
 .volume-bar {
   flex: 0 0 auto;
   width: calc(44 * var(--cv-u));

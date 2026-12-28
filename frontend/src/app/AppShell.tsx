@@ -15,17 +15,13 @@ import TransportDock from "../shell/transport/TransportDock";
 import { Outlet } from "../ui/Outlet";
 import Toolbar from "../shell/chrome/Toolbar";
 import StageHeader from "../shell/stage/StageHeader";
-import StatusStrip from "../shell/status/StatusStrip";
-import TransportBar from "../shell/transport/TransportBar";
 import { useDriveWatch } from "../features/source/useDriveWatch";
 import { useDropTarget } from "../features/source/useDropTarget";
 import { usePicturePrefetch } from "../features/viewer/usePicture";
-import { useShellFoot } from "./useShellFoot";
-import { useShellMenu } from "./useShellMenu";
+import { Status, Transport } from "./Foot";
+import { useCommands } from "./useCommands";
 import { useScan } from "../features/source/useScan";
 import { useShellRail } from "./useShellRail";
-import { cameraCards } from "../services/drives";
-import { useDrives } from "../store/drives";
 import { useLibrary } from "../store/library";
 import { useUi } from "../store/ui";
 import { useWindow } from "../store/window";
@@ -53,10 +49,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const cardInfoVisible = useUi((s) => s.cardInfoVisible);
   const setCardInfoVisible = useUi((s) => s.setCardInfoVisible);
   const { tabs, active, select } = useShellRail(hasMedia);
-  const menu = useShellMenu();
+  const commands = useCommands();
   const mode = useWindow((s) => s.mode);
   const enterFull = useWindow((s) => s.enterFull);
-  const foot = useShellFoot();
 
   /* El latido de las unidades, montado aquí y no en la pantalla de
    * origen: el menú `Open Camera` también lo lee, y ese sigue existiendo
@@ -70,10 +65,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
    * porque la cuadrícula está virtualizada: un efecto en una celda se
    * va con la celda en cuanto se hace scroll. */
   usePicturePrefetch();
-
-  /* Si hay una tarjeta puesta. Lo leen las dos superficies de menú para
-   * apagar `Open Camera` cuando no hay nada que abrir. */
-  const hasCard = useDrives((s) => cameraCards(s.drives).length > 0);
 
   /* Soltar sobre la ventana. Se monta en el chasis y no en una vista
    * porque la ventana ENTERA es la zona de soltar: pedirle al usuario que
@@ -124,11 +115,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
       contents={{
         title: <TitleBar />,
         windowButtons: <WindowButtons />,
-        menu: <MenuBar actions={menu} hasMedia={hasMedia} hasCard={hasCard} />,
+        menu: <MenuBar commands={commands} />,
         /* En la ventana pequeña el orbe es el único acceso al menú; a
            tamaño completo ya está la barra y vuelve a ser solo identidad. */
         orb: mode === "min"
-          ? <OrbMenu actions={menu} hasMedia={hasMedia} hasCard={hasCard} />
+          ? <OrbMenu commands={commands} />
           : <span className="app-orb" data-tauri-drag-region aria-hidden="true" />,
         toolbar: <Toolbar tabs={tabs} active={active} onSelect={select} hasMedia={hasMedia} />,
         tiles: <RailTiles tabs={tabs} />,
@@ -144,45 +135,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
         side: <SidePanel label={STRINGS.meta.card} onClose={toggleCardInfo}><CardInfo /></SidePanel>,
         status: (
           <>
-            {statusVisible && (
-              <StatusStrip
-                status={foot.status}
-                counts={foot.counts}
-                totalLabel={foot.totalLabel}
-                totalValue={foot.totalValue}
-                lit={foot.running}
-              />
-            )}
+            {statusVisible && <Status />}
             <Outlet name="status" />
           </>
         ),
-        transport: <TransportDock>
-          <TransportBar
-            progress={foot.progress}
-            playing={foot.playing}
-            onPlay={foot.onPlay}
-            onStop={foot.onStop}
-            onPrevious={foot.onPrevious}
-            onNext={foot.onNext}
-            onRewind={foot.onRewind}
-            onForward={foot.onForward}
-            onSeek={foot.onSeek}
-            volume={foot.volume}
-            muted={foot.muted}
-            onVolume={foot.onVolume}
-            onToggleMute={foot.onToggleMute}
-            playLabel={foot.playing === true ? STRINGS.foot.pause : STRINGS.foot.play}
-            stopLabel={STRINGS.foot.stop}
-            previousLabel={STRINGS.foot.previousFile}
-            nextLabel={STRINGS.foot.nextFile}
-            rewindLabel={STRINGS.foot.rewind}
-            forwardLabel={STRINGS.foot.forward}
-            seekLabel={STRINGS.foot.seek}
-            volumeLabel={STRINGS.foot.volume}
-            muteLabel={STRINGS.foot.mute}
-            unmuteLabel={STRINGS.foot.unmute}
-          />
-        </TransportDock>,
+        transport: <TransportDock><Transport /></TransportDock>,
         brand: <img className="brand" src="/icon.png" alt="CyberView" />,
       }}
     />

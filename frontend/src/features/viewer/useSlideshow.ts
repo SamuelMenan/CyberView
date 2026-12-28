@@ -1,0 +1,54 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { useSelection } from "../../store/selection";
+import type { MediaItem } from "../../types/media";
+
+/** El pase de fotos. Espera a que cada foto esté en pantalla antes de
+ * contar, se salta los vídeos y se para si nadie está mirando. */
+export function useSlideshow({ reel, index, loaded, paused }: {
+  reel: MediaItem[];
+  index: number;
+  /** La ruta de la foto que ya se ve. */
+  loaded: string | null;
+  /** Con un menú abierto: el pase espera, no se corta. */
+  paused: boolean;
+}) {
+  const [on, setOn] = useState(false);
+  const [interval, setInterval] = useState(5);
+  const stop = useCallback(() => setOn(false), []);
+  const toggle = useCallback(() => setOn((was) => !was), []);
+  const current = reel[index];
+
+  useEffect(() => {
+    if (!on) return;
+    /* En captura: Escape corta el pase sin cerrar el visor. */
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || paused) return;
+      event.preventDefault();
+      setOn(false);
+    };
+    document.addEventListener("keydown", escape, true);
+    return () => document.removeEventListener("keydown", escape, true);
+  }, [on, paused]);
+
+  useEffect(() => {
+    if (current?.kind === "video") setOn(false);
+    if (!on || !current || loaded !== current.path || paused) return;
+    const timer = window.setTimeout(() => {
+      const next = document.visibilityState === "hidden" ? undefined : nextPhoto(reel, index);
+      if (next) useSelection.getState().select(next.id);
+      else setOn(false);
+    }, interval * 1000);
+    return () => window.clearTimeout(timer);
+  }, [on, current, loaded, interval, index, reel, paused]);
+
+  return { on, stop, toggle, interval, setInterval };
+}
+
+function nextPhoto(reel: MediaItem[], index: number): MediaItem | undefined {
+  for (let offset = 1; offset < reel.length; offset++) {
+    const candidate = reel[(index + offset) % reel.length];
+    if (candidate.kind === "image") return candidate;
+  }
+  return undefined;
+}
