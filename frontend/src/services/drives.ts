@@ -20,11 +20,11 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UnlistenFn } from "@tauri-apps/api/event";
 
 import type { Drive } from "../types/media";
-import { DRIVE_EVENTS, type DrivesChanged } from "../types/ipc";
 import { toCvError } from "./errors";
+import { subscribe } from "./events";
 
 /**
  * Las unidades montadas ahora mismo.
@@ -55,12 +55,8 @@ export async function detectCamera(mount: string): Promise<string | null> {
  * Devuelve el `unlisten`, que hay que llamar: un oyente suelto sobrevive
  * al componente que lo creó.
  */
-export async function subscribeToDrives(
-  onChanged: (drives: Drive[]) => void,
-): Promise<UnlistenFn> {
-  return listen<DrivesChanged>(DRIVE_EVENTS.changed, (event) => {
-    onChanged(event.payload.drives);
-  });
+export function subscribeToDrives(onChanged: (drives: Drive[]) => void): Promise<UnlistenFn> {
+  return subscribe({ "drives:changed": ({ drives }) => onChanged(drives) });
 }
 
 /**

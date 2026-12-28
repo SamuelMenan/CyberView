@@ -7,19 +7,18 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UnlistenFn } from "@tauri-apps/api/event";
 
 import type { ImportPlan, Verification } from "../types/import";
-import {
-  IMPORT_EVENTS,
-  type ImportError,
-  type ImportFile,
-  type ImportFinished,
-  type ImportProgress,
-  type Resolution,
+import type {
+  ImportError,
+  ImportFile,
+  ImportFinished,
+  ImportProgress,
+  Resolution,
 } from "../types/importRun";
 import { toCvError } from "./errors";
-import { listenAll } from "./events";
+import { subscribeToJob } from "./events";
 
 /**
  * El nivel 3 de duplicados: mira el contenido, no el reloj.
@@ -96,34 +95,14 @@ export async function cancelImport(planId: string): Promise<boolean> {
   }
 }
 
-/**
- * Escucha los cuatro eventos de una importación.
- *
- * Mismo patrón que el escaneo, y por el mismo motivo: los eventos de
- * Tauri son globales y hay que filtrar por `planId`. Aquí la carrera no
- * existe —`execute_import` no puede empezar antes de que el llamante
- * tenga el id, porque el id ya lo tenía— así que se suscribe con el id
- * en la mano y sin buffer.
- */
-export async function subscribeToImport(
-  planId: string,
-  handlers: ImportHandlers,
-): Promise<UnlistenFn> {
-  const mine =
-    <T extends { planId: string }>(handler?: (event: T) => void) =>
-    (payload: T) => {
-      if (payload.planId !== planId) return;
-      handler?.(payload);
-    };
-
-  const unlisteners = await listenAll([
-    listen<ImportFile>(IMPORT_EVENTS.file, (e) => mine(handlers.onFile)(e.payload)),
-    listen<ImportProgress>(IMPORT_EVENTS.progress, (e) => mine(handlers.onProgress)(e.payload)),
-    listen<ImportError>(IMPORT_EVENTS.error, (e) => mine(handlers.onError)(e.payload)),
-    listen<ImportFinished>(IMPORT_EVENTS.finished, (e) => mine(handlers.onFinished)(e.payload)),
-  ]);
-
-  return () => {
-    for (const unlisten of unlisteners) unlisten();
-  };
+/** Escucha una copia. El identificador ya se conoce: es el del plan. */
+export async function subscribeToImport(planId: string, handlers: ImportHandlers): Promise<UnlistenFn> {
+  const job = await subscribeToJob("planId", {
+    "import:file": handlers.onFile,
+    "import:progress": handlers.onProgress,
+    "import:error": handlers.onError,
+    "import:finished": handlers.onFinished,
+  });
+  job.attach(planId);
+  return job.unlisten;
 }

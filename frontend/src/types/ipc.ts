@@ -8,16 +8,6 @@
 
 import type { Drive, MediaItem, ScanTotals } from "./media";
 
-/** Los nombres de evento, en un solo sitio para no escribirlos a mano. */
-export const SCAN_EVENTS = {
-  started: "scan:started",
-  batch: "scan:batch",
-  progress: "scan:progress",
-  finished: "scan:finished",
-  camera: "scan:camera",
-  error: "scan:error",
-} as const;
-
 export interface ScanStarted {
   scanId: string;
   root: string;
@@ -81,10 +71,6 @@ export interface CvErrorPayload {
  * cuando el conjunto cambia (`PLAN.md` §6). Misma advertencia que arriba:
  * si cambia el payload, se cambia en los dos sitios.
  */
-
-export const DRIVE_EVENTS = {
-  changed: "drives:changed",
-} as const;
 
 export interface DrivesChanged {
   drives: Drive[];

@@ -6,6 +6,7 @@ import { chooseFolder } from "../../services/dialog";
 import { defaultDestination } from "../../services/import";
 import { THUMB_STEPS, type ThumbStep } from "../../services/thumbs";
 import type { Theme } from "../../services/settings";
+import { useNotice } from "../../store/notice";
 import { useSettings } from "../../store/settings";
 import { STRINGS } from "../../strings";
 
@@ -77,7 +78,7 @@ export default function SettingsView() {
       .then((folder) => {
         if (folder !== null) setDestination(folder);
       })
-      .catch(() => {});
+      .catch(useNotice.getState().report);
   };
 
   return (

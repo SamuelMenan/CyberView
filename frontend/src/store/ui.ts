@@ -46,7 +46,7 @@ interface UiState {
   setCardInfoVisible: (visible: boolean) => void;
 }
 
-export const useUi = create<UiState>((set) => ({
+export const useUi = create<UiState>((set, get) => ({
   libraryScroll: null,
   view: "home",
   filter: "all",
@@ -63,10 +63,12 @@ export const useUi = create<UiState>((set) => ({
   },
   /* Elegir un filtro lleva a la biblioteca: pulsar PHOTOS desde la
    * pantalla de origen y no ir a ninguna parte sería desconcertante. */
-  setFilter: (filter) => set({ filter, view: "library" }),
+  setFilter: (filter) => {
+    set({ filter });
+    get().setView("library");
+  },
   setSearch: (search) => set({ search }),
   setStatusVisible: (visible) => set({ statusVisible: visible, ...(visible ? { filmstripVisible: false } : {}) }),
   setFilmstripVisible: (visible) => set({ filmstripVisible: visible, ...(visible ? { statusVisible: false } : {}) }),
   setCardInfoVisible: (visible) => set({ cardInfoVisible: visible }),
-
 }));

@@ -1,36 +1,18 @@
-/* La fachada del escaneo.
- *
- * Regla de CLAUDE.md: `services/` es la única capa que llama a
- * `invoke()`. Un componente que importe `@tauri-apps/api` es un bug.
- *
- * # Por qué se suscribe a un escaneo y no a un evento
- *
- * Los eventos de Tauri son globales: `scan:batch` llega a todos los
- * oyentes, vengan del escaneo que vengan. Si la UI se suscribiera evento
- * a evento, un segundo escaneo arrancado antes de que el primero termine
- * —cambiar de carpeta a media carga, que es lo normal— mezclaría los
- * archivos de los dos en la misma cuadrícula.
- *
- * Por eso lo que se exporta es `subscribeToScan(scanId, …)`: filtra por
- * `scanId` y devuelve **un** `unlisten` que cierra los seis. Olvidarse
- * de uno es la fuga clásica de esta clase de API.
- */
+/* El escaneo. No devuelve los archivos: van llegando por avisos. */
 
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 import type { SupportedFormats } from "../types/media";
-import {
-  SCAN_EVENTS,
-  type ScanBatch,
-  type ScanCamera,
-  type ScanError,
-  type ScanFinished,
-  type ScanProgress,
-  type ScanStarted,
+import type {
+  ScanBatch,
+  ScanCamera,
+  ScanError,
+  ScanFinished,
+  ScanProgress,
+  ScanStarted,
 } from "../types/ipc";
 import { toCvError } from "./errors";
-import { listenAll } from "./events";
+import { subscribeToJob, type JobSubscription } from "./events";
 
 export interface ScanHandlers {
   onStarted?: (event: ScanStarted) => void;
@@ -93,69 +75,14 @@ export async function getSupportedFormats(): Promise<SupportedFormats> {
   }
 }
 
-export interface ScanSubscription {
-  /** Fija a qué escaneo pertenece esta suscripción y entrega lo guardado. */
-  attach: (scanId: string) => void;
-  /** Cierra los seis oyentes. */
-  unlisten: UnlistenFn;
-}
-
-/**
- * Escucha los seis eventos y **luego** decide de qué escaneo son.
- *
- * # Por qué no recibe el `scanId`
- *
- * Porque todavía no existe. `scan_folder` lanza el recorrido y después
- * devuelve el id, así que entre una cosa y otra ya se están emitiendo
- * eventos. Suscribirse al recibir el id es llegar tarde: con una carpeta
- * de tres archivos el escaneo termina antes de que los seis `listen()`
- * completen su ida y vuelta, `scan:finished` se emite al vacío y la
- * pantalla se queda en SCANNING para siempre.
- *
- * Así que el orden se invierte: primero se escucha, después se arranca.
- * Lo que llegue antes de saber el id se guarda, y `attach(scanId)` lo
- * entrega de golpe y en orden.
- *
- * Solo se retiene lo del escaneo al que uno acaba atado; lo de cualquier
- * otro se descarta al adjuntar, así que el buffer no puede crecer con
- * correo ajeno.
- */
-export function subscribeToScan(handlers: ScanHandlers): Promise<ScanSubscription> {
-  let scanId: string | null = null;
-  let pending: Array<() => void> = [];
-
-  /* Mientras no haya id, se encola. Cuando lo hay, se filtra. Un payload
-   * de otro escaneo se descarta en silencio: no es un error, es correo
-   * para otro. */
-  const route =
-    <T extends { scanId: string }>(handler?: (event: T) => void) =>
-    (payload: T) => {
-      if (scanId === null) {
-        pending.push(() => {
-          if (payload.scanId === scanId) handler?.(payload);
-        });
-        return;
-      }
-      if (payload.scanId !== scanId) return;
-      handler?.(payload);
-    };
-
-  return listenAll([
-    listen<ScanStarted>(SCAN_EVENTS.started, (e) => route(handlers.onStarted)(e.payload)),
-    listen<ScanBatch>(SCAN_EVENTS.batch, (e) => route(handlers.onBatch)(e.payload)),
-    listen<ScanProgress>(SCAN_EVENTS.progress, (e) => route(handlers.onProgress)(e.payload)),
-    listen<ScanFinished>(SCAN_EVENTS.finished, (e) => route(handlers.onFinished)(e.payload)),
-    listen<ScanCamera>(SCAN_EVENTS.camera, (e) => route(handlers.onCamera)(e.payload)),
-    listen<ScanError>(SCAN_EVENTS.error, (e) => route(handlers.onError)(e.payload)),
-  ]).then((unlisteners) => ({
-    attach: (id: string) => {
-      scanId = id;
-      const queued = pending;
-      pending = [];
-      for (const deliver of queued) deliver();
-    },
-    unlisten: () => {
-      for (const unlisten of unlisteners) unlisten();
-    },
-  }));
+/** Escucha un escaneo. Se llama ANTES de arrancarlo; ver `subscribeToJob`. */
+export function subscribeToScan(handlers: ScanHandlers): Promise<JobSubscription> {
+  return subscribeToJob("scanId", {
+    "scan:started": handlers.onStarted,
+    "scan:batch": handlers.onBatch,
+    "scan:progress": handlers.onProgress,
+    "scan:finished": handlers.onFinished,
+    "scan:camera": handlers.onCamera,
+    "scan:error": handlers.onError,
+  });
 }

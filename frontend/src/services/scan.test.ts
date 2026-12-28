@@ -17,7 +17,10 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invoke(
 vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => listen(...args) }));
 
 const { cancelScan, scanFolder, subscribeToScan } = await import("./scan");
-const { SCAN_EVENTS } = await import("../types/ipc");
+const SCAN_EVENTS = {
+  started: "scan:started", batch: "scan:batch", progress: "scan:progress",
+  finished: "scan:finished", camera: "scan:camera", error: "scan:error",
+};
 
 /** Guarda el handler de cada evento para poder dispararlos a mano. */
 type Emit = (event: string, payload: unknown) => void;

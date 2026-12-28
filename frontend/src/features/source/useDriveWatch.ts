@@ -71,6 +71,7 @@ export function useDriveWatch(): void {
       .then((drives) => {
         if (!receivedEvent) update(drives);
       })
+      /* Se queda sin tarjetas hasta el próximo aviso, que llega solo. */
       .catch(() => {});
 
     return () => {

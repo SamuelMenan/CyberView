@@ -4,13 +4,6 @@
  * y por la misma razón: se emite una vez por archivo fallido.
  */
 
-export const IMPORT_EVENTS = {
-  file: "import:file",
-  progress: "import:progress",
-  error: "import:error",
-  finished: "import:finished",
-} as const;
-
 export type FileOutcome = "copied" | "skipped" | "failed";
 
 /** Lo que la interfaz decide para un conflicto. */

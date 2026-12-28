@@ -19,6 +19,7 @@ function start(begin: () => Promise<string>, label: string): Promise<void> {
     const previous = activeId ?? useLibrary.getState().scanId;
     activeId = null;
     stopListening();
+    /* Que el anterior ya no exista es justo lo que se buscaba. */
     if (previous) await cancelScan(previous).catch(() => false);
     if (ticket !== revision) return;
     const current = () => ticket === revision;
@@ -55,6 +56,7 @@ function start(begin: () => Promise<string>, label: string): Promise<void> {
       throw error;
     }
   });
+  /* El fallo ya se ha avisado arriba; esto solo ordena los turnos. */
   pending = operation.catch(() => {});
   return operation;
 }

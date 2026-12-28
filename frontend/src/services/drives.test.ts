@@ -17,7 +17,6 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invoke(
 vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => listen(...args) }));
 
 const { cameraCards, listDrives, subscribeToDrives } = await import("./drives");
-const { DRIVE_EVENTS } = await import("../types/ipc");
 
 function drive(patch: Partial<Drive> = {}): Drive {
   return {
@@ -100,7 +99,7 @@ describe("subscribeToDrives", () => {
     const seen: Drive[][] = [];
     await subscribeToDrives((drives) => seen.push(drives));
 
-    expect(listen).toHaveBeenCalledWith(DRIVE_EVENTS.changed, expect.any(Function));
+    expect(listen).toHaveBeenCalledWith("drives:changed", expect.any(Function));
 
     const card = drive();
     captured.fire?.({ payload: { drives: [card] } });
