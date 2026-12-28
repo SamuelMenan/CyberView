@@ -1,0 +1,50 @@
+import type { ExifData, MediaMeta, MetaLabels } from "../../types/metadata";
+import { STRINGS } from "../../strings";
+
+function Pair({ label, value }: { label: string; value?: string | null }) {
+  return value ? <><dt>{label}</dt><dd>{value}</dd></> : null;
+}
+
+/** File, capture and exposure data stay attached to the selected photograph. */
+export default function PhotoDetails({ meta, labels, fields }: {
+  meta: MediaMeta;
+  labels: MetaLabels;
+  fields: NonNullable<ExifData["fields"]>;
+}) {
+  const field = (tag: string) => fields.find((entry) => entry.tag === tag)?.value;
+  const shooting = [
+    [STRINGS.meta.lens, field("LensModel")],
+    [STRINGS.meta.focalEquivalent, field("FocalLengthIn35mmFilm")],
+    [STRINGS.meta.compensation, field("ExposureBiasValue")],
+    [STRINGS.meta.whiteBalance, field("WhiteBalance")],
+    [STRINGS.meta.metering, field("MeteringMode")],
+    [STRINGS.meta.flash, field("Flash")],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  return (
+    <div className="side-details">
+      {[meta.iso, meta.shutter, meta.aperture, meta.focal].some(Boolean) && (
+        <section>
+          <h3 className="photo-detail-title">{STRINGS.meta.exposure}</h3>
+          <dl className="photo-detail-list cv-well cv-in">
+            <Pair label={labels.iso} value={meta.iso} />
+            <Pair label={labels.shutter} value={meta.shutter} />
+            <Pair label={labels.aperture} value={meta.aperture} />
+            <Pair label={labels.focal} value={field("FocalLength") ?? meta.focal} />
+          </dl>
+        </section>
+      )}
+      {(meta.date || meta.resolution || shooting.length > 0) && (
+        <section>
+          <h3 className="photo-detail-title">{STRINGS.meta.capture}</h3>
+          <dl className="photo-detail-list cv-well cv-in">
+            <Pair label={labels.date} value={[meta.date, meta.time].filter(Boolean).join(" · ")} />
+            <Pair label={labels.resolution} value={[meta.resolution, meta.megapixels].filter(Boolean).join(" · ")} />
+            {shooting.map(([label, value]) => (
+              <Pair key={label} label={label} value={value} />
+            ))}
+          </dl>
+        </section>
+      )}
+    </div>
+  );
+}

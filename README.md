@@ -119,7 +119,7 @@ npm run tauri build    # instalador de Windows
 Comprobaciones, las cuatro que tienen que estar en verde:
 
 ```bash
-npx tsc --noEmit
+npm run typecheck
 npm test
 cargo test   --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings

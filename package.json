@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "look": "node tools/look.mjs",
-    "look:save": "node tools/look.mjs save",
-    "preview": "vite preview",
+    "dev": "vite frontend",
+    "typecheck": "tsc --noEmit -p frontend",
+    "build": "npm run typecheck && vite build frontend",
+    "test": "vitest run --root frontend",
+    "test:watch": "vitest --root frontend",
+    "look": "node frontend/tools/look.mjs",
+    "look:save": "node frontend/tools/look.mjs save",
+    "preview": "vite preview frontend",
     "tauri": "tauri"
   },
   "dependencies": {

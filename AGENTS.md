@@ -73,7 +73,7 @@ no box — outside the outline there is no window at all.
 The cost is a hard, aliased edge, because GDI does not antialias a region.
 That is not a defect to hide; it is what the era looked like.
 
-The points come from the frontend: `ShellFrame` flattens the very `<path>`
+The points come from the frontend: `Casing` flattens the very `<path>`
 it draws and sends it over. Reimplementing those curves in Rust would give
 two silhouettes that drift apart the first time anyone edits one.
 
@@ -117,7 +117,8 @@ Reference docs, read on demand — do not load unless relevant to the task:
 ```bash
 npm run tauri dev                                    # dev with HMR
 npm run tauri build                                  # Windows installer
-npx tsc --noEmit                                     # typecheck
+npm run typecheck                                    # typecheck
+npm run look                                         # compare every screen with the approved captures
 npm test                                             # vitest
 cargo test   --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
@@ -255,5 +256,5 @@ No network. No accounts. No cloud. No AI. No telemetry. No auto-updater.
 - Work in small, reviewable units. Stop and report rather than pushing
   through an ambiguous decision.
 - UI copy is English (`ALL MEDIA`, `IMPORT`, `SCAN COMPLETE`), centralized
-  in `src/strings.ts`. No hardcoded user-facing strings in components.
+  in `frontend/src/strings.ts`. No hardcoded user-facing strings in components.
   Spanish is added later from that file.

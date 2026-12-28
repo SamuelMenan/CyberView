@@ -26,7 +26,7 @@ fn root() -> PathBuf {
 /// Todo el TypeScript de producción, sin comentarios de bloque.
 fn typescript() -> String {
     let mut all = String::new();
-    for entry in walkdir::WalkDir::new(root().join("src")).into_iter().flatten() {
+    for entry in walkdir::WalkDir::new(root().join("frontend/src")).into_iter().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         if name.contains(".test.") || !(name.ends_with(".ts") || name.ends_with(".tsx")) {
             continue;
