@@ -111,6 +111,10 @@ pub fn plan(
             continue;
         };
 
+        if entry.status == ImportStatus::Conflict {
+            point_to_existing_copy(&mut entry, &claimed);
+        }
+
         if !claimed.insert(paths::key(&entry.destination)) {
             let Some(renamed) = give_own_name(entry, &mut claimed) else {
                 totals.skipped += 1;
@@ -173,6 +177,28 @@ fn give_own_name(mut entry: ImportEntry, claimed: &mut HashSet<String>) -> Optio
         return Some(entry);
     }
     None
+}
+
+/// Si este archivo ya se importó con otro número, el plan apunta a esa copia
+/// y no a la foto distinta que ocupa el nombre original.
+fn point_to_existing_copy(entry: &mut ImportEntry, claimed: &HashSet<String>) {
+    for attempt in 2..=layout::MAX_KEEP_BOTH {
+        let candidate =
+            entry.destination.with_file_name(layout::keep_both_name(&entry.file_name, attempt));
+        let Some(existing) = look_at(&candidate) else {
+            return;
+        };
+
+        let status = classify(entry.size, entry.modified, Some(&existing));
+        if status == ImportStatus::IdenticalDuplicate
+            && !claimed.contains(&paths::key(&candidate))
+        {
+            entry.destination = candidate;
+            entry.existing = Some(existing);
+            entry.status = status;
+            return;
+        }
+    }
 }
 
 fn look_at(path: &Path) -> Option<ExistingFile> {
@@ -427,6 +453,28 @@ mod tests {
         }
 
         assert_eq!(run(&sources, &out).totals.duplicates, 2);
+    }
+
+    /// Reimportar solo una de dos fotos con el mismo nombre: su copia es la
+    /// `(2)`. Si saliera como conflicto, REPLACE pisaría a la otra foto.
+    #[test]
+    fn a_photo_already_imported_under_another_name_is_a_duplicate() {
+        let fx = Fixture::new();
+        let sources = [fx.file("100/DSC1.JPG", 10), fx.file("101/DSC1.JPG", 20)];
+        let out = fx.root.join("out");
+        for entry in run(&sources, &out).entries {
+            crate::import::copier::copy_file(
+                &entry.source,
+                &entry.destination,
+                crate::import::copier::Placement::KeepBoth,
+                &std::sync::atomic::AtomicBool::new(false),
+            )
+            .unwrap();
+        }
+
+        let plan = run(&sources[1..], &out);
+        assert_eq!(plan.entries[0].status, ImportStatus::IdenticalDuplicate);
+        assert!(plan.entries[0].destination.ends_with("DSC1 (2).JPG"));
     }
 
     #[test]
