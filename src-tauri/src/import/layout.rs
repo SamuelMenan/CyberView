@@ -105,13 +105,31 @@ pub fn sanitize(value: &str) -> Option<String> {
 pub fn render(template: &str, ctx: &LayoutContext) -> PathBuf {
     let mut path = PathBuf::new();
 
-    for segment in template.split('/').filter(|s| !s.trim().is_empty()) {
+    for segment in split_name(template).0.split('/').filter(|s| !s.trim().is_empty()) {
         if let Some(rendered) = render_segment(segment, ctx) {
             path.push(rendered);
         }
     }
 
     path
+}
+
+/// Si el último tramo lleva `{name}`, no es una carpeta: es cómo se llamará
+/// el archivo.
+fn split_name(template: &str) -> (&str, Option<&str>) {
+    let (folders, last) = template.rsplit_once('/').unwrap_or(("", template));
+    if last.contains("{name}") { (folders, Some(last)) } else { (template, None) }
+}
+
+/// Con qué nombre se guarda. El de la cámara, salvo que la plantilla diga otro
+/// y haya una fecha con la que hacerlo.
+pub fn render_name(template: &str, ctx: &LayoutContext, dated: bool, file_name: &str) -> String {
+    match split_name(template).1 {
+        Some(pattern) if dated => {
+            render_segment(&pattern.replace("{name}", file_name), ctx).unwrap_or_else(|| file_name.to_string())
+        }
+        _ => file_name.to_string(),
+    }
 }
 
 fn render_segment(segment: &str, ctx: &LayoutContext) -> Option<String> {
@@ -323,5 +341,18 @@ mod tests {
         assert_eq!(render("//{year}///{type}//", &c), PathBuf::from("2012").join("Photos"));
         assert_eq!(render("", &c), PathBuf::from(""));
         assert!(is_contained(&render("{year}/{camera}/{type}", &c)));
+    }
+
+    #[test]
+    fn a_name_can_carry_its_date() {
+        let c = ctx();
+        let template = "{year}/{date} {name}";
+        let day = format!("{:04}-{:02}-{:02}", c.year, c.month, c.day);
+        assert_eq!(render(template, &c), PathBuf::from("2012"));
+        assert_eq!(render_name(template, &c, true, "DSC1.JPG"), format!("{day} DSC1.JPG"));
+        /* Sin fecha conocida, el suyo: `1970-01-01` sería mentira. */
+        assert_eq!(render_name(template, &c, false, "DSC1.JPG"), "DSC1.JPG");
+        assert_eq!(render_name("{year}/{type}", &c, true, "DSC1.JPG"), "DSC1.JPG");
+        assert_eq!(render("{date} {name}", &c), PathBuf::new());
     }
 }

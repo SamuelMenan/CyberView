@@ -86,6 +86,31 @@ pub fn show_properties(_app: &AppHandle, path: &Path) -> CvResult<()> {
     Err(CvError::UnsupportedFormat { path: path.to_path_buf() })
 }
 
+/// Las lleva el ratón hasta otro programa. No vuelve hasta que se sueltan.
+#[cfg(windows)]
+pub fn drag_out(window: &tauri::WebviewWindow, paths: Vec<PathBuf>) -> CvResult<()> {
+    for path in &paths {
+        media(path)?;
+    }
+    let (send, receive) = std::sync::mpsc::channel();
+    let owner = window.clone();
+    window
+        .run_on_main_thread(move || {
+            let done = owner
+                .hwnd()
+                .map_err(|e| CvError::Unexpected { detail: Some(e.to_string()) })
+                .and_then(|hwnd| crate::window::drag::copy_out(windows::Win32::Foundation::HWND(hwnd.0), &paths));
+            let _ = send.send(done);
+        })
+        .map_err(|e| CvError::Unexpected { detail: Some(e.to_string()) })?;
+    receive.recv().unwrap_or(Ok(()))
+}
+
+#[cfg(not(windows))]
+pub fn drag_out(_window: &tauri::WebviewWindow, _paths: Vec<PathBuf>) -> CvResult<()> {
+    Ok(())
+}
+
 /// Guarda en Imágenes lo que se ve en el segundo `at`. Devuelve dónde.
 pub fn snapshot(app: &AppHandle, path: &Path, at: f64) -> CvResult<PathBuf> {
     if media(path)? != MediaKind::Video {

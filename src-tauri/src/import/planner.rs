@@ -182,8 +182,7 @@ pub fn plan(
 /// lo que se encuentra al importar la tarjeta por segunda vez.
 fn give_own_name(mut entry: ImportEntry, claimed: &mut HashSet<String>) -> Option<ImportEntry> {
     for attempt in 2..=layout::MAX_KEEP_BOTH {
-        let candidate =
-            entry.destination.with_file_name(layout::keep_both_name(&entry.file_name, attempt));
+        let candidate = numbered(&entry.destination, attempt);
         if claimed.contains(&paths::key(&candidate)) {
             continue;
         }
@@ -207,8 +206,7 @@ fn give_own_name(mut entry: ImportEntry, claimed: &mut HashSet<String>) -> Optio
 /// y no a la foto distinta que ocupa el nombre original.
 fn point_to_existing_copy(entry: &mut ImportEntry, claimed: &HashSet<String>) {
     for attempt in 2..=layout::MAX_KEEP_BOTH {
-        let candidate =
-            entry.destination.with_file_name(layout::keep_both_name(&entry.file_name, attempt));
+        let candidate = numbered(&entry.destination, attempt);
         let Some(existing) = look_at(&candidate) else {
             return;
         };
@@ -223,6 +221,12 @@ fn point_to_existing_copy(entry: &mut ImportEntry, claimed: &HashSet<String>) {
             return;
         }
     }
+}
+
+/// El nombre del destino con su número, que puede no ser el de la cámara.
+fn numbered(destination: &Path, attempt: u32) -> PathBuf {
+    let name = destination.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
+    destination.with_file_name(layout::keep_both_name(&name, attempt))
 }
 
 fn look_at(path: &Path) -> Option<ExistingFile> {
@@ -245,18 +249,17 @@ fn describe(source: &Path, root: &Path, template: &str) -> Option<ImportEntry> {
      * hace que una foto de 2012 aterrice en 2012 y no en la carpeta de
      * hoy, que es el motivo entero de leer EXIF aquí. */
     let data = exif::read(source);
-    let (year, month, day) = date_parts(data.taken_at.as_deref()).unwrap_or((1970, 1, 1));
+    let date = date_parts(data.taken_at.as_deref());
+    let (year, month, day) = date.unwrap_or((1970, 1, 1));
 
-    let relative = layout::render(
-        template,
-        &LayoutContext {
-            year,
-            month,
-            day,
-            kind: formats::kind_for_path(source),
-            camera: data.model.clone(),
-        },
-    );
+    let context = LayoutContext {
+        year,
+        month,
+        day,
+        kind: formats::kind_for_path(source),
+        camera: data.model.clone(),
+    };
+    let relative = layout::render(template, &context);
 
     /* El cinturón sobre los tirantes de `sanitize`. Si alguna vez una
      * ruta se saliera, aquí muere en vez de acabar en una copia. */
@@ -264,7 +267,8 @@ fn describe(source: &Path, root: &Path, template: &str) -> Option<ImportEntry> {
         return None;
     }
 
-    let destination = root.join(&relative).join(&file_name);
+    let destination =
+        root.join(&relative).join(layout::render_name(template, &context, date.is_some(), &file_name));
     let existing = look_at(&destination);
 
     let status = classify(metadata.len(), modified, existing.as_ref());
@@ -332,6 +336,33 @@ mod tests {
 
     fn run(sources: &[PathBuf], dest: &Path) -> ImportPlan {
         plan(sources, dest, layout::DEFAULT_TEMPLATE, "plan-0".to_string(), &mut ()).unwrap()
+    }
+
+    /// La cámara volvió a empezar por el 1: dos días, dos `DSC1.JPG`.
+    #[test]
+    fn dated_names_keep_two_days_apart_and_are_recognised_again() {
+        let fx = TempRoot::new("plan");
+        let sources = [fx.sized("card/100/DSC1.JPG", 10), fx.sized("card/101/DSC1.JPG", 20)];
+        for (path, days) in sources.iter().zip([15_000, 15_001]) {
+            let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(days * 86_400 + 43_200);
+            fs::File::options().write(true).open(path).unwrap().set_modified(time).unwrap();
+        }
+        let dest = fx.path().join("out");
+        let go = || plan(&sources, &dest, "{date} {name}", "plan-0".into(), &mut ()).unwrap();
+
+        let first = go();
+        let names: Vec<_> =
+            first.entries.iter().map(|e| e.destination.strip_prefix(&dest).unwrap().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["2011-01-26 DSC1.JPG", "2011-01-27 DSC1.JPG"]);
+        assert_eq!(first.entries[0].file_name, "DSC1.JPG");
+
+        for entry in &first.entries {
+            crate::import::copier::copy_file(
+                &entry.source, &entry.destination, crate::import::copier::Placement::KeepBoth, false,
+                &std::sync::atomic::AtomicBool::new(false),
+            ).unwrap();
+        }
+        assert_eq!(go().totals.duplicates, 2);
     }
 
     #[test]

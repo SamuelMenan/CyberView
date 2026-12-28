@@ -375,6 +375,9 @@ export const STRINGS = {
     sounds: "SOUNDS",
     soundsHint: "When a card connects or a copy ends.",
     largeTextHint: "Scales the whole device, not just the type.",
+    cards: "WHEN A CAMERA CARD CONNECTS",
+    cardsAsk: "SHOW IT",
+    cardsOpen: "OPEN IT",
   },
 
   /* La ficha del archivo. Dos títulos: con datos de cámara es
@@ -471,6 +474,8 @@ export const STRINGS = {
       "{type}": "PHOTOS AND VIDEOS",
     },
     check: "CHECK EVERY COPY",
+    dated: "DATE IN FILE NAMES",
+    datedHint: "2012-09-13 DSC00003.JPG",
     checked: "EVERY COPY WAS COMPARED WITH THE CARD",
     openFolder: "OPEN FOLDER",
     reading: "READING",

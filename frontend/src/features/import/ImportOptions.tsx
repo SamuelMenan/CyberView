@@ -6,7 +6,7 @@ const S = STRINGS.import;
 
 /** Cómo se reparten las carpetas, y si se relee cada copia. */
 export default function ImportOptions({ disabled }: { disabled: boolean }) {
-  const { layout, verifyCopies, change } = useSettings();
+  const { layout, datedNames, verifyCopies, change } = useSettings();
   return (
     <div className="import-options">
       <label className="import-option">
@@ -14,6 +14,11 @@ export default function ImportOptions({ disabled }: { disabled: boolean }) {
           onChange={(event) => change({ layout: event.target.value as Layout })}>
           {LAYOUTS.map((value) => <option key={value} value={value}>{S.layouts[value]}</option>)}
         </select>
+      </label>
+      <label className="import-option" title={S.datedHint}>
+        <input type="checkbox" className="import-check cv-in" checked={datedNames} disabled={disabled}
+          onChange={(event) => change({ datedNames: event.target.checked })} />
+        <span className="cv-well-key">{S.dated}</span>
       </label>
       <label className="import-option">
         <input type="checkbox" className="import-check cv-in" checked={verifyCopies} disabled={disabled}

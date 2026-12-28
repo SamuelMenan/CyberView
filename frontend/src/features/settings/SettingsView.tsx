@@ -53,6 +53,8 @@ export default function SettingsView() {
   const sounds = useSettings((s) => s.sounds);
   const setSounds = useSettings((s) => s.setSounds);
   const setDestination = useSettings((s) => s.setDestination);
+  const openCards = useSettings((s) => s.openCards);
+  const change = useSettings((s) => s.change);
 
   /* La sugerencia de Rust, solo para enseñarla mientras no haya elección.
    * No se guarda: guardarla convertiría una sugerencia en una decisión
@@ -195,6 +197,19 @@ export default function SettingsView() {
         </div>
         {/* La invariante, dicha donde importa. */}
         <p className="settings-hint">{STRINGS.settings.destinationHint}</p>
+      </section>
+
+      <section className="settings-group">
+        <h2 className="settings-key">{STRINGS.settings.cards}</h2>
+        <div className="settings-row cv-well" role="radiogroup" aria-label={STRINGS.settings.cards}>
+          {[false, true].map((value) => (
+            <label key={String(value)} className="cv-chk">
+              <input type="radio" name="cv-cards" checked={value === openCards} onChange={() => change({ openCards: value })} />
+              <span className="cv-rad-box" aria-hidden="true" />
+              {value ? STRINGS.settings.cardsOpen : STRINGS.settings.cardsAsk}
+            </label>
+          ))}
+        </div>
       </section>
     </div>
   );

@@ -60,6 +60,7 @@ pub fn run() {
             commands::drives::list_drives,
             commands::drives::detect_camera,
             commands::files::copy_files,
+            commands::files::drag_files,
             commands::files::show_in_folder,
             commands::files::open_externally,
             commands::files::show_properties,

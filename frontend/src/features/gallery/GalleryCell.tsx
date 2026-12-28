@@ -56,6 +56,7 @@ function GalleryCell({
   turns = 0,
   onSelect,
   onOpen,
+  onCarry,
 }: {
   name: string;
   meta?: string;
@@ -96,6 +97,8 @@ function GalleryCell({
    * referencia un clic marca y un doble clic entra, como en cualquier
    * explorador de 2004. */
   onOpen?: (id: string) => void;
+  /** Se la llevan arrastrando fuera de la ventana. */
+  onCarry?: (id: string) => void;
 }) {
   const [head, tail] = splitName(name);
   const classes = ["cell"];
@@ -111,6 +114,9 @@ function GalleryCell({
       aria-pressed={state === "selected"}
       onClick={({ ctrlKey, metaKey, shiftKey }) => onSelect?.(id ?? "", shiftKey ? "range" : ctrlKey || metaKey ? "add" : "one")}
       onDoubleClick={() => onOpen?.(id ?? "")}
+      draggable={onCarry !== undefined}
+      /* El del navegador no lleva rutas: se para, y sigue el de Windows. */
+      onDragStart={(event) => { event.preventDefault(); onCarry?.(id ?? ""); }}
       /* La celda ya era enfocable, así que tiene que responder al teclado
        * o el foco lleva a un sitio donde no se puede hacer nada. Espacio
        * además se previene: en un elemento enfocable desplaza la página.

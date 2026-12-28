@@ -36,6 +36,10 @@ import { THUMB_STEPS, type ThumbStep } from "./thumbs";
 export const LAYOUTS = ["{year}/{month}/{type}", "{year}/{date}", "{date}", "{camera}/{date}", "{type}"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
+/** La plantilla entera: las carpetas y, si se pide, el nombre. */
+export const templateOf = ({ layout, datedNames }: Pick<Settings, "layout" | "datedNames">): string =>
+  (datedNames ? `${layout}/{date} {name}` : layout);
+
 /** Sistema sigue a Windows; los otros dos mandan sobre él. */
 export type Theme = "system" | "light" | "dark";
 
@@ -66,6 +70,10 @@ export interface Settings {
   continuous: boolean;
   alwaysOnTop: boolean;
   layout: Layout;
+  /** Con la fecha delante: las cámaras vuelven a empezar por el 1. */
+  datedNames: boolean;
+  /** Una cámara recién conectada se abre sola. */
+  openCards: boolean;
   /** Releer cada copia y compararla con el original. */
   verifyCopies: boolean;
 }
@@ -84,6 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   continuous: false,
   alwaysOnTop: false,
   layout: LAYOUTS[0],
+  datedNames: false,
+  openCards: false,
   verifyCopies: false,
 };
 
@@ -93,7 +103,7 @@ function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
   return allowed.find((entry) => entry === value) ?? fallback;
 }
 
-const SWITCHES = ["sounds", "largeText", "sortReversed", "groupByDay", "repeat", "shuffle", "continuous", "alwaysOnTop", "verifyCopies"] as const;
+const SWITCHES = ["sounds", "largeText", "sortReversed", "groupByDay", "repeat", "shuffle", "continuous", "alwaysOnTop", "verifyCopies", "datedNames", "openCards"] as const;
 
 function isTheme(value: unknown): value is Theme {
   return value === "system" || value === "light" || value === "dark";

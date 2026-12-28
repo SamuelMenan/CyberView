@@ -54,5 +54,5 @@ export function useVirtualGrid(count: number, step: ThumbStep, initialOffset = 0
       : cellWidth * 0.75 + (3 + LABEL_DU + 3 * 2 + GAP_DU) * metrics.unit,
     overscan: 5,
   });
-  return { scrollRef, rows, columns, gap, cellWidth, width: metrics.width, pixels: metrics.pixels, virtualizer };
+  return { element, scrollRef, rows, columns, gap, cellWidth, width: metrics.width, pixels: metrics.pixels, virtualizer };
 }

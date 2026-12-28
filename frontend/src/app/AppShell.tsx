@@ -16,6 +16,7 @@ import { Outlet } from "../ui/Outlet";
 import { usePointerLight } from "../ui/usePointerLight";
 import Toolbar from "../shell/chrome/Toolbar";
 import StageHeader from "../shell/stage/StageHeader";
+import { useAutoOpen } from "../features/source/useAutoOpen";
 import { useDriveWatch } from "../features/source/useDriveWatch";
 import { useDropTarget } from "../features/source/useDropTarget";
 import { usePicturePrefetch } from "../features/viewer/usePicture";
@@ -79,7 +80,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
    * nadie tiene por qué tener.
    *
    * Los errores se muestran en Notice sobre el escenario. */
-  const { openDropped } = useScan();
+  const { openDropped, openSource } = useScan();
+  useAutoOpen(openSource);
   const drop = useDropTarget(useCallback((paths) => void openDropped(paths), [openDropped]));
 
   /* El chasis está ENTERO desde el primer segundo.

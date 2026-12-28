@@ -52,6 +52,8 @@ sysinfo = { version = "0.39", default-features = false, features = ["disk"] }
 # que es la misma imagen que enseña el Explorador. La alternativa era
 # ffmpeg, +80 MB de instalador, descartada en PLAN.md §8.
 [target.'cfg(windows)'.dependencies]
+# Parte de `windows`, ya en el Cargo.lock: lo pide su macro `implement`.
+windows-core = "0.61"
 windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -71,6 +73,11 @@ windows = { version = "0.61", features = [
     "Win32_System_Variant",
     # Copiar fotos al portapapeles (window/clipboard.rs).
     "Win32_System_DataExchange",
+    # Arrastrar fotos fuera de la ventana (window/drag.rs).
+    "Win32_System_Ole",
+    "Win32_System_SystemServices",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell_Common",
     "Win32_System_Memory",
     # Media Foundation: convertir a H.264 un video que WebView2 no sabe
     # decodificar (media/transcode/). Los descodificadores son los del

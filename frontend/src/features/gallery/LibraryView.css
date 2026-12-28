@@ -55,6 +55,20 @@
 }
 
 
+/* Por qué día se va, al recorrer deprisa. */
+.library-when {
+  position: absolute;
+  z-index: 3;
+  right: calc(18 * var(--cv-u));
+  padding: calc(3 * var(--cv-u)) var(--cv-grid-2);
+  background: var(--cv-band);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* El rótulo de un día. Pulsarlo elige lo que se hizo ese día. */
 .library-day {
   display: flex;

@@ -19,7 +19,6 @@ import type {
   Resolution,
 } from "../types/importRun";
 import { toCvError } from "./errors";
-import type { Layout } from "./settings";
 import { subscribeToJob } from "./events";
 
 /**
@@ -60,7 +59,7 @@ export async function planImport(
   sources: string[],
   destination: string,
   onProgress: (event: ImportPlanning) => void,
-  template: Layout | null = null,
+  template: string | null = null,
 ): Promise<ImportPlan> {
   const job = await subscribeToJob("requestId", { "import:planning": onProgress });
   job.attach(requestId);

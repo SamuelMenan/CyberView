@@ -3,6 +3,7 @@ import { chooseFolder } from "../../services/dialog";
 import { toCvError } from "../../services/errors";
 import { cancelPlan, defaultDestination, planImport } from "../../services/import";
 import { useImportRun } from "../../store/importRun";
+import { templateOf } from "../../services/settings";
 import { useSettings } from "../../store/settings";
 import type { ImportPlan } from "../../types/import";
 import type { CvErrorPayload } from "../../types/ipc";
@@ -20,7 +21,7 @@ export function usePlan(items: MediaItem[]) {
   /* La carpeta de Ajustes; si no hay, la que sugiere Windows. Cambiarla
    * aquí vale para esta importación, no toca el ajuste. */
   const [destination, setDestination] = useState(() => useSettings.getState().destination);
-  const layout = useSettings((s) => s.layout);
+  const layout = useSettings(templateOf);
   /* Las rutas y no la lista: ponerle una estrella a una foto no cambia el
    * plan, y rehacerlo borraría el resultado que se está leyendo. */
   const paths = items.map((item) => item.path).join("\n");

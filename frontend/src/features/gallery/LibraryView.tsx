@@ -2,19 +2,24 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type CSSPrope
 import "./LibraryView.css";
 import GalleryBar from "./GalleryBar";
 import GalleryCell, { type Reach } from "./GalleryCell";
+import ScrollDay from "./ScrollDay";
 import SourceArt from "../shared/SourceArt";
 import { leaveFrom, useGalleryMotion, useMarkGlide } from "./useGalleryMotion";
 import { useGalleryKeys } from "./useGalleryKeys";
 import { useWheelSize } from "./useWheelSize";
 import { useVirtualGrid } from "./useVirtualGrid";
 import { capturedAt, useReel } from "../../store/useReel";
+import { dragFiles } from "../../services/drop";
 import { originalUrl } from "../../services/media";
 import { previewUrl, wholeThumbUrl } from "../../services/thumbs";
 import { useLibrary } from "../../store/library";
+import { useNotice } from "../../store/notice";
+import { targets } from "../../store/targets";
 import { useSelection } from "../../store/selection";
 import { useSettings } from "../../store/settings";
 import { useUi } from "../../store/ui";
 import { fadeRunway } from "../../ui/fadeEdges";
+import type { MediaItem } from "../../types/media";
 import { formatDay, formatDuration, formatSize, STRINGS } from "../../strings";
 import { rowAt, sectionsOf } from "../../utils/gridRows";
 
@@ -40,16 +45,19 @@ export default function LibraryView() {
   const setView = useUi((s) => s.setView);
 
   const contextKey = JSON.stringify([root, query, filter, step, order, minRating, onlyNew]);
-  const sections = useMemo(() => (grouped ? sectionsOf(items, (item) => {
+  const byDate = useSettings((s) => s.sortBy === "date");
+  const dayOf = useCallback((item: MediaItem) => {
+    const { detailed, details } = useLibrary.getState();
     const time = capturedAt(item, detailed ? details : null);
     return time === null ? STRINGS.gallery.unknownDay : formatDay(time);
-  }) : null),
+  }, []);
+  const sections = useMemo(() => (grouped ? sectionsOf(items, dayOf) : null),
   /* Las tandas de datos no mueven los días: solo la última. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [grouped, items, detailed]);
   const saved = useRef(useUi.getState().libraryScroll);
   const restored = useRef(false);
-  const { scrollRef, rows, columns, gap, cellWidth, width, pixels, virtualizer } = useVirtualGrid(items.length, step,
+  const { element, scrollRef, rows, columns, gap, cellWidth, width, pixels, virtualizer } = useVirtualGrid(items.length, step,
     saved.current?.key === contextKey ? saved.current.offset : 0, sections);
   useEffect(() => {
     if (restored.current || !virtualizer.scrollElement || width <= 0) return;
@@ -67,6 +75,12 @@ export default function LibraryView() {
       return () => cancelAnimationFrame(frame);
     }
   }, [virtualizer, columns, rows, width, contextKey, items, selectedId]);
+
+  const dayAt = useCallback((offset: number) => {
+    const line = rows[virtualizer.getVirtualItemForOffset(offset)?.index ?? 0];
+    if (!byDate || !line) return null;
+    return line.kind === "title" ? line.section.title : dayOf(items[line.start]);
+  }, [byDate, dayOf, items, rows, virtualizer]);
 
   const gallery = useRef<HTMLDivElement>(null);
   useGalleryMotion(gallery, JSON.stringify([root, filter]), virtualizer.getVirtualItems().length > 0);
@@ -110,6 +124,11 @@ export default function LibraryView() {
     extend(items.slice(Math.min(from, to), Math.max(from, to) + 1).map((item) => item.id), id);
   }, [items, select]);
   const onWheel = useWheelSize();
+  /* Si es una de las elegidas van todas; si no, solo ella. */
+  const carry = useCallback((id: string) => {
+    if (!useSelection.getState().chosen.has(id)) select(id);
+    void dragFiles(targets().map(({ path }) => path)).catch(useNotice.getState().report);
+  }, [select]);
   useGalleryKeys({ items, rows, choose, reveal, open });
   /* Con varios elegidos no hay una marca que viaje. */
   useMarkGlide(gallery, chosen.size > 0 ? null : selectedId);
@@ -185,6 +204,7 @@ export default function LibraryView() {
                     duration={durationOf(details.get(item.id)?.duration)}
                     onSelect={choose}
                     onOpen={open}
+                    onCarry={carry}
 
                     src={wholeThumbUrl(item.path, pixels)}
 
@@ -197,7 +217,7 @@ export default function LibraryView() {
           })}
           </div>
         </div>
-
+        <ScrollDay scroll={element} dayAt={dayAt} />
     </div>
   );
 }

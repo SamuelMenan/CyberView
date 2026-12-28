@@ -2,5 +2,7 @@
 //! mientras cambia de modo.
 
 pub mod clipboard;
+#[cfg(windows)]
+pub mod drag;
 pub mod shape;
 pub mod veil;

@@ -14,6 +14,11 @@ pub async fn copy_files(paths: Vec<PathBuf>) -> CvResult<()> {
 }
 
 #[tauri::command]
+pub async fn drag_files(window: tauri::WebviewWindow, paths: Vec<PathBuf>) -> CvResult<()> {
+    app::blocking(move || files::drag_out(&window, paths)).await
+}
+
+#[tauri::command]
 pub async fn show_in_folder(app: AppHandle, path: PathBuf) -> CvResult<()> {
     app::blocking(move || files::show_in_folder(&app, &path)).await
 }
