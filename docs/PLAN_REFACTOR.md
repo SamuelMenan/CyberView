@@ -1,5 +1,7 @@
 # Plan de refactorización de CyberView
 
+> **Histórico.** Describe el código antes del refactor de diciembre de 2026. Lo vigente está en [`CARCASA.md`](CARCASA.md) y en `PLAN.md` §3.
+
 Sale de [`AUDITORIA.md`](AUDITORIA.md); los códigos (C1, A3, M10…) son sus hallazgos.
 Estado: **propuesto, sin empezar**.
 

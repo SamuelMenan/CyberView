@@ -1,5 +1,7 @@
 # ShellFrame: guía de capas y registro de refactorización
 
+> **Histórico.** Describe el código antes del refactor de diciembre de 2026. Lo vigente está en [`CARCASA.md`](CARCASA.md) y en `PLAN.md` §3.
+
 Estado: **refactorización implementada; comprobación visual y nativa pendiente**. Actualizado: 24 de septiembre de 2026.
 
 Este documento tiene dos objetivos: explicar cómo se construye la carcasa actual y definir cómo dividir su código en piezas claras, conservando su forma, profundidad e interacción. La prioridad es poder localizar y modificar una parte del diseño sin tener que comprender todo `ShellFrame.tsx` a la vez.

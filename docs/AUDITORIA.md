@@ -50,7 +50,30 @@ Rama `refactor/backend`. El resto del documento describe el proyecto **antes** d
 | M8 | Confirmado y corregido: un vídeo de 90 fotogramas se quedaba en 16 si el sonido acababa antes |
 | M12, M13, M14 | `tests/contract.rs`, capa `app/`, piezas compartidas |
 
-Pendiente de M3: avisar de que falta espacio antes de empezar a copiar. Necesita pantalla, así que va con el frontend, igual que A3, A6, A7, M9, M10, M11, M15 y M16.
+## Estado del frontend tras el refactor
+
+Rama `refactor/frontend`. Con esto no queda ningún hallazgo abierto salvo lo que se dice abajo.
+
+| Resuelto | Cómo |
+|---|---|
+| La carcasa | Una sola pieza, `shell/casing/`, en vez de muchas cajas colocadas a mano. Guía en [`CARCASA.md`](CARCASA.md) |
+| A3 | La importación usa la carpeta de Ajustes |
+| A5 (progreso) | Preparar el plan dice cuánto lleva y se puede cancelar |
+| A6 | Solo se montan las filas visibles, y el avance no las repinta |
+| A7 | Un único dueño del tamaño de la ventana, `store/window.ts` |
+| M3 | Avisa antes de copiar si no cabe, y no deja empezar |
+| M9 | Cada tarjeta enseña su cámara |
+| M10, M11 | Capas en un solo sentido, vigiladas por un test; los datos de muestra no viajan en la versión final |
+| M14 (frontend) | Una sola forma de escuchar a Rust: `services/events.ts` |
+| M15 | Visor partido por responsabilidad y conectado sin buscar en el documento |
+| M16 | Memoria de fichas con límite; un vídeo lento se dice lento y no se convierte |
+| B1 a B4, B6 a B9 | Restos, CSS y textos muertos fuera; capas con nombre; icono de 58 kB; un solo final de línea |
+| B5 | Fuera el brillo de la barra de desplazamiento y los píxeles fijos |
+
+Se deja a propósito:
+- **Esquinas de `.tile` y `.rail-icon`** (B5): son carcasa, y `VISUAL.md` la quiere redondeada.
+- **Los dos cortes de ancho del visor** siguen en píxeles: CSS no admite variables ahí.
+- **El logo de la ventana pequeña** cae fuera de la silueta y solo asoma una raya de 1 o 2 píxeles. Ya era así; moverlo es una decisión de aspecto.
 
 ## Críticos
 

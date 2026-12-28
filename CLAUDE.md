@@ -105,6 +105,7 @@ the title strip. It is the identity of the top-left corner throughout.
 Reference docs, read on demand — do not load unless relevant to the task:
 - `PLAN.md` — architecture decisions and rationale
 - `SPEC.md` — full product specification
+- `docs/CARCASA.md` — how to change each part of the casing safely
 - `VISUAL.md` — the visual system as built: what each piece does, where it
   lives, and **what was tried and discarded**. Read it before touching
   anything visual; its last sections exist to stop the same three mistakes
@@ -203,6 +204,12 @@ invented. Light is canonical and decides visual questions.
 - **Rust owns the disk. React owns the screen.** No exceptions.
 - Zero filesystem logic in TypeScript. `services/` is the only layer that
   calls `invoke()`; components never call it directly.
+- Frontend imports go one way: `app` → `shell`, `features` → `ui` →
+  `store` → `services` → `utils` → `types`. `shell` and `features` do not
+  know each other. `layers.test.ts` enforces it.
+- Only `shell/casing/` places things in the window. A region fills its
+  slot and never positions itself. Read `docs/CARCASA.md` before touching
+  the casing.
 - `App.tsx` stays under 80 lines: shell plus view selection.
 - No router. The active view derives from `store/ui.ts`.
 - Thumbnails travel over the `cvthumb://` URI protocol. Originals travel

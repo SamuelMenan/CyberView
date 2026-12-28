@@ -1,6 +1,6 @@
 # CyberView — el sistema visual
 
-Estado al cierre de la sesión 4. Describe **qué hace cada pieza, dónde vive
+Las rutas son relativas a `frontend/src/`. Describe **qué hace cada pieza, dónde vive
 y por qué acabó así**. Las reglas normativas están en `CLAUDE.md`; esto es
 el mapa y el registro.
 
@@ -21,9 +21,9 @@ Es la distinción operativa que hay que tener clara antes de tocar nada.
 | `styles/tokens.light.css` | sí | global — **único sitio con hex**, junto al oscuro |
 | `styles/tokens.dark.css` | sí | global |
 | `styles/chrome.css` | sí | global — relieve, foco, grabado, barra de desplazamiento |
-| `components/ShellFrame.tsx` | sí | la carcasa |
-| `components/GalleryCell.tsx` + `.css` | sí | la celda de galería |
-| `components/MetaPanel.tsx` + `.css` | sí | la ficha EXIF |
+| `shell/casing/` | sí | la carcasa: medidas, plano, silueta y recorte |
+| `features/gallery/GalleryCell.tsx` + `.css` | sí | la celda de galería |
+| `features/details/PhotoDetails.tsx` | sí | la ficha EXIF |
 | `StyleSample.tsx` + `StyleSample.css` | ~~NO~~ | **borrado**, 2.603 líneas |
 
 `main.tsx` carga las cinco hojas globales en la raíz, así que **tokens,
@@ -46,7 +46,7 @@ El resto era andamiaje de la propia página —`.sample`, `.sec*`, `.group*`,
 `.prose`, `.hint`, `.swatches*`, `.metrics*`, `.silhouette`— y murió con
 ella. `visual-v1` sigue siendo la copia recuperable.
 
-> Los dos componentes de `components/` tuvieron su CSS dentro de
+> La celda y la ficha tuvieron su CSS dentro de
 > `StyleSample.css` durante un tiempo. Era una bomba de relojería: el día
 > del borrado se habrían quedado sin estilos y no se habría notado hasta
 > ejecutarlo. Cada uno tiene ahora su hoja al lado, importada desde el
@@ -61,10 +61,10 @@ Es la decisión de la que cuelga el resto.
 
 | Sistema | Qué es | Profundidad | Dónde |
 |---|---|---|---|
-| **Carcasa** | el marco físico: silueta, riel, transporte, tejas, orbe, botones de ventana | aerografiada — degradados largos, sombreado blando, redondeado | `ShellFrame`, `ShellChrome`, `LibraryRail`, `TransportBar` |
+| **Carcasa** | el marco físico: silueta, riel, transporte, tejas, orbe, botones de ventana | aerografiada — degradados largos, sombreado blando, redondeado | `shell/` |
 | **Interior** | lo que vive dentro de un panel: botones, campos, pozos, celdas, barras | bisel duro de **1px**, cuadrado, denso | `chrome.css` + componentes |
 | **OSD** | los valores: lecturas, contadores, indicadores | sin profundidad — es luz sobre negro | tokens `--cv-osd*`, `--cv-active`, `--cv-phosphor` |
-| **Flotantes** | menús y desplegables | sombreado blando permitido: flotan | `ShellMenu.css` |
+| **Flotantes** | menús y desplegables | sombreado blando permitido: flotan | `ui/Menu.css` |
 
 El único sitio donde los cuatro se tocan es la barra de transporte: chrome
 de carcasa, con una barra de progreso de interior dentro y una lectura de
@@ -73,36 +73,26 @@ respeta.
 
 ---
 
-## 3. La carcasa — `components/ShellFrame.tsx`
+## 3. La carcasa — `shell/casing/`
 
-**Son dos chasis, no uno**, y `ShellFrame` elige por `mode`:
+Cómo cambiarla, pieza a pieza, está en `docs/CARCASA.md`. Aquí, qué forma
+tiene y cómo se mide.
+
+**Son dos chasis, no uno**, y `Casing` elige por `mode`:
 
 | Modo | Qué dibuja | Quién pinta las bandas |
 |---|---|---|
-| `min` | la silueta completa: platillo, saliente, esquina barrida, barra de transporte perfilada | `ShellFrame`, en tres `<path>` |
-| `full` | un rectángulo, y nada más — `upper`, `rim` y `pill` vienen vacíos | **CSS**, bajo `.shell[data-mode="full"]` |
+| `min` | la silueta completa: platillo, saliente, esquina barrida, barra de transporte perfilada | `CasingSurface`, en `<path>` |
+| `full` | un rectángulo, y nada más | **CSS**, en `Casing.css` |
 
-El reparto no es arbitrario: a tamaño completo las bandas son rectas, y
-un rectángulo no necesita SVG. Lo que sí hace falta saber es que durante
-un tiempo **nadie** las pintaba: las bandas estaban escritas para
-apoyarse en el degradado de `ShellFrame` —así lo decían sus comentarios—
-y a tamaño completo no había nada debajo. No existía la franja de
-título, ni la banda de menús, ni la barra de transporte.
-
-`ShellFrame` publica el modo en `data-mode` sobre `.shell`. Antes el CSS
-lo adivinaba con `:has(.shell-menubar)`, o sea preguntando si existe un
-componente de otra banda.
-
-Y en modo completo hay tres medidas de la silueta que se apagan porque no
-hay silueta: `--cv-wing-out` (a 0: no sobresale nada), `--cv-lip` (de 30
-a 8: el canto no baja) y `--cv-h-transport` (de 22 a 44: 22 es el alto
-del tramo FINO de la barra del mínimo, no el de una banda).
+Las medidas de los dos están en `measures.ts` y dónde cae cada zona lo
+calcula `plan.ts`. Ninguna hoja de estilo coloca nada en la ventana.
 
 ### El modo mínimo
 
 No es un rectángulo redondeado y **no se puede expresar con `border-radius`**.
 Se dibuja como tres `<path>` de SVG generados a partir de la caja medida con
-`ResizeObserver`, leyendo la geometría de los tokens con la sonda de `--cv-u`.
+`ResizeObserver` y de las medidas de `measures.ts`.
 
 Tres figuras, un solo perfil:
 
@@ -152,7 +142,7 @@ retoque.
   vacias y siempre dan un falso positivo. El orbe da 1 punto fuera por
   caja y 0 sobre 72 por circunferencia.
 - **Antes de creerte una medida, comprueba que el SVG corresponde.**
-  `ShellFrame` re-mide con un `ResizeObserver`, y si le fuerzas el
+  `Casing` re-mide con un `ResizeObserver`, y si le fuerzas el
   tamano a `.shell` desde las herramientas del navegador el SVG puede
   quedarse con el anterior: entonces estas comparando cajas de una caja
   contra una silueta de otra, y las coordenadas no coinciden. Da
@@ -177,7 +167,7 @@ dónde vive hoy cada receta, y cuál no llegó.
 
 | # | Sección | Dónde acabó |
 |---|---|---|
-| 0 | Carcasa y escenario | `ShellFrame` + `ShellFrame.css` + `ShellBody.css` |
+| 0 | Carcasa y escenario | `shell/casing/` + `shell/stage/` |
 | 1 | Tokens de color | **`styles/tokens.test.ts`** — la tabla viva era una página que había que mirar; el test falla solo |
 | 2 | Relieve | `chrome.css` |
 | 3 | Botón | `chrome.css` (`.cv-btn`) |
@@ -186,10 +176,10 @@ dónde vive hoy cada receta, y cuál no llegó.
 | 6 | Tipografía | `styles/fonts.css` + tokens |
 | 7 | Métricas | nada que portar: era la muestra midiéndose a sí misma |
 | 8 | Celda de galería | `GalleryCell` |
-| 9 | Ficha CAMERA INFORMATION | `MetaPanel` |
-| 10 | Toolbar y barra de acción | `ShellToolbar`; la barra de acción, **no** — es una función que no existe |
+| 9 | Ficha CAMERA INFORMATION | `PhotoDetails` |
+| 10 | Toolbar y barra de acción | `shell/chrome/Toolbar`; la barra de acción, **no** — es una función que no existe |
 | 11 | Campos | `chrome.css` (`.cv-field`, `.cv-chk`, `.cv-rad-box`) |
-| 12 | Menú del orbe | `OrbMenu` + `ShellMenu.css`, compartido con la barra de menús |
+| 12 | Menú del orbe | `OrbMenu` + `ui/Menu.css`, compartido con la barra de menús |
 | 13 | Diálogo modal | **no llegó**: los conflictos se resuelven en la fila |
 | 14 | Chrome menor | `chrome.css` (`.cv-empty*`, `.cv-err`, barra de desplazamiento) |
 | 15 | Extras de cámara | el LED, en `StatusStrip`. Medidor y CAMERA STORAGE piden `sysinfo` |
@@ -198,8 +188,8 @@ dónde vive hoy cada receta, y cuál no llegó.
 
 ## 5. Tokens
 
-**105 declarados** en claro, **42 redefinidos** en oscuro, **1 solo en
-oscuro** (`--cv-stage-edge`, el hilo que le devuelve el canto al escenario
+Se declaran todos en claro, el oscuro redefine los de color, y hay **uno
+solo en oscuro** (`--cv-stage-edge`, el hilo que le devuelve el canto al escenario
 cuando el chasis se oscurece), más los dos de `fonts.css`.
 
 Eran 107 y llegaron a tener **31 sin consumir**. La limpieza no fue de
@@ -376,7 +366,7 @@ Lo que funcionó, en orden de utilidad:
   con tinta propia (`--cv-tile-ink`) porque en oscuro hay que invertirla.
 - ~~**Teclado** en el menú del orbe.~~ Lo pone Radix, que ya está: el
   orbe, la barra de menús y el desplegable de vista comparten
-  `react-dropdown-menu` / `react-menubar` y `ShellMenu.css`.
+  `react-dropdown-menu` / `react-menubar` y `ui/Menu.css`.
 - **Miniaturas reales** en la celda y en el pozo del panel.
 - ~~**La pantallita del vídeo.**~~ `VideoThumb`, con los tres niveles que
   `PLAN.md` §8 había decidido:
@@ -441,10 +431,10 @@ Lo que funcionó, en orden de utilidad:
   es de ventana, no de CSS.
 
   La pantalla completa está repartida a propósito y conviene saber dónde
-  mirar: `store/ui.ts` levanta la bandera y se lo pide a la ventana,
-  `ShellFrame` publica `data-fullscreen` y **quita el recorte de la
-  silueta**, `ShellBody.css` saca el escenario a `fixed` por encima de
-  todo el chasis, y `useWindowMode` deja de sondear mientras dura.
+  mirar: `store/window.ts` levanta la bandera y se lo pide a la ventana,
+  `Casing` publica `data-fullscreen` y **quita el recorte de la
+  silueta**, pone el hueco del centro por encima de todo el
+  chasis, y `store/window.ts` ignora los cambios de tamaño mientras dura.
 
   Las tres trampas, que no son evidentes ninguna:
 
@@ -452,7 +442,7 @@ Lo que funcionó, en orden de utilidad:
      Sin quitarla, el vídeo sale a pantalla completa recortado con la
      forma de la skin, platillo y saliente incluidos.
   2. **Una ventana a pantalla completa NO está maximizada.** El sondeo de
-     `useWindowMode` concluiría "mínimo" y respondería fijando el chasis a
+     `store/window.ts` concluiría "mínimo" y respondería fijando el chasis a
      734×442 — o sea, encogiendo el vídeo a una skin en mitad del salto.
      Por eso la bandera se levanta ANTES de pedir el cambio: para que el
      evento de redimensionado la encuentre puesta.

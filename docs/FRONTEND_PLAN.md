@@ -1,5 +1,7 @@
 # Plan y resultado de la refactorización del frontend
 
+> **Histórico.** Describe el código antes del refactor de diciembre de 2026. Lo vigente está en [`CARCASA.md`](CARCASA.md) y en `PLAN.md` §3.
+
 Estado: **refactorización implementada; revisión visual/nativa pendiente**. Actualizado: 24 de septiembre de 2026.
 
 ## Objetivo

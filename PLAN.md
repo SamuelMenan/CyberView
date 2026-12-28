@@ -168,36 +168,24 @@ de empezar.
 ## 3. Estructura de carpetas
 
 ```
-src/
-  App.tsx                    solo shell + selección de vista. <80 líneas.
-  components/
-    chrome/                  TitleBar, MenuBar, StatusBar, Toolbar, Panel,
-                             Divider, Bevel, GroupBox
-    controls/                Button, ToggleButton, TextField, Slider,
-                             ProgressBar, Checkbox, RadioRail, Select
-    icons/                   sprite SVG propio (16px, crispEdges)
-    overlay/                 Modal, MenuDropdown, Tooltip
-  features/
-    camera/                  DriveList, DrivePanel, CameraInfo, useDrives
-    library/                 LibraryRail, CountsPanel, StoragePanel,
-                             SearchField, FilterRail
-    gallery/                 GalleryGrid, GalleryCell, VideoBadge,
-                             useVirtualGrid, useSelection
-    viewer/                  PhotoViewer, VideoPlayer, ViewerChrome,
-                             useViewerKeys
-    metadata/                InfoPanel, ExifTable, useMetadata
-    import/                  ImportDialog, DestinationPicker,
-                             ConflictDialog, ProgressDialog, ImportResult
-  views/                     HomeView, LibraryView
-  hooks/                     useTauriEvent, useHotkeys, useResizeObserver,
-                             useDebounced, useTheme
-  services/                  fachada tipada sobre invoke()
-  store/                     library.ts, selection.ts, ui.ts, settings.ts
-  types/                     media.ts, metadata.ts, import.ts, ipc.ts
-  utils/                     format.ts, sort.ts, search.ts, keys.ts
-  strings.ts                 todo el copy de UI
-  styles/                    tokens.light.css, tokens.dark.css, chrome.css,
-                             reset.css, fonts.css
+frontend/src/
+  app/                       el arranque y la composición: App (<80 líneas),
+                             AppShell, órdenes, lo que dice el pie
+  shell/                     el aparato
+    casing/                  la carcasa: medidas, plano, silueta, recorte
+    chrome/ rail/ stage/     una carpeta por zona
+    side/ status/ transport/
+  features/                  lo que se ve dentro: source, gallery, viewer,
+                             import, details, settings, cache, diagnostics
+    shared/                  lo que usan varias
+  ui/                        piezas sueltas: Slider, RoundKey, Led, Menu
+  store/                     estado, un archivo por asunto
+  services/                  la única puerta a Rust: invoke() y eventos
+  types/ utils/              tipos compartidos y funciones puras
+  styles/                    tokens, relieve, reinicio, fuentes
+  strings.ts                 todo el texto de la interfaz
+  dev/                       datos de muestra; no viaja en la versión final
+frontend/tools/look.mjs      compara las pantallas con las aprobadas
 
 src-tauri/src/
   lib.rs                     builder, plugins, protocolos, lista de comandos
@@ -222,8 +210,10 @@ src-tauri/tests/             contract.rs (Rust = TypeScript),
 
 Dos desviaciones respecto al SPEC sección 34, ambas deliberadas:
 
-- `views/` en vez de `pages/`: no hay router. Llamarlo *pages* invitaría a
-  meter react-router en seis meses.
+- Las dependencias van en un solo sentido: `app` → `shell` y `features` →
+  `ui` → `store` → `services` → `utils` → `types`. `shell` y `features` no se
+  conocen. Lo vigila `layers.test.ts`.
+- No hay `pages/` porque no hay router: la vista sale de `store/ui.ts`.
 - `store/` fuera de `hooks/`: el estado de la biblioteca es global y
   atraviesa features. Esconderlo en hooks acabaría en prop drilling.
 
@@ -529,7 +519,7 @@ Dos correcciones sobre la versión anterior de este esquema:
 1. **No hay barra de título ni barra de menú** — *a tamaño mínimo*. El
    dibujo las tenía y era un residuo de pensar esto como una ventana
    clásica. A tamaño mínimo no lo es: la carcasa flota, el canto superior
-   es el platillo con el hombro derecho (ver `components/ShellFrame.tsx`)
+   es el platillo con el hombro derecho (ver `shell/casing/silhouette.ts`)
    —que recortaría una franja puesta ahí— y el único punto de entrada de
    menú es el orbe.
 
@@ -1154,7 +1144,7 @@ tarjeta con miles de archivos. Lo único medido es el arranque en vacío,
 
 ## 14. Decisiones acordadas
 
-- **Idioma de UI**: inglés, centralizado en `src/strings.ts`. El inglés
+- **Idioma de UI**: inglés, centralizado en `frontend/src/strings.ts`. El inglés
   técnico es parte de la textura de época. Español se añade después sin
   tocar componentes. Documentación y README en español.
 - **Barra de título propia**: `decorations: false`, verificado en Fase 1
