@@ -1,4 +1,5 @@
-/* Los iconos sobre el saliente. CARCASA: redondeados y con brillo blando. */
+/* Los iconos sobre el saliente. Son CARCASA y no interior: por eso van
+ * redondeados y con brillo blando. */
 
 .tiles {
   display: flex;

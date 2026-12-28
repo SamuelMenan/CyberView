@@ -81,8 +81,7 @@
 
 ::-webkit-scrollbar-thumb:hover,
 ::-webkit-scrollbar-thumb:active {
-  background: var(--cv-phosphor);
-  box-shadow: 0 0 calc(4 * var(--cv-u)) var(--cv-phosphor);
+  background: var(--cv-osd);
 }
 
 ::-webkit-scrollbar-corner {
