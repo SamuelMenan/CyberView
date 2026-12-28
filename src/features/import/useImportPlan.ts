@@ -30,6 +30,9 @@ export function useImportPlan(items: MediaItem[]) {
   const active = useRef(true);
   const inFlight = useRef(new Set<string>());
   const runStatus = useImportRun(s => s.status);
+  /* Un plan copiado entero se gasta en Rust: para repetir hay que
+   * replanificar. Uno cortado o con fallos sí se puede reintentar. */
+  const spent = useImportRun(s => s.summary !== null && !s.summary.cancelled && s.summary.failed === 0);
   const resetRun = useImportRun(s => s.reset);
 
   // La invalidez se deriva durante render; no espera al siguiente efecto.
@@ -136,6 +139,6 @@ export function useImportPlan(items: MediaItem[]) {
   }, [resolutions]);
 
   return { destination, plan, error, resolutions, verdicts, verifying, conflicts, planning,
-    canStart: !!plan?.entries.length && verifying.size === 0 && runStatus !== "running",
+    canStart: !!plan?.entries.length && !spent && verifying.size === 0 && runStatus !== "running",
     changeDestination, verify, resolve, applyToAll, start };
 }

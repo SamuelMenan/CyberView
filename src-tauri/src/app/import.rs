@@ -1,0 +1,157 @@
+//! Importar: planificar, comprobar y copiar.
+//!
+//! El plan se queda en Rust y a la página le viaja una copia para
+//! enseñarla. `start` recibe un **id**, no rutas: si la página pudiera
+//! mandar destinos, un fallo en ella bastaría para escribir donde no se
+//! debe.
+
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager};
+
+use crate::app::events::Event;
+use crate::error::{CvError, CvResult};
+use crate::filesystem::drives;
+use crate::import::copier::{FileOutcome, Resolution};
+use crate::import::guard::SourceGuard;
+use crate::import::planner::{self, ImportEntry, ImportPlan};
+use crate::import::runner::{self, ImportSink};
+use crate::import::{duplicates, layout};
+use crate::state::AppState;
+
+/// Calcula el plan y lo guarda. **No escribe nada.**
+pub fn plan(
+    state: &AppState,
+    sources: &[PathBuf],
+    destination: &Path,
+    template: Option<&str>,
+) -> CvResult<ImportPlan> {
+    if sources.is_empty() {
+        return Err(CvError::Unexpected { detail: Some("plan_import sin archivos".into()) });
+    }
+
+    let template = template.unwrap_or(layout::DEFAULT_TEMPLATE);
+    let plan = planner::plan(sources, destination, template, state.next_id("plan"));
+
+    /* Un plan sin entradas legibles no se guarda: dejaría un id válido
+     * apuntando a la nada. */
+    if let Some(error) = planner::empty_reason(&plan) {
+        return Err(error);
+    }
+
+    ensure_not_the_source(&plan)?;
+    state.plans.store(plan.clone());
+    Ok(plan)
+}
+
+/// Se llama al planificar **y** justo antes de copiar: entre medias pueden
+/// haber cambiado la tarjeta o una unión de carpetas.
+fn ensure_not_the_source(plan: &ImportPlan) -> CvResult<()> {
+    let removable: Vec<PathBuf> =
+        drives::list().into_iter().filter(|d| d.removable).map(|d| d.mount).collect();
+
+    SourceGuard::new(plan.entries.iter().map(|e| e.source.as_path()), &removable).check(plan)
+}
+
+/// Arranca la copia de un plan ya calculado.
+pub fn start(
+    app: AppHandle,
+    plan_id: &str,
+    resolutions: HashMap<String, Resolution>,
+) -> CvResult<()> {
+    let state = app.state::<AppState>();
+    let plan = find_plan(&state, plan_id)?;
+    ensure_not_the_source(&plan)?;
+
+    let job = state.imports.begin(plan_id).ok_or_else(|| CvError::Unexpected {
+        detail: Some(format!("plan {plan_id} ya en marcha")),
+    })?;
+
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut sink = Reporter { app: &app, plan_id: job.id().to_string() };
+        let summary = runner::run(&plan, &resolutions, job.cancel_flag(), &mut sink);
+
+        /* Un plan completo se gasta: volver a ejecutarlo solo podría pisar
+         * lo que el usuario haya cambiado después. Uno cortado o con fallos
+         * se guarda, porque reintentar tiene que poder usarlo. */
+        if !summary.cancelled && summary.failed == 0 {
+            app.state::<AppState>().plans.forget(&plan.id);
+        }
+
+        // Antes de avisar: quien reciba el aviso ya puede reintentar.
+        drop(job);
+        Event::ImportFinished { plan_id: plan.id, summary }.emit(&app);
+    });
+
+    Ok(())
+}
+
+struct Reporter<'a> {
+    app: &'a AppHandle,
+    plan_id: String,
+}
+
+impl ImportSink for Reporter<'_> {
+    fn file_done(&mut self, entry: &ImportEntry, outcome: FileOutcome) {
+        let (plan_id, entry_id) = (self.plan_id.clone(), entry.id.clone());
+        Event::ImportFile { plan_id, entry_id, outcome }.emit(self.app);
+    }
+
+    /* Sin estrangular, al revés que el escaneo: aquí hay un evento por
+     * archivo copiado, y el ritmo ya lo pone el disco. */
+    fn progress(&mut self, done: u64, total: u64, bytes: u64) {
+        Event::ImportProgress { plan_id: self.plan_id.clone(), done, total, bytes }.emit(self.app);
+    }
+
+    fn error(&mut self, entry: &ImportEntry, error: CvError) {
+        Event::ImportError {
+            plan_id: self.plan_id.clone(),
+            entry_id: entry.id.clone(),
+            file_name: entry.file_name.clone(),
+            code: error.code(),
+        }
+        .emit(self.app);
+    }
+}
+
+/// Lo que se sabe de una entrada después de mirarle el contenido.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Verification {
+    pub id: String,
+    pub identical: bool,
+    /// Solo se miraron las puntas. La interfaz tiene que decirlo.
+    pub sampled: bool,
+}
+
+/// El nivel 3 de `PLAN.md` §11, a petición del usuario.
+///
+/// Un archivo que ya no se puede leer sale sin veredicto y los demás
+/// siguen: un fallo por entrada nunca se lleva la operación entera.
+pub fn verify(state: &AppState, plan_id: &str, ids: &[String]) -> CvResult<Vec<Verification>> {
+    let plan = find_plan(state, plan_id)?;
+    let wanted: HashSet<&str> = ids.iter().map(String::as_str).collect();
+
+    Ok(plan
+        .entries
+        .iter()
+        .filter(|entry| wanted.contains(entry.id.as_str()))
+        .filter_map(|entry| {
+            let verdict = duplicates::compare(&entry.source, &entry.destination).ok()?;
+            Some(Verification {
+                id: entry.id.clone(),
+                identical: verdict.identical,
+                sampled: verdict.confidence == duplicates::Confidence::Sampled,
+            })
+        })
+        .collect())
+}
+
+fn find_plan(state: &AppState, plan_id: &str) -> CvResult<ImportPlan> {
+    state.plans.get(plan_id).ok_or_else(|| CvError::Unexpected {
+        detail: Some(format!("plan {plan_id} desconocido")),
+    })
+}

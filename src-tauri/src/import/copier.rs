@@ -49,15 +49,23 @@ const SMALL_FILE_LIMIT: u64 = 64 * 1024 * 1024;
 /// `PLAN.md` §10.
 const BLOCK: usize = 8 * 1024 * 1024;
 
-/// Hasta dónde se busca un hueco para KEEP BOTH antes de rendirse.
-const MAX_KEEP_BOTH: u32 = 999;
-
 /// Qué hacer con una entrada en conflicto. Lo decide la interfaz.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Resolution {
     Skip,
     Replace,
+    KeepBoth,
+}
+
+/// Qué hacer si al ir a poner el nombre definitivo ya hay algo ahí.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placement {
+    /// Sustituirlo. **Solo** cuando el usuario pulsó REPLACE.
+    Replace,
+    /// Ponerse al lado. Lo decide el sistema de archivos en el momento de
+    /// renombrar, no una comprobación previa: entre mirar y escribir cabe
+    /// que otro programa cree el archivo.
     KeepBoth,
 }
 
@@ -81,6 +89,7 @@ pub enum FileOutcome {
 pub fn copy_file(
     source: &Path,
     destination: &Path,
+    placement: Placement,
     cancel: &AtomicBool,
 ) -> CvResult<PathBuf> {
     let parent = destination
@@ -98,12 +107,8 @@ pub fn copy_file(
     // Si algo falla a partir de aquí, el parcial no se queda tirado.
     let result = write_partial(source, &partial, expected, cancel)
         .and_then(|_| verify_size(&partial, expected))
-        .and_then(|_| restore_mtime(source, &partial))
-        .and_then(|_| {
-            fs::rename(&partial, destination)
-                .map_err(|e| CvError::from_io(destination, &e))?;
-            Ok(destination.to_path_buf())
-        });
+        .and_then(|_| seal(source, &partial))
+        .and_then(|_| publish(&partial, destination, placement));
 
     if result.is_err() {
         let _ = discard_partial(&partial);
@@ -121,6 +126,75 @@ fn with_partial_extension(destination: &Path) -> PathBuf {
     name.push(".");
     name.push(PARTIAL_EXTENSION);
     PathBuf::from(name)
+}
+
+/// Del `.cvpart` al nombre definitivo.
+fn publish(partial: &Path, destination: &Path, placement: Placement) -> CvResult<PathBuf> {
+    if placement == Placement::Replace {
+        fs::rename(partial, destination).map_err(|e| CvError::from_io(destination, &e))?;
+        return Ok(destination.to_path_buf());
+    }
+
+    let mut target = destination.to_path_buf();
+    // Más de una vuelta solo si alguien ocupa el hueco justo entonces.
+    for _ in 0..=layout::MAX_KEEP_BOTH {
+        match rename_new(partial, &target) {
+            Ok(()) => return Ok(target),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                target = free_keep_both_path(destination)?;
+            }
+            Err(e) => return Err(CvError::from_io(&target, &e)),
+        }
+    }
+
+    Err(CvError::Unexpected { detail: Some("no se encontró un nombre libre".into()) })
+}
+
+/// Renombra **sin sustituir jamás**: falla con `AlreadyExists`.
+///
+/// `fs::rename` en Windows reemplaza el destino en silencio, y comprobar
+/// antes con `exists()` deja un hueco. `MoveFileExW` sin
+/// `MOVEFILE_REPLACE_EXISTING` lo resuelve en una sola operación.
+#[cfg(windows)]
+fn rename_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_WRITE_THROUGH};
+
+    /* La forma `\\?\` es la que quita el límite de 260 caracteres.
+     * `std::fs` la pone sola; llamando a la API directamente hay que
+     * ponerla a mano. */
+    fn wide(path: &Path) -> std::io::Result<Vec<u16>> {
+        let absolute = std::path::absolute(path)?.into_os_string();
+        let text = absolute.to_string_lossy();
+        let prefix = if text.starts_with(r"\\?\") {
+            ""
+        } else if text.starts_with(r"\\") {
+            r"\\?\UNC"
+        } else {
+            r"\\?\"
+        };
+        // De una UNC sobra la primera barra: `\\srv` pasa a `\\?\UNC\srv`.
+        let skip = usize::from(prefix.ends_with("UNC"));
+        Ok(prefix
+            .encode_utf16()
+            .chain(absolute.encode_wide().skip(skip))
+            .chain(std::iter::once(0))
+            .collect())
+    }
+
+    let (from, to) = (wide(from)?, wide(to)?);
+    // SAFETY: las dos cadenas acaban en nulo y viven más que la llamada.
+    unsafe { MoveFileExW(PCWSTR(from.as_ptr()), PCWSTR(to.as_ptr()), MOVEFILE_WRITE_THROUGH) }
+        .map_err(|_| std::io::Error::last_os_error())
+}
+
+#[cfg(not(windows))]
+fn rename_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    if to.exists() {
+        return Err(std::io::ErrorKind::AlreadyExists.into());
+    }
+    fs::rename(from, to)
 }
 
 fn write_partial(
@@ -149,7 +223,7 @@ fn copy_in_blocks(source: &Path, partial: &Path, cancel: &AtomicBool) -> CvResul
 
     loop {
         if cancel.load(Ordering::Relaxed) {
-            return Err(CvError::Unexpected { detail: Some("importación cancelada".into()) });
+            return Err(CvError::Cancelled);
         }
 
         let read = input.read(&mut buffer).map_err(|e| CvError::from_io(source, &e))?;
@@ -162,11 +236,6 @@ fn copy_in_blocks(source: &Path, partial: &Path, cancel: &AtomicBool) -> CvResul
             .map_err(|e| CvError::from_io(partial, &e))?;
     }
 
-    /* Sin esto, los últimos bloques pueden seguir en el búfer del sistema
-     * cuando se comprueba el tamaño, y la verificación daría un falso
-     * negativo o —peor— un falso positivo si el sistema ya reservó el
-     * tamaño pero no escribió los datos. */
-    output.sync_all().map_err(|e| CvError::from_io(partial, &e))?;
     Ok(())
 }
 
@@ -191,24 +260,41 @@ fn verify_size(partial: &Path, expected: u64) -> CvResult<()> {
     })
 }
 
-/// Le pone al destino el mtime del original.
+/// Deja el parcial listo para llamarse por su nombre: editable, con la
+/// fecha del original y **en el disco**, no en un búfer.
+///
+/// `CopyFileExW` arrastra el atributo de solo lectura, que es como una
+/// cámara marca una foto protegida. Sin quitarlo no se puede abrir para
+/// ponerle la fecha, y justo las fotos que alguien quiso proteger eran las
+/// que no se importaban. Se quita de la copia; el original ni se mira.
+///
+/// El `sync_all` importa porque después de importar viene formatear la
+/// tarjeta: un archivo con nombre bueno y datos a medio escribir sería la
+/// única copia.
 ///
 /// Se hace con `std` y no con el crate `filetime` que lista `PLAN.md` §4:
 /// `File::set_modified` es estable y hace exactamente esto, así que la
 /// dependencia ya no se gana su sitio. El handle se abre con permiso de
 /// escritura porque uno de solo lectura no puede tocar la fecha.
-fn restore_mtime(source: &Path, partial: &Path) -> CvResult<()> {
+fn seal(source: &Path, partial: &Path) -> CvResult<()> {
     let mtime = fs::metadata(source)
         .map_err(|e| CvError::from_io(source, &e))?
         .modified()
         .map_err(|e| CvError::from_io(source, &e))?;
 
-    fs::OpenOptions::new()
-        .write(true)
-        .open(partial)
-        .map_err(|e| CvError::from_io(partial, &e))?
-        .set_modified(mtime)
-        .map_err(|e| CvError::from_io(partial, &e))
+    let on_partial = |e: std::io::Error| CvError::from_io(partial, &e);
+
+    let mut permissions = fs::metadata(partial).map_err(on_partial)?.permissions();
+    if permissions.readonly() {
+        // El aviso es por Unix, donde esto abriría el archivo a todos.
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(false);
+        fs::set_permissions(partial, permissions).map_err(on_partial)?;
+    }
+
+    let file = fs::OpenOptions::new().write(true).open(partial).map_err(on_partial)?;
+    file.set_modified(mtime).map_err(on_partial)?;
+    file.sync_all().map_err(on_partial)
 }
 
 /// El **único borrado del programa**, y solo de un parcial propio.
@@ -237,7 +323,7 @@ pub fn discard_partial(path: &Path) -> bool {
 
 /// La primera ruta libre siguiendo la convención de Windows.
 ///
-/// Se para en [`MAX_KEEP_BOTH`]: si hay 999 copias del mismo nombre, algo
+/// Se para en [`layout::MAX_KEEP_BOTH`]: si hay 999 copias del mismo nombre, algo
 /// va mal y seguir probando indefinidamente colgaría la importación.
 pub fn free_keep_both_path(destination: &Path) -> CvResult<PathBuf> {
     let parent = destination
@@ -248,7 +334,7 @@ pub fn free_keep_both_path(destination: &Path) -> CvResult<PathBuf> {
         .and_then(|n| n.to_str())
         .ok_or_else(|| CvError::Unexpected { detail: Some("destino sin nombre".into()) })?;
 
-    for attempt in 2..=MAX_KEEP_BOTH {
+    for attempt in 2..=layout::MAX_KEEP_BOTH {
         let candidate = parent.join(layout::keep_both_name(name, attempt));
         // También se salta un parcial ocupado: si existe, hay otra copia
         // en curso hacia ese nombre.
@@ -258,7 +344,7 @@ pub fn free_keep_both_path(destination: &Path) -> CvResult<PathBuf> {
     }
 
     Err(CvError::Unexpected {
-        detail: Some(format!("{MAX_KEEP_BOTH} copias de {name} ya existen")),
+        detail: Some(format!("{} copias de {name} ya existen", layout::MAX_KEEP_BOTH)),
     })
 }
 
@@ -307,7 +393,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"unos bytes");
         let dest = fx.root.join("out/2012/September/DSC01234.JPG");
 
-        let landed = copy_file(&source, &dest, &no_cancel()).unwrap();
+        let landed = copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
 
         assert_eq!(landed, dest);
         assert_eq!(fs::read(&dest).unwrap(), b"unos bytes");
@@ -322,7 +408,7 @@ mod tests {
         let before = fs::metadata(&source).unwrap();
         let (size, mtime) = (before.len(), before.modified().unwrap());
 
-        copy_file(&source, &fx.root.join("out/DSC01234.JPG"), &no_cancel()).unwrap();
+        copy_file(&source, &fx.root.join("out/DSC01234.JPG"), Placement::Replace, &no_cancel()).unwrap();
 
         let after = fs::metadata(&source).expect("el origen sigue existiendo");
         assert_eq!(after.len(), size);
@@ -338,7 +424,7 @@ mod tests {
 
         // Un destino imposible: el padre es un archivo, no una carpeta.
         let blocker = fx.file("out", b"no soy una carpeta");
-        let result = copy_file(&source, &blocker.join("DSC01234.JPG"), &no_cancel());
+        let result = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, &no_cancel());
 
         assert!(result.is_err());
         assert!(source.exists(), "el origen sobrevive al fallo");
@@ -354,9 +440,51 @@ mod tests {
         let expected = fs::metadata(&source).unwrap().modified().unwrap();
 
         let dest = fx.root.join("out/DSC01234.JPG");
-        copy_file(&source, &dest, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
 
         assert_eq!(fs::metadata(&dest).unwrap().modified().unwrap(), expected);
+    }
+
+    /// A1 de la auditoría: la cámara protege una foto con el atributo de
+    /// solo lectura, y esa era la que no se podía importar.
+    #[test]
+    fn a_protected_photo_is_copied_and_stays_protected_on_the_card() {
+        let fx = Fixture::new();
+        let source = fx.file("card/DSC01234.JPG", b"protegida");
+        let mut permissions = fs::metadata(&source).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&source, permissions).unwrap();
+
+        let dest = fx.root.join("out/DSC01234.JPG");
+        copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).unwrap();
+
+        assert_eq!(fs::read(&dest).unwrap(), b"protegida");
+        assert!(!fs::metadata(&dest).unwrap().permissions().readonly());
+        assert!(fs::metadata(&source).unwrap().permissions().readonly(), "tocó el original");
+    }
+
+    #[test]
+    fn keep_both_never_replaces_what_is_there() {
+        let fx = Fixture::new();
+        let source = fx.file("card/DSC01234.JPG", b"nueva");
+        let dest = fx.file("out/DSC01234.JPG", b"la que estaba");
+
+        let landed = copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).unwrap();
+
+        assert!(landed.ends_with("DSC01234 (2).JPG"));
+        assert_eq!(fs::read(&dest).unwrap(), b"la que estaba");
+        assert_eq!(fs::read(&landed).unwrap(), b"nueva");
+    }
+
+    /// `MoveFileExW` se llama a mano, así que el límite de 260 también.
+    #[test]
+    fn a_very_long_destination_still_works() {
+        let fx = Fixture::new();
+        let source = fx.file("card/DSC01234.JPG", b"x");
+        let dest = fx.root.join("c".repeat(120)).join("d".repeat(120)).join("DSC01234.JPG");
+
+        assert!(copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).is_ok());
+        assert!(dest.exists());
     }
 
     /// Un fallo no deja un `.cvpart` tirado ocupando sitio.
@@ -366,7 +494,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let blocker = fx.file("out", b"archivo, no carpeta");
 
-        let _ = copy_file(&source, &blocker.join("DSC01234.JPG"), &no_cancel());
+        let _ = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, &no_cancel());
 
         let leftovers: Vec<_> = walkdir::WalkDir::new(&fx.root)
             .into_iter()
@@ -391,7 +519,7 @@ mod tests {
         // entero: la cancelación solo corta en el camino por bloques.
         // Lo que importa es que si falla, el destino no exista.
         let blocker = fx.file("blocked", b"archivo");
-        let _ = copy_file(&source, &blocker.join("x.JPG"), &cancel);
+        let _ = copy_file(&source, &blocker.join("x.JPG"), Placement::Replace, &cancel);
 
         assert!(!dest.exists());
     }
@@ -485,7 +613,7 @@ mod tests {
         let source = fx.file("card/DSC01234.JPG", b"x");
         let dest = fx.root.join("out/2012/September/Photos/DSC01234.JPG");
 
-        copy_file(&source, &dest, &no_cancel()).unwrap();
+        copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
 
         assert!(dest.exists());
     }

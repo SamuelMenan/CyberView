@@ -1,6 +1,7 @@
-//! Capa fina sobre el resto (PLAN.md §3): valida, delega y mapea
-//! errores a `CvError`. Aquí no vive lógica de negocio — si un comando
-//! crece más allá de eso, lo que crece pertenece a su módulo.
+//! La puerta de la página: recibe argumentos, llama a `app` y devuelve.
+//!
+//! Aquí no se decide nada. Si un comando crece más allá de una llamada, lo
+//! que crece pertenece a `app` o a su módulo.
 
 pub mod cache;
 pub mod drives;

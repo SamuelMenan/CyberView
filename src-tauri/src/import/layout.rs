@@ -147,6 +147,9 @@ fn kind_folder(kind: MediaKind) -> &'static str {
     }
 }
 
+/// Hasta dónde se busca un hueco para KEEP BOTH antes de rendirse.
+pub const MAX_KEEP_BOTH: u32 = 999;
+
 /// La convención de Windows para "conservar los dos": `DSC01234 (2).JPG`.
 ///
 /// Empieza en 2 porque el original es implícitamente el 1, que es lo que

@@ -18,7 +18,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::Serialize;
 
 use crate::error::CvError;
-use crate::import::copier::{self, FileOutcome, Resolution};
+use crate::filesystem::paths;
+use crate::import::copier::{self, FileOutcome, Placement, Resolution};
+use crate::import::layout;
 use crate::import::planner::{ImportEntry, ImportPlan, ImportStatus};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
@@ -48,13 +50,41 @@ pub trait ImportSink {
 /// copiar mañana; uno que se sobrescribe sin querer no vuelve.
 fn decide(entry: &ImportEntry, resolutions: &HashMap<String, Resolution>) -> Resolution {
     match entry.status {
-        // Nada que resolver: no hay nada en el destino.
-        ImportStatus::New => Resolution::Replace,
+        /* No había nada en el destino AL PLANIFICAR. Si mientras tanto
+         * apareció algo, es del usuario: se conservan los dos. */
+        ImportStatus::New => Resolution::KeepBoth,
         ImportStatus::Conflict | ImportStatus::IdenticalDuplicate => resolutions
             .get(&entry.id)
             .copied()
             .unwrap_or(Resolution::Skip),
     }
+}
+
+/// ¿Está ya en su sitio este mismo archivo, de una pasada anterior?
+///
+/// Reintentar un plan cortado no puede volver a copiar lo que ya copió. Con
+/// una resolución KEEP BOTH el nombre original no cuenta: el usuario lo vio
+/// ocupado y pidió otra copia igualmente.
+fn already_there(entry: &ImportEntry) -> bool {
+    let matches = |path: &std::path::Path| {
+        std::fs::metadata(path).is_ok_and(|m| {
+            m.len() == entry.size
+                && entry.modified.is_some()
+                && paths::modified_ms(&m) == entry.modified
+        })
+    };
+
+    if entry.status == ImportStatus::New && matches(&entry.destination) {
+        return true;
+    }
+
+    let Some(name) = entry.destination.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    (2..=layout::MAX_KEEP_BOTH)
+        .map(|n| entry.destination.with_file_name(layout::keep_both_name(name, n)))
+        .take_while(|path| path.exists())
+        .any(|path| matches(&path))
 }
 
 /// Aplica el plan.
@@ -76,7 +106,13 @@ pub fn run(
 
         let resolution = decide(entry, resolutions);
 
-        if resolution == Resolution::Skip {
+        let skip = match resolution {
+            Resolution::Skip => true,
+            Resolution::KeepBoth => already_there(entry),
+            Resolution::Replace => false,
+        };
+
+        if skip {
             summary.skipped += 1;
             done += 1;
             sink.file_done(entry, FileOutcome::Skipped);
@@ -84,22 +120,23 @@ pub fn run(
             continue;
         }
 
-        let target = match resolution {
-            Resolution::KeepBoth => copier::free_keep_both_path(&entry.destination),
-            // `fs::rename` en Windows sustituye el destino, así que
-            // REPLACE no necesita borrar nada antes — y mejor así: no
-            // hay una ventana en la que el archivo viejo ya no esté y el
-            // nuevo todavía no.
-            _ => Ok(entry.destination.clone()),
+        let placement = match resolution {
+            Resolution::Replace => Placement::Replace,
+            _ => Placement::KeepBoth,
         };
 
-        let outcome = target.and_then(|path| copier::copy_file(&entry.source, &path, cancel));
+        let outcome = copier::copy_file(&entry.source, &entry.destination, placement, cancel);
 
         match outcome {
             Ok(_) => {
                 summary.copied += 1;
                 summary.bytes += entry.size;
                 sink.file_done(entry, FileOutcome::Copied);
+            }
+            // Cancelar a media copia no es un archivo que falló.
+            Err(CvError::Cancelled) => {
+                summary.cancelled = true;
+                break;
             }
             Err(error) => {
                 summary.failed += 1;
@@ -278,6 +315,49 @@ mod tests {
             fs::read(fx.root.join("out/DSC01234 (2).JPG")).unwrap(),
             b"nuevo"
         );
+    }
+
+    /// C4 de la auditoría: el plan dijo "nuevo", pero entre tanto apareció
+    /// un archivo con ese nombre. Se conservan los dos.
+    #[test]
+    fn a_file_that_appeared_after_planning_is_never_overwritten() {
+        let fx = Fixture::new();
+        let source = fx.file("card/A.JPG", b"de la tarjeta");
+        let dest = fx.file("out/A.JPG", b"del usuario");
+        let plan = plan_of(
+            vec![entry("a", source, dest.clone(), ImportStatus::New)],
+            fx.root.join("out"),
+        );
+
+        let (summary, _) = go(&plan, &HashMap::new());
+
+        assert_eq!(summary.copied, 1);
+        assert_eq!(fs::read(&dest).unwrap(), b"del usuario");
+        assert_eq!(fs::read(fx.root.join("out/A (2).JPG")).unwrap(), b"de la tarjeta");
+    }
+
+    /// Reintentar un plan no repite lo que ya está hecho.
+    #[test]
+    fn running_a_plan_twice_copies_nothing_the_second_time() {
+        let fx = Fixture::new();
+        let out = fx.root.join("out");
+        let mut fresh = entry("a", fx.file("card/A.JPG", b"a"), out.join("A.JPG"), ImportStatus::New);
+        fresh.modified = paths::modified_ms(&fs::metadata(&fresh.source).unwrap());
+        let mut both = entry(
+            "b",
+            fx.file("card/B.JPG", b"b"),
+            fx.file("out/B.JPG", b"otra"),
+            ImportStatus::Conflict,
+        );
+        both.modified = paths::modified_ms(&fs::metadata(&both.source).unwrap());
+        let plan = plan_of(vec![fresh, both], out.clone());
+        let res = HashMap::from([("b".to_string(), Resolution::KeepBoth)]);
+
+        assert_eq!(go(&plan, &res).0.copied, 2);
+        let (second, _) = go(&plan, &res);
+
+        assert_eq!((second.copied, second.skipped), (0, 2));
+        assert_eq!(fs::read_dir(&out).unwrap().count(), 3);
     }
 
     /// Un duplicado idéntico se salta sin preguntar: es el mismo archivo.

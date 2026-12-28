@@ -1,3 +1,4 @@
+pub mod app;
 pub mod cache;
 pub mod commands;
 pub mod error;
@@ -6,6 +7,8 @@ pub mod import;
 pub mod media;
 pub mod metadata;
 pub mod state;
+#[cfg(test)]
+mod test_support;
 pub mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -32,8 +35,8 @@ pub fn run() {
          * §1), asi que enterarse de que hay una puesta no es una
          * funcion que el usuario pida, es lo primero que hace. */
         .setup(|app| {
-            commands::drives::watch(app.handle().clone());
-            commands::cache::sweep_on_startup(app.handle().clone());
+            app::drives::watch(app.handle().clone());
+            app::cache::sweep_on_startup(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -53,6 +56,7 @@ pub fn run() {
             commands::import::verify_entries,
             commands::playable::prepare_playable,
             commands::playable::cancel_playable,
+            commands::playable::open_in_system_player,
             commands::window::set_window_shape,
             commands::window::clear_window_shape
         ])

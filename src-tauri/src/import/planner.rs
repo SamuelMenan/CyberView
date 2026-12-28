@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use crate::error::CvError;
+use crate::filesystem::paths;
 use crate::import::layout::{self, LayoutContext};
 use crate::media::formats;
 use crate::metadata::exif;
@@ -89,25 +90,33 @@ pub fn plan(
     let mut entries = Vec::with_capacity(sources.len());
     let mut totals = ImportTotals::default();
 
-    /* Dos archivos distintos pueden querer el mismo destino: dos tarjetas
-     * con `DSC01234.JPG`, o dos carpetas de la misma. El disco no lo
-     * delata porque todavía no hay nada escrito, así que se lleva cuenta
-     * aparte — si no, el segundo pisaría al primero durante la copia y
-     * el plan habría prometido "New" para los dos. */
-    let mut claimed: HashSet<PathBuf> = HashSet::new();
+    /* Dos archivos distintos pueden querer el mismo destino: dos carpetas
+     * de la misma tarjeta con `DSC01234.JPG`, que es lo que pasa cuando la
+     * cámara da la vuelta al contador. El disco no lo delata porque todavía
+     * no hay nada escrito, así que se lleva cuenta aparte.
+     *
+     * Por clave y no por `PathBuf`: para Windows `DSC1.JPG` y `dsc1.jpg`
+     * son el mismo archivo. */
+    let mut claimed: HashSet<String> = HashSet::new();
+    let mut seen: HashSet<String> = HashSet::new();
 
     for source in sources {
-        let Some(entry) = describe(source, destination_root, template) else {
+        // El mismo archivo pedido dos veces se importa una.
+        if !seen.insert(paths::key(source)) {
+            continue;
+        }
+
+        let Some(mut entry) = describe(source, destination_root, template) else {
             totals.skipped += 1;
             continue;
         };
 
-        let mut entry = entry;
-        // `insert` devuelve false si ya estaba: dos orígenes que quieren
-        // el mismo destino, algo que el disco no delata porque todavía no
-        // se ha escrito nada.
-        if !claimed.insert(entry.destination.clone()) {
-            entry.status = ImportStatus::Conflict;
+        if !claimed.insert(paths::key(&entry.destination)) {
+            let Some(renamed) = give_own_name(entry, &mut claimed) else {
+                totals.skipped += 1;
+                continue;
+            };
+            entry = renamed;
         }
 
         match entry.status {
@@ -134,6 +143,44 @@ pub fn plan(
     }
 }
 
+/// Dos fotos de la tarjeta que se llaman igual son **dos fotos**, y las dos
+/// se importan: la segunda se queda con `DSC01234 (2).JPG`.
+///
+/// Antes salía como conflicto, y REPLACE hacía que la segunda borrara a la
+/// primera, recién importada. No hay nada que preguntar aquí: un conflicto
+/// es contra algo que el usuario ya tenía, y esto no lo es.
+///
+/// El hueco vale si está libre o si ya contiene este mismo archivo, que es
+/// lo que se encuentra al importar la tarjeta por segunda vez.
+fn give_own_name(mut entry: ImportEntry, claimed: &mut HashSet<String>) -> Option<ImportEntry> {
+    for attempt in 2..=layout::MAX_KEEP_BOTH {
+        let candidate =
+            entry.destination.with_file_name(layout::keep_both_name(&entry.file_name, attempt));
+        if claimed.contains(&paths::key(&candidate)) {
+            continue;
+        }
+
+        let existing = look_at(&candidate);
+        let status = classify(entry.size, entry.modified, existing.as_ref());
+        if status == ImportStatus::Conflict {
+            continue;
+        }
+
+        claimed.insert(paths::key(&candidate));
+        entry.destination = candidate;
+        entry.existing = existing;
+        entry.status = status;
+        return Some(entry);
+    }
+    None
+}
+
+fn look_at(path: &Path) -> Option<ExistingFile> {
+    std::fs::metadata(path)
+        .ok()
+        .map(|m| ExistingFile { size: m.len(), modified: paths::modified_ms(&m) })
+}
+
 /// `None` si el origen no se puede leer. No es un error del plan entero.
 fn describe(source: &Path, root: &Path, template: &str) -> Option<ImportEntry> {
     let metadata = std::fs::metadata(source).ok()?;
@@ -142,7 +189,7 @@ fn describe(source: &Path, root: &Path, template: &str) -> Option<ImportEntry> {
     }
 
     let file_name = source.file_name()?.to_str()?.to_string();
-    let modified = modified_ms(&metadata);
+    let modified = paths::modified_ms(&metadata);
 
     /* La fecha sale del EXIF y solo cae al mtime si no hay. Es lo que
      * hace que una foto de 2012 aterrice en 2012 y no en la carpeta de
@@ -168,10 +215,7 @@ fn describe(source: &Path, root: &Path, template: &str) -> Option<ImportEntry> {
     }
 
     let destination = root.join(&relative).join(&file_name);
-    let existing = std::fs::metadata(&destination).ok().map(|m| ExistingFile {
-        size: m.len(),
-        modified: modified_ms(&m),
-    });
+    let existing = look_at(&destination);
 
     let status = classify(metadata.len(), modified, existing.as_ref());
 
@@ -207,15 +251,6 @@ fn classify(size: u64, modified: Option<u64>, existing: Option<&ExistingFile>) -
     } else {
         ImportStatus::Conflict
     }
-}
-
-fn modified_ms(metadata: &std::fs::Metadata) -> Option<u64> {
-    metadata
-        .modified()
-        .ok()?
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()
-        .map(|d| d.as_millis() as u64)
 }
 
 /// `YYYY-MM-DDTHH:MM:SS` a sus tres números.
@@ -358,21 +393,47 @@ mod tests {
         assert_eq!(classify(100, Some(1_700), None), ImportStatus::New);
     }
 
-    /// El caso que el disco no delata: dos orígenes distintos que quieren
-    /// el mismo destino. Sin esto, el segundo pisaría al primero durante
-    /// la copia y el plan habría prometido "New" para los dos.
+    /// C2 de la auditoría: dos carpetas de la tarjeta con el mismo nombre
+    /// son dos fotos, y ninguna puede pisar a la otra.
     #[test]
-    fn two_sources_claiming_one_destination_collide() {
+    fn two_sources_with_one_name_get_a_destination_each() {
         let fx = Fixture::new();
-        let a = fx.file("card-a/DSC01234.JPG", 10);
-        let b = fx.file("card-b/DSC01234.JPG", 20);
+        let a = fx.file("100/DSC01234.JPG", 10);
+        let b = fx.file("101/DSC01234.JPG", 20);
+        let c = fx.file("102/dsc01234.jpg", 30);
 
-        let plan = run(&[a, b], &fx.root.join("out"));
+        let plan = run(&[a, b, c], &fx.root.join("out"));
 
-        assert_eq!(plan.entries.len(), 2);
-        assert_eq!(plan.entries[0].status, ImportStatus::New);
-        assert_eq!(plan.entries[1].status, ImportStatus::Conflict, "el segundo pisa");
-        assert_eq!(plan.entries[0].destination, plan.entries[1].destination);
+        assert!(plan.entries.iter().all(|e| e.status == ImportStatus::New));
+        assert!(plan.entries[1].destination.ends_with("DSC01234 (2).JPG"));
+        assert!(plan.entries[2].destination.ends_with("dsc01234 (3).jpg"), "C3: la caja no cuenta");
+    }
+
+    /// Importar dos veces la misma tarjeta no duplica las renombradas.
+    #[test]
+    fn a_second_import_recognises_the_renamed_ones() {
+        let fx = Fixture::new();
+        let sources = [fx.file("100/DSC1.JPG", 10), fx.file("101/DSC1.JPG", 20)];
+        let out = fx.root.join("out");
+
+        for entry in run(&sources, &out).entries {
+            crate::import::copier::copy_file(
+                &entry.source,
+                &entry.destination,
+                crate::import::copier::Placement::KeepBoth,
+                &std::sync::atomic::AtomicBool::new(false),
+            )
+            .unwrap();
+        }
+
+        assert_eq!(run(&sources, &out).totals.duplicates, 2);
+    }
+
+    #[test]
+    fn the_same_source_twice_is_imported_once() {
+        let fx = Fixture::new();
+        let a = fx.file("100/DSC1.JPG", 10);
+        assert_eq!(run(&[a.clone(), a], &fx.root.join("out")).entries.len(), 1);
     }
 
     /// Un fallo por entrada no aborta el plan (`PLAN.md` §10).

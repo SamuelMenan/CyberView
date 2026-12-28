@@ -650,7 +650,7 @@ mod windows_impl {
                  * ha hecho, y el `.cvpart` se borra al soltar el destino.
                  * Se sale sin `Finalize`, que es lo que deja el archivo
                  * inservible a propósito. */
-                return Err(CvError::Unexpected { detail: Some("cancelado".into()) });
+                return Err(CvError::Cancelled);
             }
 
             let mut stream = 0u32;

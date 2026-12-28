@@ -656,8 +656,6 @@ mod tests {
         out.into_inner()
     }
 
-    /// Lo que arregla la borrosidad: sale exactamente el cuadrado que la
-    /// celda va a pintar, sin que el navegador tenga que estirar nada.
     /* ── El atajo: decodificar a escala reducida ───────────────────── */
 
     /// Un JPEG de verdad del tamaño pedido, codificado en memoria.
@@ -901,7 +899,8 @@ mod tests {
         assert_eq!(embedded_preview(b"no soy un JPEG"), None);
     }
 
-    #[test]
+    /// Lo que arregla la borrosidad: sale exactamente el cuadrado que la
+    /// celda va a pintar, sin que el navegador tenga que estirar nada.
     #[test]
     fn produces_an_exact_square_whatever_the_aspect() {
         for (w, h) in [(1200, 600), (600, 1200), (1000, 1000), (4000, 2250)] {

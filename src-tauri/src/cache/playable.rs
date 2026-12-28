@@ -59,31 +59,17 @@ impl PlayableCache {
 
     /// Dónde escribir mientras se convierte.
     ///
-    /// Un `.cvpart`, igual que la importación y que las miniaturas: si el
-    /// programa se cierra a media conversión, lo que queda es un archivo
-    /// con una extensión que nadie busca, no una copia truncada que se
-    /// serviría como buena para siempre.
-    pub fn reserve(&self, key: &str) -> CvResult<PathBuf> {
-        let path = playable_path(&self.root, key);
-        let dir = path.parent().expect("playable_path siempre tiene padre");
+    /// Un `.cvpart` **por trabajo**, y no por vídeo: cancelar una
+    /// conversión y pedirla otra vez deja a la vieja terminando de parar
+    /// mientras la nueva empieza, y con un solo parcial la vieja se
+    /// llevaría por delante el archivo de la nueva al limpiar.
+    pub fn reserve(&self, key: &str, job_id: &str) -> CvResult<Reservation> {
+        let ready = playable_path(&self.root, key);
+        let dir = ready.parent().expect("playable_path siempre tiene padre");
         fs::create_dir_all(dir).map_err(|e| CvError::from_io(dir, &e))?;
 
-        Ok(path.with_extension("cvpart"))
-    }
-
-    /// Convierte el `.cvpart` en la copia buena.
-    pub fn commit(&self, key: &str) -> CvResult<PathBuf> {
-        let final_path = playable_path(&self.root, key);
-        let part = final_path.with_extension("cvpart");
-
-        fs::rename(&part, &final_path).map_err(|e| CvError::from_io(&part, &e))?;
-        Ok(final_path)
-    }
-
-    /// Borra el `.cvpart` de una conversión que no llegó a término.
-    pub fn discard(&self, key: &str) {
-        let part = playable_path(&self.root, key).with_extension("cvpart");
-        let _ = fs::remove_file(part);
+        let part = ready.with_extension(format!("{job_id}.cvpart"));
+        Ok(Reservation { part, ready })
     }
 
     /// Deja la caché por debajo del presupuesto, tirando lo más viejo.
@@ -98,39 +84,44 @@ impl PlayableCache {
     }
 }
 
+/// Un hueco en la caché mientras se escribe. **Si no se confirma, se borra
+/// solo**: no hay camino de error que pueda olvidarse de limpiar.
+pub struct Reservation {
+    part: PathBuf,
+    ready: PathBuf,
+}
+
+impl Reservation {
+    pub fn path(&self) -> &Path {
+        &self.part
+    }
+
+    /// Convierte el `.cvpart` en la copia buena.
+    pub fn commit(self) -> CvResult<PathBuf> {
+        fs::rename(&self.part, &self.ready).map_err(|e| CvError::from_io(&self.part, &e))?;
+        Ok(self.ready.clone())
+    }
+}
+
+impl Drop for Reservation {
+    fn drop(&mut self) {
+        // Tras confirmar ya no existe, y no encontrarlo es lo correcto.
+        let _ = fs::remove_file(&self.part);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    struct TempRoot(PathBuf);
-
-    impl TempRoot {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let dir = std::env::temp_dir().join(format!(
-                "cyberview-playable-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir_all(&dir).unwrap();
-            Self(dir)
-        }
-    }
-
-    impl Drop for TempRoot {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::TempRoot;
 
     const KEY: &str = "ab00000000000000000000000000000000000000000000000000000000000001";
 
     #[test]
     fn sin_copia_no_hay_ruta() {
-        let root = TempRoot::new();
-        let cache = PlayableCache::new(&root.0);
+        let root = TempRoot::new("playable");
+        let cache = PlayableCache::new(root.path());
 
         assert!(cache.find(KEY).is_none());
     }
@@ -138,14 +129,15 @@ mod tests {
     /// El viaje entero: reservar, escribir el `.cvpart`, confirmar.
     #[test]
     fn reservar_y_confirmar_deja_la_copia() {
-        let root = TempRoot::new();
-        let cache = PlayableCache::new(&root.0);
+        let root = TempRoot::new("playable");
+        let cache = PlayableCache::new(root.path());
 
-        let part = cache.reserve(KEY).unwrap();
+        let reservation = cache.reserve(KEY, "playable-1").unwrap();
+        let part = reservation.path().to_path_buf();
         assert_eq!(part.extension().unwrap(), "cvpart");
         fs::write(&part, b"no es un mp4 pero pesa").unwrap();
 
-        let final_path = cache.commit(KEY).unwrap();
+        let final_path = reservation.commit().unwrap();
         assert_eq!(final_path.extension().unwrap(), "mp4");
         assert!(!part.exists(), "el parcial tiene que desaparecer");
         assert_eq!(cache.find(KEY).as_deref(), Some(final_path.as_path()));
@@ -154,26 +146,42 @@ mod tests {
     /// Una conversión cortada no deja nada que se pueda servir.
     #[test]
     fn descartar_borra_el_parcial() {
-        let root = TempRoot::new();
-        let cache = PlayableCache::new(&root.0);
+        let root = TempRoot::new("playable");
+        let cache = PlayableCache::new(root.path());
 
-        let part = cache.reserve(KEY).unwrap();
+        let reservation = cache.reserve(KEY, "playable-1").unwrap();
+        let part = reservation.path().to_path_buf();
         fs::write(&part, b"a medias").unwrap();
-        cache.discard(KEY);
+        drop(reservation);
 
         assert!(!part.exists());
         assert!(cache.find(KEY).is_none());
     }
 
+    /// M6 de la auditoría: la conversión cancelada no borra la nueva.
+    #[test]
+    fn dos_trabajos_del_mismo_video_no_comparten_parcial() {
+        let root = TempRoot::new("playable");
+        let cache = PlayableCache::new(root.path());
+
+        let old = cache.reserve(KEY, "playable-1").unwrap();
+        let new = cache.reserve(KEY, "playable-2").unwrap();
+        fs::write(old.path(), b"vieja").unwrap();
+        fs::write(new.path(), b"nueva").unwrap();
+        drop(old);
+
+        assert_eq!(fs::read(new.commit().unwrap()).unwrap(), b"nueva");
+    }
+
     /// Por debajo del presupuesto no se toca nada.
     #[test]
     fn la_purga_no_toca_lo_que_cabe() {
-        let root = TempRoot::new();
-        let cache = PlayableCache::new(&root.0);
+        let root = TempRoot::new("playable");
+        let cache = PlayableCache::new(root.path());
 
-        let part = cache.reserve(KEY).unwrap();
-        fs::write(&part, b"pequeno").unwrap();
-        let path = cache.commit(KEY).unwrap();
+        let reservation = cache.reserve(KEY, "playable-1").unwrap();
+        fs::write(reservation.path(), b"pequeno").unwrap();
+        let path = reservation.commit().unwrap();
 
         cache.purge();
 

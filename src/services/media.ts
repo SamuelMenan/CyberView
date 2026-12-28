@@ -12,7 +12,10 @@
  * copiar entero al otro lado.
  */
 
+import { invoke } from "@tauri-apps/api/core";
+
 import { demoThumb, isDemo } from "../dev/fixture";
+import { toCvError } from "./errors";
 
 /* Misma bifurcación que en `thumbs.ts`, y por la misma razón: en Windows
  * WebView2 no atiende esquemas propios, y Tauri los expone en
@@ -60,6 +63,9 @@ export function originalUrl(path: string): string {
  * Lee, no escribe: la invariante de la tarjeta no la toca ni de lejos.
  */
 export async function openInSystemPlayer(path: string): Promise<void> {
-  const { openPath } = await import("@tauri-apps/plugin-opener");
-  await openPath(path);
+  try {
+    await invoke("open_in_system_player", { path });
+  } catch (rejection) {
+    throw toCvError(rejection);
+  }
 }
