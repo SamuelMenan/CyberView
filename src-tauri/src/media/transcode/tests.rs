@@ -188,6 +188,63 @@ fn la_frecuencia_de_destino_es_una_que_el_aac_acepta() {
     assert_eq!(aac_rate_for(48_000), 48_000);
 }
 
+/// M8 de la auditoría: el sonido se acaba antes que la imagen.
+///
+/// Cada pista tiene su propio final. El bucle paraba en el primero, así que
+/// un vídeo cuyo sonido dura menos perdía los últimos fotogramas.
+#[test]
+fn si_el_sonido_acaba_antes_no_se_pierde_imagen() {
+    let root = TempRoot::new("transcode");
+    let origen = root.path().join("sonido-corto.mp4");
+    let destino = root.path().join("copia.mp4");
+    make_test_media(&origen, 320, 240, 90, Some((48_000, 2)), 15);
+
+    to_playable(&origen, &destino, &AtomicBool::new(false), &mut |_| {}).unwrap();
+
+    assert_eq!(video_frames(&destino), video_frames(&origen));
+}
+
+/// Y al revés: si acaba antes la imagen, el sonido llega entero.
+#[test]
+fn si_la_imagen_acaba_antes_no_se_pierde_sonido() {
+    let root = TempRoot::new("transcode");
+    let origen = root.path().join("imagen-corta.mp4");
+    let destino = root.path().join("copia.mp4");
+    make_test_media(&origen, 320, 240, 15, Some((48_000, 2)), 90);
+
+    to_playable(&origen, &destino, &AtomicBool::new(false), &mut |_| {}).unwrap();
+
+    let razon = audio_seconds(&destino) / audio_seconds(&origen);
+    assert!((0.9..=1.1).contains(&razon), "x{razon:.2}");
+}
+
+/// Cuántos fotogramas hay dentro, contados sin decodificar.
+fn video_frames(path: &Path) -> u32 {
+    use windows::core::HSTRING;
+    use windows::Win32::Media::MediaFoundation::*;
+
+    let _com = crate::media::com::ComGuard::enter();
+    // SAFETY: igual que `audio_seconds`; el lector se suelta antes que MF.
+    unsafe {
+        MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).unwrap();
+        let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path.as_os_str()), None).unwrap();
+        let stream = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
+        let mut frames = 0;
+        loop {
+            let mut flags = 0u32;
+            let mut sample: Option<IMFSample> = None;
+            reader.ReadSample(stream, 0, None, Some(&mut flags), None, Some(&mut sample)).unwrap();
+            frames += u32::from(sample.is_some());
+            if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+                break;
+            }
+        }
+        drop(reader);
+        let _ = MFShutdown();
+        frames
+    }
+}
+
 /// Cancelar corta el bucle y no deja el destino como bueno.
 #[test]
 fn cancelar_corta() {
@@ -312,7 +369,7 @@ fn lo_que_no_es_video_da_error() {
 /// le dan fotogramas NV12 hechos a mano en vez de leerlos de un
 /// archivo.
 fn make_test_video(path: &Path, width: u32, height: u32, frames: u32) {
-    make_test_media(path, width, height, frames, None);
+    make_test_media(path, width, height, frames, None, 0);
 }
 
 /// Cuánto sonido hay DENTRO del archivo, en segundos.
@@ -418,7 +475,7 @@ fn audio_seconds(path: &Path) -> f64 {
 
 /// Igual, pero con pista de sonido a 48 kHz estéreo.
 fn make_test_media_with_audio(path: &Path, width: u32, height: u32, frames: u32) {
-    make_test_media(path, width, height, frames, Some((48_000, 2)));
+    make_test_media(path, width, height, frames, Some((48_000, 2)), frames);
 }
 
 /// Y con la frecuencia y los canales que se pidan.
@@ -437,7 +494,7 @@ fn make_test_media_with_audio_at(
     rate: u32,
     channels: u32,
 ) {
-    make_test_media(path, width, height, frames, Some((rate, channels)));
+    make_test_media(path, width, height, frames, Some((rate, channels)), frames);
 }
 
 fn make_test_media(
@@ -446,6 +503,7 @@ fn make_test_media(
     height: u32,
     frames: u32,
     audio_cfg: Option<(u32, u32)>,
+    audio_frames: u32,
 ) {
     use windows::core::HSTRING;
     use windows::Win32::Media::MediaFoundation::*;
@@ -543,7 +601,7 @@ fn make_test_media(
         if let Some((index, _)) = &audio {
             let (rate, channels) = audio_cfg.unwrap();
             let bytes = (rate / 30) * channels * 2;
-            for i in 0..frames {
+            for i in 0..audio_frames {
                 let buffer = MFCreateMemoryBuffer(bytes).unwrap();
                 let mut data: *mut u8 = std::ptr::null_mut();
                 buffer.Lock(&mut data, None, None).unwrap();

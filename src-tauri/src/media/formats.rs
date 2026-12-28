@@ -78,7 +78,7 @@ const VIDEO_EXTENSIONS: &[&str] =
 ///
 /// Que no sea biblioteca no quiere decir que no sirva: `PLAN.md` §6 usa
 /// el `.THM` como miniatura del vídeo, que resuelve buena parte del
-/// problema sin ffmpeg. Eso lo hará `thumbnail.rs` buscándolo por nombre
+/// problema sin ffmpeg. Eso lo hará `thumbnail/sidecar.rs` buscándolo por nombre
 /// hermano — no se muestra como foto, se consume.
 #[cfg(test)]
 const SIDECAR_EXTENSIONS: &[&str] = &["thm", "modd", "moff"];

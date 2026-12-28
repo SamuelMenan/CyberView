@@ -1,4 +1,4 @@
-/* Los eventos de la ejecución. Espejo de `commands/import.rs`.
+/* Los eventos de la ejecución. Espejo de `app/events.rs`.
  *
  * `import:error` lleva el código, no la frase — igual que `scan:error`,
  * y por la misma razón: se emite una vez por archivo fallido.

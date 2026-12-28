@@ -124,7 +124,7 @@ export function previewUrl(path: string, size: number): string {
  * es justo lo que se vio al enseñar el fotograma de un vídeo que WebView2
  * no puede decodificar.
  *
- * El segmento `whole` lo entiende `media/protocol.rs`, y la forma entra
+ * El segmento `whole` lo entiende `media/protocol/thumbs.rs`, y la forma entra
  * en la clave de caché: las dos versiones conviven sin pisarse.
  */
 export function wholeThumbUrl(path: string, size: number): string {

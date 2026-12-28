@@ -146,7 +146,7 @@ pub fn generate(path: &Path, target: u32, shape: Shape) -> CvResult<Vec<u8>> {
 
 /// La vista previa del IFD1, servida a propósito y no como recurso.
 ///
-/// La usa la primera pasada de la cuadrícula (`media/protocol.rs`), que
+/// La usa la primera pasada de la cuadrícula (`media/cascade.rs`), que
 /// pasa solo la **cabecera** del archivo: ni siquiera se ha leído la
 /// imagen principal, así que aquí no hay nada que decodificar salvo un
 /// JPEG de 160×120.

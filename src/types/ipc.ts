@@ -1,7 +1,7 @@
 /* Lo que cruza el IPC: los eventos, y el error que devuelve un comando.
  *
  * El contrato del escaneo está en `PLAN.md` §2.2 y lo emite
- * `src-tauri/src/commands/scan.rs`; el de las unidades, en §6. Si cambia
+ * `src-tauri/src/app/events.rs`; el de las unidades, en §6. Si cambia
  * un payload, se cambia en los dos sitios a la vez: no hay forma de que
  * el compilador lo note.
  */
@@ -77,7 +77,7 @@ export interface CvErrorPayload {
 }
 
 /* ── Las unidades ───────────────────────────────────────────────────────
- * Un solo evento, y lo emite `src-tauri/src/commands/drives.rs` solo
+ * Un solo evento, y lo emite `src-tauri/src/app/events.rs` solo
  * cuando el conjunto cambia (`PLAN.md` §6). Misma advertencia que arriba:
  * si cambia el payload, se cambia en los dos sitios.
  */

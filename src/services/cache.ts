@@ -2,7 +2,7 @@
  *
  * Regla de CLAUDE.md: `services/` es la única capa que llama a
  * `invoke()`. Los comandos existen desde que se construyó la purga de
- * arranque (`commands/cache.rs`); lo que faltaba era la pantalla.
+ * arranque (`app/cache.rs`); lo que faltaba era la pantalla.
  */
 
 import { invoke } from "@tauri-apps/api/core";

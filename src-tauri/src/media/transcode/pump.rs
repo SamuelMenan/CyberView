@@ -29,6 +29,8 @@ pub(super) fn pump(
     source: &Path,
 ) -> CvResult<()> {
     let mut seen: u32 = 0;
+    // Las pistas que aún no han llegado a su final.
+    let mut open: Vec<u32> = std::iter::once(video.0).chain(audio.map(|(from, _)| from)).collect();
 
     loop {
         if cancel.load(Ordering::Relaxed) {
@@ -58,13 +60,25 @@ pub(super) fn pump(
         }
         .map_err(|e| failed_at("bucle", source, e))?;
 
-        if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
-            return Ok(());
+        /* El aviso de final es DE UNA PISTA, no del archivo. Parar en el
+         * primero cortaba la imagen donde acababa el sonido.
+         *
+         * Que avise una pista ya cerrada significa que no queda nada que
+         * leer: es lo que impide dar vueltas para siempre si el lector
+         * nunca llega a cerrar la otra. */
+        let ended = flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0;
+        let already_closed = ended && !open.contains(&stream);
+        if ended {
+            open.retain(|&s| s != stream);
         }
+        let finished = open.is_empty() || already_closed;
 
         let Some(sample) = sample else {
-            /* Sin muestra y sin fin de flujo: es un hueco del lector
-             * (un cambio de formato, una lag). Se sigue leyendo. */
+            if finished {
+                return Ok(());
+            }
+            /* Sin muestra y sin final: es un hueco del lector (un cambio
+             * de formato, una pausa). Se sigue leyendo. */
             continue;
         };
 
@@ -84,6 +98,10 @@ pub(super) fn pump(
             if let Some(total) = duration {
                 on_progress((timestamp as f64 / total as f64).clamp(0.0, 1.0));
             }
+        }
+
+        if finished {
+            return Ok(());
         }
     }
 }

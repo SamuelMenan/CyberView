@@ -8,7 +8,7 @@
  * Hay vídeos que WebView2 abre, reproduce y no enseña: entiende el
  * contenedor y el audio y no sabe decodificar la imagen. Windows sí sabe
  * —lo demuestra que exista su miniatura— así que se le pide una copia en
- * H.264 y se reproduce esa. El trabajo lo hace `media/transcode.rs`; esto
+ * H.264 y se reproduce esa. El trabajo lo hace `media/transcode/`; esto
  * solo lo pide y escucha.
  *
  * # Por qué se suscribe a UN trabajo y no a un evento

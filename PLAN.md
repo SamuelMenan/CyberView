@@ -200,15 +200,24 @@ src/
                              reset.css, fonts.css
 
 src-tauri/src/
-  main.rs                    builder, plugins, protocolos, estado
+  lib.rs                     builder, plugins, protocolos, lista de comandos
   error.rs                   CvError + mensajes de usuario
-  state.rs                   AppState: cache, colas, cancelación
-  commands/                  scan, drives, metadata, import, cache, settings
-  filesystem/                scanner.rs, drives.rs, paths.rs, skip.rs
-  media/                     formats.rs, thumbnail.rs, protocol.rs, queue.rs
-  metadata/                  exif.rs, model.rs
-  import/                    planner.rs, copier.rs, duplicates.rs, layout.rs
-  cache/                     store.rs, key.rs, evict.rs
+  state.rs                   AppState: trabajos en curso, planes, pool
+  commands/                  la puerta de la página: traducen y nada más
+  app/                       casos de uso: import, scan, playable, drives,
+                             cache; events.rs (contrato), jobs.rs (cancelar)
+  import/                    guard.rs, planner.rs, copier.rs, runner.rs,
+                             duplicates.rs, layout.rs
+  filesystem/                scanner.rs, drives.rs, paths.rs
+  metadata/                  exif.rs, model.rs, local_time.rs
+  media/                     formats.rs, pool.rs, cascade.rs, shell_thumb.rs
+    protocol/                thumbs.rs (cvthumb), originals.rs (cvmedia)
+    thumbnail/               scaled, fit, embedded, sidecar
+    transcode/               session, reader, writer, video, audio, pump
+  cache/                     store.rs, key.rs, purge.rs, playable.rs
+  window/                    shape.rs
+src-tauri/tests/             contract.rs (Rust = TypeScript),
+                             card_invariant.rs (la tarjeta no se toca)
 ```
 
 Dos desviaciones respecto al SPEC sección 34, ambas deliberadas:
