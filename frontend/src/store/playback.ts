@@ -41,6 +41,8 @@
 
 import { create } from "zustand";
 
+import { noteSound, readSound } from "../services/memory";
+
 /**
  * Lo que saltan `◀◀` y `▶▶`, en segundos.
  *
@@ -102,8 +104,7 @@ let element: HTMLVideoElement | null = null;
 
 export const usePlayback = create<PlaybackState>((set, get) => ({
   ...IDLE,
-  volume: 1,
-  muted: false,
+  ...readSound(),
   rate: 1,
 
   attach: (next) => {
@@ -195,6 +196,7 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
       element.muted = muted;
     }
     set({ volume, muted });
+    noteSound({ volume, muted });
   },
 
   toggleMute: () => {
@@ -209,6 +211,7 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
       element.volume = volume;
     }
     set({ muted, volume });
+    noteSound({ volume, muted });
   },
 
   setRate: (rate) => {

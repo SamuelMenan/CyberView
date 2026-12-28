@@ -9,10 +9,9 @@ import RoundKey from "../../ui/RoundKey";
 import { useUi } from "../../store/ui";
 import { useWindow } from "../../store/window";
 import { STRINGS } from "../../strings";
-import type { useSlideshow } from "./useSlideshow";
+import { INTERVALS, type useSlideshow } from "./useSlideshow";
 
 const S = STRINGS.viewer;
-const INTERVALS = [3, 5, 10];
 
 type Slideshow = ReturnType<typeof useSlideshow>;
 interface File { name: string; isPhoto: boolean; position: number; count: number }

@@ -20,6 +20,7 @@ import {
   showWindow,
   unlockSize,
 } from "../services/window";
+import { returnToPlace, watchPlace } from "../services/windowPlace";
 import { readPreferredMode, writePreferredMode } from "../services/windowPreference";
 import type { WindowMode } from "../types/window";
 import { chassisSize, LARGE_TEXT_FACTOR, scaleForScreen } from "../utils/scale";
@@ -130,6 +131,8 @@ export const useWindow = create<WindowState>((set, get) => {
          * si el maximizado fallara, queda un aparato entero y no uno
          * desbordado en la ventana de `tauri.conf.json`. */
         await fitToChassis();
+        /* También si se maximiza: lo hace en el monitor donde esté. */
+        if (!options.mode) await returnToPlace().catch(() => {});
         if (get().mode === "full") await maximizeWindow();
       } catch {
         /* La ventana se enseña igual, aunque sea a otro tamaño. */
@@ -143,6 +146,7 @@ export const useWindow = create<WindowState>((set, get) => {
         /* Después de asentarse, y sin guardarlo: esto comprueba lo que se
          * acaba de hacer, no es una elección del usuario. */
         await sync();
+        void watchPlace(() => get().mode === "min" && !get().fullscreen).catch(() => {});
         await onWindowResized(() => quietly(sync().then((sure) => {
           if (sure) writePreferredMode(get().mode);
         })));

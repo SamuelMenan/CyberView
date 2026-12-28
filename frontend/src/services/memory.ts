@@ -50,3 +50,27 @@ export function notePlace(key: string, seconds: number, duration: number): void 
   const worth = seconds > EDGE_SECONDS && seconds < duration - EDGE_SECONDS;
   write(PLACES, worth ? [[key, Math.floor(seconds)], ...others].slice(0, PLACES_MAX) : others);
 }
+
+const SOUND = "cv.sound";
+export interface Sound { volume: number; muted: boolean }
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+const isSound = (value: unknown): value is Sound => isObject(value)
+  && typeof value.volume === "number" && value.volume >= 0 && value.volume <= 1 && typeof value.muted === "boolean";
+
+export const readSound = (): Sound => read(SOUND, { volume: 1, muted: false }, isSound);
+export const noteSound = ({ volume, muted }: Sound): void => write(SOUND, { volume, muted });
+
+const PACE = "cv.slideshow";
+
+/** Los segundos por foto del pase de diapositivas. */
+export const readPace = (allowed: readonly number[], fallback: number): number =>
+  read(PACE, fallback, (value): value is number => allowed.some((entry) => entry === value));
+export const notePace = (seconds: number): void => write(PACE, seconds);
+
+const CORNER = "cv.window.corner";
+/** La esquina de la ventana pequeña, en píxeles físicos. */
+export interface Corner { x: number; y: number }
+const isCorner = (value: unknown): value is Corner => isObject(value) && Number.isInteger(value.x) && Number.isInteger(value.y);
+
+export const readCorner = (): Corner | null => read<Corner | null>(CORNER, null, (value): value is Corner => isCorner(value));
+export const noteCorner = ({ x, y }: Corner): void => write(CORNER, { x, y });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { notePace, readPace } from "../../services/memory";
 import { keepScreenOn } from "../../services/system";
 import { useSelection } from "../../store/selection";
 import { useSettings } from "../../store/settings";
@@ -7,6 +8,9 @@ import type { MediaItem } from "../../types/media";
 
 /** El pase de fotos. Espera a que cada foto esté en pantalla antes de
  * contar, se salta los vídeos y se para si nadie está mirando. */
+/** Segundos por foto. */
+export const INTERVALS: readonly number[] = [3, 5, 10];
+
 export function useSlideshow({ reel, index, loaded, paused }: {
   reel: MediaItem[];
   index: number;
@@ -16,7 +20,8 @@ export function useSlideshow({ reel, index, loaded, paused }: {
   paused: boolean;
 }) {
   const [on, setOn] = useState(false);
-  const [interval, setInterval] = useState(5);
+  const [interval, setPace] = useState(() => readPace(INTERVALS, 5));
+  const setInterval = useCallback((seconds: number) => { setPace(seconds); notePace(seconds); }, []);
   const stop = useCallback(() => setOn(false), []);
   const toggle = useCallback(() => setOn((was) => !was), []);
   const current = reel[index];
