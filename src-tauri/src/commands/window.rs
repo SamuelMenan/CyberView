@@ -21,10 +21,10 @@ pub fn clear_window_shape(window: tauri::WebviewWindow) -> CvResult<()> {
     shape::clear(&window)
 }
 
-/* Fuera del hilo principal: el fundido dura, y ese hilo es el que tiene que
+/* Fuera del hilo principal: hay que esperar a la foto, y ese hilo es el que tiene que
  * seguir moviendo la ventana. */
 
-/// Funde la ventana antes de cambiar de modo.
+/// Tapa la ventana con su foto antes de cambiar de modo.
 #[tauri::command(async)]
 pub fn conceal_window(window: tauri::WebviewWindow, animate: bool) {
     veil::conceal(&window, animate);
@@ -32,6 +32,6 @@ pub fn conceal_window(window: tauri::WebviewWindow, animate: bool) {
 
 /// La enseña cuando el aparato ya está colocado.
 #[tauri::command(async)]
-pub fn reveal_window(window: tauri::WebviewWindow, animate: bool) {
-    veil::reveal(&window, animate);
+pub fn reveal_window(window: tauri::WebviewWindow) {
+    veil::reveal(&window);
 }

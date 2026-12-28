@@ -51,7 +51,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { tabs, active, select } = useShellRail(hasMedia);
   const commands = useCommands();
   const mode = useWindow((s) => s.mode);
-  const enterFull = useWindow((s) => s.enterFull);
+  const toggleSize = useWindow((s) => s.toggleSize);
 
   /* El latido de las unidades, montado aquí y no en la pantalla de
    * origen: el menú `Open Camera` también lo lee, y ese sigue existiendo
@@ -108,11 +108,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       fullscreen={fullscreen}
       readout={statusVisible || (filmstripVisible && !fullscreen)}
       side={cardInfoVisible}
-      /* En la ventana pequeña, doble clic en la carcasa la lleva a tamaño
-         completo. Una orden con dirección y no un cambio alterno: la zona
-         de arrastre de Tauri trae su propio doble clic, y dos alternos
-         seguidos se anulan. */
-      onBackdropDoubleClick={mode === "min" ? enterFull : undefined}
+      onToggleSize={toggleSize}
       contents={{
         title: <TitleBar />,
         windowButtons: <WindowButtons />,

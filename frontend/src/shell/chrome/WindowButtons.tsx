@@ -10,8 +10,7 @@ import { STRINGS } from "../../strings";
  * apartó a propósito (`SPEC.md` §6): sin ese botón, quien no abra el menú
  * del orbe se queda encerrado en la ventana pequeña. */
 function toggleSize() {
-  const { mode, enterFull, enterMin } = useWindow.getState();
-  (mode === "min" ? enterFull : enterMin)();
+  useWindow.getState().toggleSize();
 }
 
 const BUTTONS = [

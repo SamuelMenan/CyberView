@@ -38,6 +38,8 @@ interface WindowState {
   /** Órdenes con dirección. El modo cambia cuando Windows lo confirma. */
   enterFull: () => void;
   enterMin: () => void;
+  /** Del modo en que está al otro. */
+  toggleSize: () => void;
 }
 
 export const useWindow = create<WindowState>((set, get) => {
@@ -91,7 +93,7 @@ export const useWindow = create<WindowState>((set, get) => {
     }
   }
 
-  /** Cambia de modo con la ventana fundida: a la vista se mezclaban las
+  /** Cambia de modo detrás de una foto de la ventana: a la vista se mezclaban las
    * piezas de los dos. */
   async function change(order: () => Promise<void>): Promise<void> {
     await concealWindow().catch(() => {});
@@ -163,5 +165,6 @@ export const useWindow = create<WindowState>((set, get) => {
 
     enterFull: () => quietly(change(maximizeWindow)),
     enterMin: () => quietly(change(restoreWindow)),
+    toggleSize: () => (get().mode === "min" ? get().enterFull : get().enterMin)(),
   };
 });

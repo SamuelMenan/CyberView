@@ -19,6 +19,13 @@
   background: var(--cv-gloss), var(--cv-orb-grad);
 }
 
+/* La franja entera es para arrastrar y hacer doble clic, también encima
+ * del nombre: sin esto el texto se quedaba con el ratón. */
+.title-icon,
+.title-name {
+  pointer-events: none;
+}
+
 .title-name {
   flex: 1 1 auto;
   font-weight: 700;

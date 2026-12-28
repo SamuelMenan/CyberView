@@ -32,16 +32,15 @@ export async function isWindowMinimized(): Promise<boolean> {
   return getCurrentWindow().isMinimized();
 }
 
-const animated = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-/** Funde la ventana antes de cambiar de modo. */
+/** Tapa la ventana con su propia foto antes de cambiar de modo. */
 export async function concealWindow(): Promise<void> {
-  await invoke("conceal_window", { animate: animated() });
+  const animate = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  await invoke("conceal_window", { animate });
 }
 
-/** La enseña cuando ya está colocada. Si no estaba tapada, no hace nada. */
+/** Ya está colocada: que la foto se mueva hasta su sitio nuevo. Si no estaba tapada, no hace nada. */
 export async function revealWindow(): Promise<void> {
-  await invoke("reveal_window", { animate: animated() });
+  await invoke("reveal_window");
 }
 
 /**

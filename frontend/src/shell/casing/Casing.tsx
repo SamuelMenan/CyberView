@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { WindowMode } from "../../types/window";
 import CasingSurface from "./CasingSurface";
 import { FULL, MIN, SHARED } from "./measures";
@@ -43,7 +43,7 @@ function hints(name: SlotName, plan: CasingPlan, mode: WindowMode, unit: number)
  * no sabe dónde está ni en qué modo. Los dos modos comparten los mismos
  * elementos, así que cambiar de uno a otro no corta un vídeo.
  */
-export default function Casing({ mode, fullscreen, readout, side, contents, onBackdropDoubleClick }: {
+export default function Casing({ mode, fullscreen, readout, side, contents, onToggleSize }: {
   mode: WindowMode;
   /** El centro ocupa el monitor; el resto queda debajo, inerte. */
   fullscreen: boolean;
@@ -52,7 +52,8 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onBa
   /** El panel derecho está abierto. */
   side: boolean;
   contents: Partial<Record<SlotName, ReactNode>>;
-  onBackdropDoubleClick?: () => void;
+  /** Doble clic en cualquier parte vacía de la carcasa. */
+  onToggleSize: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const outline = useRef<SVGPathElement>(null);
@@ -79,12 +80,23 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onBa
     return warmPath(skinSilhouette({ ...chassisSize(unit), unit }).outline, dpr);
   }, [shaped, unit, dpr]);
 
+  /* La zona de arrastre de Tauri trae su propio doble clic, que cambia la
+   * ventana sin avisar y se saltaría la animación. Se atiende aquí, con su
+   * mismo criterio, y no se le deja llegar. */
+  const onMouseDown = (event: MouseEvent) => {
+    const onCasing = (event.target as Element).hasAttribute("data-tauri-drag-region");
+    if (event.button !== 0 || event.detail !== 2 || !onCasing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onToggleSize();
+  };
+
   return (
-    <div ref={container} className="shell"
+    <div ref={container} className="shell" onMouseDown={onMouseDown}
       style={{ clipPath: cut ? `path('${cut}')` : undefined, "--casing-pitch": `${SHARED.tabPitch * unit}px` } as CSSProperties}
       data-mode={mode} data-fullscreen={fullscreen ? "" : undefined}>
       <CasingSurface size={size} parts={parts} shaped={shaped} outlineRef={outline} transportClipId={transportClip} />
-      <div className="casing-drag" data-tauri-drag-region onDoubleClick={onBackdropDoubleClick} />
+      <div className="casing-drag" data-tauri-drag-region />
       {SLOTS.map((name) => {
         const at = plan.slots[name];
         const content = contents[name];
