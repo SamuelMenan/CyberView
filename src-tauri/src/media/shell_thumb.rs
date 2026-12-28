@@ -67,7 +67,7 @@ pub fn grab(path: &Path) -> CvResult<DynamicImage> {
 }
 
 /// Fuera de Windows no hay Shell al que preguntar. El programa es de
-/// Windows (`CLAUDE.md`), pero el código compila en otros sitios y la
+/// Windows (`AGENTS.md`), pero el código compila en otros sitios y la
 /// cascada tiene que poder seguir a su siguiente nivel.
 #[cfg(not(windows))]
 pub fn grab(path: &Path) -> CvResult<DynamicImage> {

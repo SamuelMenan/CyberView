@@ -1,6 +1,6 @@
 /* La fachada de la copia reproducible.
  *
- * Regla de `CLAUDE.md`: `services/` es la única capa que llama a
+ * Regla de `AGENTS.md`: `services/` es la única capa que llama a
  * `invoke()`. Un componente que importe `@tauri-apps/api` es un bug.
  *
  * # Qué es esto

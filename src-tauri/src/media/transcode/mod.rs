@@ -80,7 +80,7 @@ pub fn to_playable(
 }
 
 /// Fuera de Windows no hay Media Foundation. El programa es de Windows
-/// (`CLAUDE.md`), pero el código compila en otros sitios y quien llama
+/// (`AGENTS.md`), pero el código compila en otros sitios y quien llama
 /// tiene que poder caerse al camino de siempre.
 #[cfg(not(windows))]
 pub fn to_playable(

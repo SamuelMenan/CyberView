@@ -110,7 +110,7 @@
   letter-spacing: calc(1 * var(--cv-u));
 }
 
-/* El reparto de señal de CLAUDE.md, no decoración: verde confirma, ámbar
+/* El reparto de señal de AGENTS.md, no decoración: verde confirma, ámbar
  * es lo que requiere atención, y lo ya importado se apaga porque no va a
  * pasar nada con ello. */
 .plan-row.is-new .plan-status {
@@ -189,7 +189,7 @@
   cursor: default;
 }
 
-/* Cuarta excepción al `border-radius: 0`, y CLAUDE.md la nombra: un
+/* Cuarta excepción al `border-radius: 0`, y AGENTS.md la nombra: un
  * radio cuadrado no es un radio, es una casilla. La forma ES el
  * significado del control.
  *

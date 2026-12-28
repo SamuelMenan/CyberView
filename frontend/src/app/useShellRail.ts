@@ -1,6 +1,6 @@
 /* Qué pestaña del riel está activa y qué hace cada una.
  *
- * Fuera de `App.tsx` por la regla de las 80 líneas de CLAUDE.md. Es la
+ * Fuera de `App.tsx` por la regla de las 80 líneas de AGENTS.md. Es la
  * segunda vez que esa regla obliga a sacar algo, y las dos veces tenía
  * razón: App había vuelto a empezar a saber de filtros y de vistas.
  */

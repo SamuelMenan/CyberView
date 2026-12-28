@@ -8,7 +8,7 @@
  * Esto NO es una segunda fuente de verdad: la lista de extensiones vive
  * solo en Rust y se pide con `getSupportedFormats()`. Aquí se declara la
  * *forma* de los datos, no su contenido. Escribir `const IMAGES = [...]`
- * en este archivo sería el bug que CLAUDE.md prohíbe.
+ * en este archivo sería el bug que AGENTS.md prohíbe.
  */
 
 /** Los tres estados del SPEC §8. */

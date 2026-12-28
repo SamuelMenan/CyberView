@@ -17,7 +17,7 @@ use crate::error::{CvError, CvResult};
 /// codificar H.264", que llevan a sitios opuestos.
 ///
 /// Va en el `detail`, que es el campo que NO se le enseña al usuario
-/// (`CLAUDE.md`): viaja al log y al panel de diagnóstico.
+/// (`AGENTS.md`): viaja al log y al panel de diagnóstico.
 pub(super) fn failed_at(step: &str, path: &Path, detail: impl ToString) -> CvError {
     CvError::Unreadable {
         path: path.to_path_buf(),

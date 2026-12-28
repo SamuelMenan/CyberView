@@ -45,7 +45,7 @@
 }
 
 /* La letra de unidad y el espacio sí son lecturas: monoespaciada, y
- * alineadas a la derecha como manda CLAUDE.md para los valores. */
+ * alineadas a la derecha como manda AGENTS.md para los valores. */
 .camcard-mount,
 .camcard-space {
   font-family: var(--cv-font-tech);

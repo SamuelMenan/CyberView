@@ -1,7 +1,7 @@
 //! La importación.
 //!
 //! **No existe aquí ninguna función que toque el origen**, y no es un
-//! descuido: `CLAUDE.md` y `PLAN.md` §10 lo exigen. Al origen solo se le
+//! descuido: `AGENTS.md` y `PLAN.md` §10 lo exigen. Al origen solo se le
 //! hace `File::open`; mover, borrar o renombrar una tarjeta no está
 //! escrito en ninguna parte, así que un bug no puede hacerlo.
 //!

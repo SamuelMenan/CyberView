@@ -1,6 +1,6 @@
 //! El recorrido del disco. **No devuelve un array.**
 //!
-//! Regla de CLAUDE.md: el escaneo emite eventos. Aquí eso se traduce en
+//! Regla de AGENTS.md: el escaneo emite eventos. Aquí eso se traduce en
 //! un [`ScanSink`]: el walker empuja lotes, progreso y errores conforme
 //! los encuentra, y quien recibe decide qué hacer con ellos. La capa de
 //! Tauri los convierte en `scan:batch`, `scan:progress` y `scan:error`;

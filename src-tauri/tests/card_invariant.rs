@@ -1,4 +1,4 @@
-//! `CLAUDE.md`: la tarjeta es de solo lectura.
+//! `AGENTS.md`: la tarjeta es de solo lectura.
 //!
 //! Dos comprobaciones: que una importación entera no cambia ni un byte del
 //! origen, y que el código que sabe escribir en disco no se extiende a

@@ -70,7 +70,7 @@ const SEP = String.fromCharCode(10, 10);
  * código**.
  *
  * Ese detalle solo existe en compilación de desarrollo y no aparece en
- * ninguna pantalla del producto: `CLAUDE.md` prohíbe enseñar un error
+ * ninguna pantalla del producto: `AGENTS.md` prohíbe enseñar un error
  * técnico al usuario, y esto no es una pantalla del producto. */
 function conversion(): string {
   const { path, status, fraction, copy, error } = usePlayable.getState();

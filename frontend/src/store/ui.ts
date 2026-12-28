@@ -1,6 +1,6 @@
 /* Qué vista está activa.
  *
- * CLAUDE.md: no hay router. La vista sale de aquí, y `App.tsx` solo la
+ * AGENTS.md: no hay router. La vista sale de aquí, y `App.tsx` solo la
  * elige. Un router traería rutas, historial y URLs a una aplicación de
  * escritorio sin navegador — y en seis meses alguien metería
  * react-router "ya que estamos".

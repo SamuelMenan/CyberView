@@ -1,6 +1,6 @@
 //! El destino no puede ser la tarjeta.
 //!
-//! `CLAUDE.md`: el origen es de solo lectura. Que ninguna función reciba
+//! `AGENTS.md`: el origen es de solo lectura. Que ninguna función reciba
 //! una ruta de origen para escribir no basta: si el usuario elige como
 //! destino una carpeta **de la propia tarjeta**, las mismas funciones que
 //! escriben en el destino escriben en ella. Esto es lo que lo impide.

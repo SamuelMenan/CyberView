@@ -1,6 +1,6 @@
 //! El único punto por el que un fallo llega al usuario.
 //!
-//! Regla de CLAUDE.md: nunca sale hacia la interfaz un `ENOENT`, un
+//! Regla de AGENTS.md: nunca sale hacia la interfaz un `ENOENT`, un
 //! `EACCES`, un `HRESULT` ni el mensaje de un panic. Todo error cruza por
 //! aquí y sale como una frase en inglés, con la voz del SPEC §28
 //! ("CyberView couldn't access this folder.").

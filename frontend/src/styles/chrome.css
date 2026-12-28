@@ -163,7 +163,7 @@
   color: var(--cv-ink-stage);
 }
 
-/* Fósforo sobre el pozo negro. Es la regla de CLAUDE.md sobre colores de
+/* Fósforo sobre el pozo negro. Es la regla de AGENTS.md sobre colores de
  * lectura: sobre el chasis pálido este verde no pasa AA, sobre el pozo
  * sí. Es aritmética, no gusto. */
 .cv-well-val {

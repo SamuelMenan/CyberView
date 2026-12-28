@@ -45,7 +45,7 @@
 }
 
 /* Ámbar mientras algo está en curso, blanco cuando ya no lo está. Es el
- * reparto de señal de CLAUDE.md, no decoración. */
+ * reparto de señal de AGENTS.md, no decoración. */
 .home-status {
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);

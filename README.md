@@ -145,15 +145,3 @@ El sistema visual se mira en Chrome, donde no hay Tauri ni tarjeta. Con
 
 `Ctrl+Shift+M` saca por consola qué le pasa a cada `<video>` de la
 pantalla.
-
----
-
-## Documentación
-
-- `CLAUDE.md` — las reglas operativas. Manda sobre las demás.
-- `PLAN.md` — las decisiones de arquitectura y **por qué** se tomaron.
-  Documento vivo: cuando una decisión cambia, se edita ahí con el motivo.
-- `docs/CARCASA.md` — cómo cambiar cada parte de la carcasa sin romperla.
-- `SPEC.md` — el brief de producto.
-- `VISUAL.md` — el sistema visual tal y como está construido, y —lo más
-  útil— lo que se intentó y se descartó.

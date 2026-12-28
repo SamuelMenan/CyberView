@@ -1,6 +1,6 @@
 //! La lista de extensiones soportadas. **La única que existe.**
 //!
-//! Regla de CLAUDE.md: una segunda lista en TypeScript es un bug. El
+//! Regla de AGENTS.md: una segunda lista en TypeScript es un bug. El
 //! frontend la recibe por `get_supported_formats()` y no la copia. El
 //! SPEC §8 lo pide con todas las letras: "Centralize media-type detection
 //! so extensions are not duplicated throughout the codebase".

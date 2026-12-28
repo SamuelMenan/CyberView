@@ -96,7 +96,7 @@ pub fn sweep_on_startup(app: AppHandle) {
 /// del usuario **no se barre**, y esa es la decisión importante: es una
 /// carpeta suya, puede tener cualquier cosa dentro, y un borrado
 /// recursivo por extensión sobre ella es exactamente la clase de código
-/// que la invariante de CLAUDE.md existe para que no exista. Los
+/// que la invariante de AGENTS.md existe para que no exista. Los
 /// parciales del destino los limpia `copy_file` cuando falla, que es
 /// quien sabe a ciencia cierta que los escribió él.
 ///
@@ -152,7 +152,7 @@ mod tests {
     /// El barrido mira bajo `cache/` y nada más. La carpeta de destino
     /// del usuario no se toca ni aunque cuelgue de la misma raíz: un
     /// borrado recursivo por extensión sobre una carpeta suya es
-    /// justamente lo que la invariante de CLAUDE.md impide.
+    /// justamente lo que la invariante de AGENTS.md impide.
     #[test]
     fn it_only_looks_under_the_cache() {
         let fx = TempRoot::new("sweep");

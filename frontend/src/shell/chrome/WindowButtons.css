@@ -25,7 +25,7 @@
   color: var(--cv-win-min-glyph);
 }
 
-/* Verde para maximizar: el reparto de señal de CLAUDE.md ya usa ámbar
+/* Verde para maximizar: el reparto de señal de AGENTS.md ya usa ámbar
  * para "en curso" y rojo para destructivo, así que el tercero coge el de
  * confirmación. */
 .win-btn.is-max {

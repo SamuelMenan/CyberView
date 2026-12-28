@@ -52,7 +52,7 @@ export function originalUrl(path: string): string {
  * saca Windows y avisa de lo que pasa — pero el usuario quería ver el
  * vídeo, y Windows sí puede.
  *
- * `CLAUDE.md` dice que esto no es un explorador de archivos, y sigue sin
+ * `AGENTS.md` dice que esto no es un explorador de archivos, y sigue sin
  * serlo: no hay "abrir con", ni menú contextual, ni revelar en carpeta.
  * Es un solo botón que sale **solo** cuando el visor ya ha dicho que no
  * puede, y hace lo único que queda por hacer.

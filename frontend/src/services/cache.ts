@@ -1,6 +1,6 @@
 /* La caché de miniaturas, para Tools → Cache.
  *
- * Regla de CLAUDE.md: `services/` es la única capa que llama a
+ * Regla de AGENTS.md: `services/` es la única capa que llama a
  * `invoke()`. Los comandos existen desde que se construyó la purga de
  * arranque (`app/cache.rs`); lo que faltaba era la pantalla.
  */

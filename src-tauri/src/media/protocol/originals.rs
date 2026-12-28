@@ -1,7 +1,7 @@
 //! El esquema `cvmedia://`: el archivo ORIGINAL, tal cual está en la
 //! tarjeta.
 //!
-//! `PLAN.md` §2.1 lo pide desde el principio y `CLAUDE.md` lo dice sin
+//! `PLAN.md` §2.1 lo pide desde el principio y `AGENTS.md` lo dice sin
 //! matices: los originales viajan por `cvmedia://` con soporte de Range,
 //! **nunca** por IPC y nunca en base64. Para una foto de 12 Mpx el IPC ya
 //! sería mala idea; para un vídeo de 800 MB es imposible — no hay forma

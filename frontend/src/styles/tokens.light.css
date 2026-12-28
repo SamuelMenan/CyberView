@@ -83,7 +83,7 @@
   --cv-shell-edge: #122452; /* 4.0:1 sobre la placa superior: cumple no-texto */
 
   /* Botones de ventana. NO son --cv-amber ni --cv-red: esos dos son
-   * colores de LECTURA y solo viven en escenario o pozo (CLAUDE.md).
+   * colores de LECTURA y solo viven en escenario o pozo (AGENTS.md).
    * Estos son chapa de carcasa y necesitan tokens propios. */
   --cv-win-min: #E9B93C;
   --cv-win-min-glyph: #5A4208; /* 5.4:1 sobre el ámbar */
@@ -149,7 +149,7 @@
    * barra ya no se pinta con un background de CSS: la dibuja la carcasa
    * como <path>, y un <stop> de SVG quiere un color, no un gradiente.
    * Muestreadas en la barra de referenciafinal (#d9e4f0 arriba,
-   * #8a9db2 abajo): recorrido del 31.8%, que CLAUDE.md autoriza
+   * #8a9db2 abajo): recorrido del 31.8%, que AGENTS.md autoriza
    * expresamente para chrome — ese recorrido ES el gesto. */
   --cv-chrome-a: #DCE7F2;
   --cv-chrome-b: #8598B0;
@@ -166,7 +166,7 @@
    * COLOR no: muestreada, su franja de título es el azul Luna de Windows
    * XP (#0055E2 en el tramo plano) y su barra de menús el beige #EDE8D8.
    * Copiarlos habría metido el chrome de XP dentro de un aparato que es
-   * aciano — y CLAUDE.md dice que la paleta la fija WMP8 en LOS DOS
+   * aciano — y AGENTS.md dice que la paleta la fija WMP8 en LOS DOS
    * modos. De la referencia se toma el gesto: banda profunda arriba,
    * banda muy pálida justo debajo, cuerpo medio, chrome claro al pie. */
   --cv-title-a: #3A62B4;
@@ -336,7 +336,7 @@
    * TRES excepciones, y solo tres: la carcasa exterior de la ventana,
    * las pestañas del riel de biblioteca (borde derecho redondeado) y
    * el botón circular de la barra de transporte. Las tres están en las
-   * referencias. Ver CLAUDE.md, "Visual rules", y PLAN §5.4.
+   * referencias. Ver AGENTS.md, "Visual rules", y PLAN §5.4.
    * Si dudas, es cuadrado.
    *
    * Geometría vive solo aquí: es idéntica en ambos temas y

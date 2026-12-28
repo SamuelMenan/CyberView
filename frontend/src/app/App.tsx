@@ -10,7 +10,7 @@ import { useUi } from "../store/ui";
 
 /* Qué se enseña dentro del aparato. Nada más.
  *
- * CLAUDE.md lo fija por debajo de 80 líneas, y la regla ha obligado ya
+ * AGENTS.md lo fija por debajo de 80 líneas, y la regla ha obligado ya
  * cuatro veces a sacar algo de aquí: el menú, el riel, el pie y, la
  * última, la composición entera del chasis. Las cuatro tenían razón —
  * componer el aparato no es elegir vista, y mezclarlo convierte este

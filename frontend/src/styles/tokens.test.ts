@@ -81,7 +81,7 @@ describe("tokens", () => {
   });
 
   it("no guarda ninguno que nadie use", () => {
-    /* Los dos del reparto de señal que `CLAUDE.md` reserva para cuando
+    /* Los dos del reparto de señal que `AGENTS.md` reserva para cuando
      * haga falta: el error sobre chasis y el ámbar de aviso. */
     const reserved = new Set(["--cv-red-ink", "--cv-amber"]);
     const used = new Set(FILES.flatMap(([, source]) =>

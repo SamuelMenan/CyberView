@@ -54,7 +54,7 @@ import { logProblem } from "../services/log";
  * cosas puede ser precisamente la que ha fallado. Todo va en línea y en
  * inglés literal, como en `dev/fixture.ts`. Es una superficie de
  * diagnóstico, no una pantalla del producto — por eso tampoco pasa por la
- * regla de `CLAUDE.md` de no enseñar mensajes técnicos: aquí el mensaje
+ * regla de `AGENTS.md` de no enseñar mensajes técnicos: aquí el mensaje
  * técnico ES lo único útil que queda por enseñar.
  * ═══════════════════════════════════════════════════════════════════════ */
 

@@ -37,7 +37,7 @@ interface PlayableState {
   /**
    * Por qué falló, con el paso y el HRESULT.
    *
-   * NO se enseña en el visor —`CLAUDE.md` prohíbe sacar un error técnico
+   * NO se enseña en el visor —`AGENTS.md` prohíbe sacar un error técnico
    * a la pantalla— y solo llega en compilación de desarrollo. Lo lee la
    * sonda `Ctrl+Shift+M`, que es donde una captura vale como prueba.
    */

@@ -1,6 +1,6 @@
 /* Todo el copy de interfaz, en un solo sitio.
  *
- * Regla de CLAUDE.md: ninguna cadena visible se escribe dentro de un
+ * Regla de AGENTS.md: ninguna cadena visible se escribe dentro de un
  * componente. El español se añade más adelante *desde aquí*, no
  * buscándolas por el árbol.
  *
@@ -157,7 +157,7 @@ export const STRINGS = {
     next: "NEXT",
     close: "CLOSE",
     /* Cuando el archivo suena pero no se ve. Lo que NO puede decir es
-     * "codec" ni un número: es una frase, como manda `CLAUDE.md` con los
+     * "codec" ni un número: es una frase, como manda `AGENTS.md` con los
      * errores. Lo que sí dice es que el archivo está bien y que lo que
      * falta es el descodificador de Windows, porque eso es accionable —
      * el usuario puede importarlo y verlo en otro reproductor. */
@@ -378,14 +378,6 @@ export const STRINGS = {
 
 /** Unidades en base 1024, como las cuenta Windows. */
 const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
-
-export function formatExactSize(bytes: number): string {
-  return `${formatSize(bytes)} (${bytes.toLocaleString()} B)`;
-}
-
-export function formatModified(milliseconds: number): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" }).format(milliseconds);
-}
 
 /**
  * Tamaño legible para un pozo de lectura.

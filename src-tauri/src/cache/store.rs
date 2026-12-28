@@ -2,7 +2,7 @@
 //!
 //! # El único sitio de producción que escribe
 //!
-//! El invariante de CLAUDE.md dice que la tarjeta es de solo lectura. Esa
+//! El invariante de AGENTS.md dice que la tarjeta es de solo lectura. Esa
 //! garantía sigue intacta, y aquí es **estructural**, no una promesa:
 //!
 //! - [`ThumbCache`] se construye desde el directorio de datos del sistema

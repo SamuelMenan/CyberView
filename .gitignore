@@ -26,21 +26,21 @@ src-tauri/gen/schemas/
 *.patch
 *.bundle
 
-# Editores, asistentes y sistema
-.vscode/*
-!.vscode/extensions.json
+# Editores y sistema
+.vscode/
 .idea/
 .vs/
 *.suo
 *.sw?
-.claude/
-.github/modernize/
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# De las referencias solo van las imágenes: los instaladores y los
-# comprimidos pesan decenas de megas.
-referencias/**/*.exe
-referencias/**/*.rar
-referencias/**/*.zip
+# Notas de trabajo y material de referencia: se quedan en el equipo. Al
+# repositorio solo va el README.
+*.md
+!/README.md
+docs/
+referencias/
+.github/*
+!.github/workflows/

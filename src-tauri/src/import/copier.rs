@@ -2,7 +2,7 @@
 //!
 //! # El invariante, y cómo se sostiene aquí
 //!
-//! `CLAUDE.md`: la tarjeta es de solo lectura, y la importación es COPIA
+//! `AGENTS.md`: la tarjeta es de solo lectura, y la importación es COPIA
 //! y solo copia. En este archivo eso significa tres cosas concretas:
 //!
 //! - **`source` solo se pasa a `File::open`.** Ni una llamada de

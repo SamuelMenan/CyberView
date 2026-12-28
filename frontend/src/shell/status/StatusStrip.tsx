@@ -8,7 +8,7 @@ import "./StatusStrip.css";
  * un campo negro, así que los valores pueden ser OSD — `--cv-phosphor` no
  * pasa AA sobre el chasis pálido, pero sobre negro sí.
  *
- * Lleva el ÚNICO punto del programa donde CLAUDE.md permite emisión: el
+ * Lleva el ÚNICO punto del programa donde AGENTS.md permite emisión: el
  * LED. Un LED es literalmente una luz y florece; un número en una
  * pantalla, no. Los tokens `--cv-glow-*` existían desde la sesión 4 y no
  * los usaba nadie, que es lo que pasa cuando la única pieza que los

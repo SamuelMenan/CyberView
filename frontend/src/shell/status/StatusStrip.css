@@ -2,7 +2,7 @@
  *
  * Campo negro, así que aquí los valores SÍ pueden ser OSD: `--cv-phosphor`
  * no pasa AA sobre el chasis pálido, pero sobre negro sí. Es la regla de
- * CLAUDE.md sobre colores de lectura, y es aritmética, no gusto.
+ * AGENTS.md sobre colores de lectura, y es aritmética, no gusto.
  */
 
 .status {
@@ -37,7 +37,7 @@
 }
 
 /* Ámbar mientras algo está en curso, blanco cuando ya no. Es el reparto
- * de señal de CLAUDE.md, no decoración. */
+ * de señal de AGENTS.md, no decoración. */
 .status-key.is-running {
   color: var(--cv-active);
 }
