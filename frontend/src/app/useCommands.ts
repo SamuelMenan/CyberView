@@ -108,6 +108,10 @@ function useFileCommands(): Commands {
       copy: when(files.length > 0, () => doing(copyFiles(files.map(({ path }) => path)), `${O.copied} · ${formatCount(files.length)}`)),
       copyPath: when(files.length > 0, () => doing(copyText(files.map(({ path }) => path).join("\r\n")), O.pathCopied)),
       selectAll: when(view === "library" && items.length > 0, () => useSelection.getState().choose(items.map(({ id }) => id))),
+      invert: when(view === "library" && files.length > 0, () => {
+        const out = new Set(files.map(({ id }) => id));
+        useSelection.getState().choose(items.map(({ id }) => id).filter((id) => !out.has(id)));
+      }),
       showInFolder: one && { run: () => doing(showInFolder(one.path)) },
       openExternally: one && { run: () => doing(openExternally(one.path)) },
       properties: one && { run: () => doing(showProperties(one.path)) },

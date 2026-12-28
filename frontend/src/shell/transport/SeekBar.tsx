@@ -52,7 +52,7 @@ function Peek({ film: { src, turns, duration }, at, bar }: { film: Film; at: num
   }, [src]);
 
   return (
-    <div className="seek-peek" 
+    <div className="seek-peek"
       style={{ "--peek-at": `${bar.left + bar.width * at}px`, bottom: window.innerHeight - bar.top } as CSSProperties} aria-hidden="true">
       <div className="seek-peek-film" data-turns={turns || undefined} data-ready={ready || undefined}>
         <video ref={video} muted preload="auto" onLoadedMetadata={catchUp}

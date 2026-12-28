@@ -1,7 +1,7 @@
 /** Todo lo que se puede pedir desde un menú o con el teclado. */
 export type CommandId =
   | "open" | "openCamera" | "rescan" | "import" | "importSelected"
-  | "undo" | "copy" | "copyPath" | "selectAll" | "find" | "showInFolder" | "openExternally" | "properties"
+  | "undo" | "copy" | "copyPath" | "selectAll" | "invert" | "find" | "showInFolder" | "openExternally" | "properties"
   | "view" | "compare" | "turnLeft" | "turnRight"
   | "rate0" | "rate1" | "rate2" | "rate3" | "rate4" | "rate5"
   | "viewAll" | "viewPhotos" | "viewVideos"

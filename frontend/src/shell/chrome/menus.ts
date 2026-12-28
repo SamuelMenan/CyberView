@@ -32,7 +32,7 @@ const PLAY: Groups = [
 
 /** La barra, a tamaño completo: los cinco menús de WMP 9. */
 export const BAR: { title: string; groups: Groups }[] = [
-  { title: T.file, groups: [["open", "openCamera", "recent", "import"], ["importSelected", "copy", "copyPath", "selectAll"], ["showInFolder", "properties"], ["exit"]] },
+  { title: T.file, groups: [["open", "openCamera", "recent", "import"], ["importSelected", "copy", "copyPath", "selectAll", "invert"], ["showInFolder", "properties"], ["exit"]] },
   { title: T.view, groups: [["viewAll", "viewPhotos", "viewVideos"], [SORT, FILTER, "find"], ["compare", "turnLeft", "turnRight", "pictureSettings"], ["alwaysOnTop"]] },
   { title: T.play, groups: PLAY },
   { title: T.tools, groups: [["rescan", RATE, "undo"], ["settings", "cache", "diagnostics", "summary"]] },

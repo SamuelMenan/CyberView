@@ -10,6 +10,7 @@ export const SHORTCUTS: Partial<Record<CommandId, string>> = {
   copy: "Ctrl+C",
   copyPath: "Ctrl+Shift+C",
   selectAll: "Ctrl+A",
+  invert: "Ctrl+Shift+A",
   find: "Ctrl+F",
   rescan: "F5",
   compare: "Ctrl+D",

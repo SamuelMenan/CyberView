@@ -8,7 +8,7 @@ const S = STRINGS.shortcuts;
 
 /** El orden en que se leen; las teclas salen de la misma tabla que las usa. */
 const GROUPS: { title: string; ids: CommandId[] }[] = [
-  { title: S.files, ids: ["open", "import", "rescan", "find", "selectAll", "copy", "copyPath", "compare", "turnLeft", "turnRight"] },
+  { title: S.files, ids: ["open", "import", "rescan", "find", "selectAll", "invert", "copy", "copyPath", "compare", "turnLeft", "turnRight"] },
   { title: S.play, ids: ["playPause", "stop", "slow", "normal", "fast", "frameBack", "frameForward", "shuffle", "repeat", "snapshot", "mute", "volumeDown", "volumeUp"] },
   { title: S.rate, ids: ["rate1", "rate2", "rate3", "rate4", "rate5", "rate0", "undo"] },
 ];

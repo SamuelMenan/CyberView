@@ -18,6 +18,8 @@
   gap: var(--cv-grid-3);
 }
 
+.compare-bar > button { white-space: nowrap; }
+
 .compare-hint {
   flex: 1 1 auto;
   min-width: 0;

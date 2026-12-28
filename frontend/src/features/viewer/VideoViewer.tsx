@@ -5,6 +5,7 @@ import { pixelsForUnits, wholeThumbUrl } from "../../services/thumbs";
 import { useNotice } from "../../store/notice";
 import { usePlayable } from "../../store/playable";
 import { usePlayback } from "../../store/playback";
+import { useWindow } from "../../store/window";
 import { STRINGS } from "../../strings";
 import type { MediaItem } from "../../types/media";
 import { noteLeaving } from "../shared/flight";
@@ -59,7 +60,10 @@ export default function VideoViewer({ item, onEnded, src, video, playable, waiti
           report({ duration: event.currentTarget.duration, position: 0 });
           place.resume();
         }}
-        onClick={toggle} />
+        onClick={toggle} onDoubleClick={() => {
+          const { fullscreen, setFullscreen } = useWindow.getState();
+          setFullscreen(!fullscreen);
+        }} />
       : <img className="viewer-still" src={wholeThumbUrl(path, pixelsForUnits(420))} alt="" />}
     {waiting && (slow
       ? <div className="viewer-notice" role="status"><p>{S.reading}</p></div>

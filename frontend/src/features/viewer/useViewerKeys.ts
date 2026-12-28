@@ -6,6 +6,8 @@ interface ViewerKeys {
   fullscreen: boolean;
   setFullscreen: (on: boolean) => void;
   step: (delta: number) => void;
+  /** Al primero o al último. */
+  toEdge: (way: 1 | -1) => void;
   toggle: () => void;
   volume: number;
   setVolume: (volume: number) => void;
@@ -14,7 +16,7 @@ interface ViewerKeys {
 }
 
 export function useViewerKeys({
-  close, fullscreen, setFullscreen, step, toggle, volume, setVolume, toggleMute, isVideo = true,
+  close, fullscreen, setFullscreen, step, toEdge, toggle, volume, setVolume, toggleMute, isVideo = true,
 }: ViewerKeys): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -39,6 +41,8 @@ export function useViewerKeys({
       switch (event.key) {
         case "ArrowLeft": step(-1); break;
         case "ArrowRight": step(1); break;
+        case "Home": toEdge(-1); break;
+        case "End": toEdge(1); break;
         case "ArrowUp": if (!isVideo) return; setVolume(volume + VOLUME_STEP); break;
         case "ArrowDown": if (!isVideo) return; setVolume(volume - VOLUME_STEP); break;
         case "m": case "M": if (!isVideo) return; toggleMute(); break;
@@ -50,5 +54,5 @@ export function useViewerKeys({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [close, fullscreen, setFullscreen, step, toggle, volume, setVolume, toggleMute, isVideo]);
+  }, [close, fullscreen, setFullscreen, step, toEdge, toggle, volume, setVolume, toggleMute, isVideo]);
 }

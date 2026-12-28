@@ -13,12 +13,14 @@ import { useViewerKeys } from "./useViewerKeys";
 /** El archivo abierto, de dónde se lee, y sus teclas. */
 export function useViewer(step: (delta: number) => void) {
   const setView = useUi((s) => s.setView);
-  const { current } = useReel();
+  const { current, index, items } = useReel();
+  const count = items.length;
+  const toEdge = useCallback((way: 1 | -1) => step(way === 1 ? count - 1 - index : -index), [count, index, step]);
   const source = useSource(current);
   const close = useCallback(() => setView("library"), [setView]);
 
   useViewerKeys({
-    step, close, isVideo: current?.kind === "video",
+    step, toEdge, close, isVideo: current?.kind === "video",
     fullscreen: useWindow((s) => s.fullscreen),
     setFullscreen: useWindow((s) => s.setFullscreen),
     toggle: usePlayback((s) => s.toggle),

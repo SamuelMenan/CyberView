@@ -3,7 +3,7 @@ import { cleanup, fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useViewerKeys } from "./useViewerKeys";
 afterEach(() => { cleanup(); document.body.replaceChildren(); });
-const actions = () => ({ close:vi.fn(), fullscreen:false, setFullscreen:vi.fn(), step:vi.fn(),
+const actions = () => ({ close:vi.fn(), fullscreen:false, setFullscreen:vi.fn(), step:vi.fn(), toEdge:vi.fn(),
   toggle:vi.fn(), volume:0.5, setVolume:vi.fn(), toggleMute:vi.fn() });
 describe("viewer keyboard", () => {
   it("does not control video audio while viewing a photograph", () => {
@@ -16,6 +16,8 @@ describe("viewer keyboard", () => {
     expect(controls.close).toHaveBeenCalledOnce();
     fireEvent.keyDown(document, { key: "ArrowRight" });
     expect(controls.step).toHaveBeenCalledWith(1);
+    fireEvent.keyDown(document, { key: "End" });
+    expect(controls.toEdge).toHaveBeenCalledWith(1);
   });
   it("navigates and gives Escape one level at a time", () => {
     const controls=actions();
