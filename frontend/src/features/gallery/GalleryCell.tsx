@@ -92,6 +92,7 @@ function GalleryCell({
   return (
     <figure
       className={classes.join(" ")}
+      data-id={id}
       tabIndex={0}
       role="button"
       aria-label={name}

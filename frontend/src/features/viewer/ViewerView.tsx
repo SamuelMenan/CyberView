@@ -6,12 +6,15 @@ import ViewerControls from "./ViewerControls";
 import ViewerFilmstrip from "./ViewerFilmstrip";
 import ViewerInfo from "./ViewerInfo";
 import { usePreloadNext } from "./usePreloadNext";
+import { useArrival } from "./useArrival";
 import { useQuietControls } from "./useQuietControls";
 import { useSlideshow } from "./useSlideshow";
 import { useViewer } from "./useViewer";
 import { useReel } from "../../store/useReel";
+import { useSettings } from "../../store/settings";
 import { useUi } from "../../store/ui";
 import { useWindow } from "../../store/window";
+import { pixelsFor, wholeThumbUrl } from "../../services/thumbs";
 import { Fill } from "../../ui/Outlet";
 
 export default function ViewerView() {
@@ -37,6 +40,9 @@ export default function ViewerView() {
   const { current, source, close } = useViewer(step);
   const { quiet, handlers } = useQuietControls(root, fullscreen, menuOpen);
   usePreloadNext(reel, index, loaded);
+  useArrival(root, { id: current?.id, index, count: reel.length });
+  /* La misma miniatura que la galería: ya está hecha. */
+  const thumbPixels = pixelsFor(useSettings((s) => s.thumbStep));
 
   const path = current?.path ?? null;
   const onReady = useCallback((ready: boolean) => setLoaded(ready ? path : null), [path]);
@@ -47,9 +53,10 @@ export default function ViewerView() {
     className={`viewer${fullscreen && quiet && !menuOpen ? " is-quiet" : ""}`}>
     <div className="viewer-frame">
       {current.kind === "image"
-        ? <PhotoViewer key={current.path} src={source.src} name={current.fileName} onReady={onReady}
+        ? <PhotoViewer key={current.path} id={current.id} src={source.src} name={current.fileName}
+          placeholder={wholeThumbUrl(current.path, thumbPixels)} onReady={onReady}
           memory={keepZoom ? memory.current : null} remember={remember} controlsHost={photoTools} />
-        : <VideoViewer path={current.path} {...source} />}
+        : <VideoViewer key={current.path} id={current.id} path={current.path} {...source} />}
       {info && <ViewerInfo item={current} />}
     </div>
     {thumbs && (fullscreen ? strip : <Fill name="status">{strip}</Fill>)}

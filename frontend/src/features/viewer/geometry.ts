@@ -12,6 +12,13 @@ export function clampPan(pan: Point, image: Size, viewport: Size, scale: number)
   return { x: x === 0 ? 0 : Math.max(-x, Math.min(x, pan.x)), y: y === 0 ? 0 : Math.max(-y, Math.min(y, pan.y)) };
 }
 
+/** Lo que da de sí al arrastrar más allá del borde: cada vez cuesta más. */
+export function stretchPan(pan: Point, image: Size, viewport: Size, scale: number): Point {
+  const edge = clampPan(pan, image, viewport, scale);
+  const give = (over: number, room: number) => (room > 0 ? (over * 0.5) / (1 + Math.abs(over) / room) : 0);
+  return { x: edge.x + give(pan.x - edge.x, viewport.width), y: edge.y + give(pan.y - edge.y, viewport.height) };
+}
+
 /** Anchor is relative to the viewport centre, in CSS pixels. */
 export function zoomAt(pan: Point, anchor: Point, oldScale: number, newScale: number): Point {
   const ratio = newScale / oldScale;

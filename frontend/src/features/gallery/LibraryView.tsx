@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import "./LibraryView.css";
 import GalleryCell from "./GalleryCell";
+import { leaveFrom, useGalleryMotion } from "./useGalleryMotion";
 import { useVirtualGrid } from "./useVirtualGrid";
 import { useReel } from "../../store/useReel";
 import { originalUrl } from "../../services/media";
@@ -45,8 +46,12 @@ export default function LibraryView() {
     }
   }, [virtualizer, columns, width, contextKey, items, selectedId]);
 
+  const gallery = useRef<HTMLDivElement>(null);
+  useGalleryMotion(gallery, JSON.stringify([root, filter]), virtualizer.getVirtualItems().length > 0);
+
   const open = useCallback(
     (id: string) => {
+      leaveFrom(gallery.current, id);
       useUi.setState({ libraryScroll: { key: contextKey, offset: virtualizer.scrollOffset ?? 0, selectedId: id, columns } });
       select(id);
       setView("viewer");
@@ -64,7 +69,7 @@ export default function LibraryView() {
           : { title: STRINGS.toolbar.noMatches, hint: STRINGS.library.noMatchHint };
 
     return (
-      <div className="library is-empty">
+      <div className="library is-empty" ref={gallery}>
         <div className="cv-empty">
           <p className="cv-empty-title">{empty.title}</p>
           <p className="cv-empty-sub">{empty.hint}</p>
@@ -74,7 +79,7 @@ export default function LibraryView() {
   }
 
   return (
-    <div className="library">
+    <div className="library" ref={gallery}>
         <div className="library-scroll" ref={scrollRef}>
 
           <div className="library-runway" style={{ height: virtualizer.getTotalSize() }}>

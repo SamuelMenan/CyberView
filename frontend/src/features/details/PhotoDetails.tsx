@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from "react";
+import { play } from "../../utils/motion";
 import type { ExifData, MediaMeta, MetaLabels } from "../../types/metadata";
 import { STRINGS } from "../../strings";
 
@@ -20,8 +22,14 @@ export default function PhotoDetails({ meta, labels, fields }: {
     [STRINGS.meta.metering, field("MeteringMode")],
     [STRINGS.meta.flash, field("Flash")],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  /* Los datos nuevos entran con un fundido, a la vez que su foto. */
+  const details = useRef<HTMLDivElement>(null);
+  const shown = [meta.date, meta.time, meta.iso, meta.shutter, meta.resolution, meta.fileSize].join("|");
+  useLayoutEffect(() => {
+    if (details.current) play(details.current, [{ opacity: 0 }, { opacity: 1 }], "move");
+  }, [shown]);
   return (
-    <div className="side-details">
+    <div className="side-details" ref={details}>
       {[meta.iso, meta.shutter, meta.aperture, meta.focal].some(Boolean) && (
         <section>
           <h3 className="photo-detail-title">{STRINGS.meta.exposure}</h3>

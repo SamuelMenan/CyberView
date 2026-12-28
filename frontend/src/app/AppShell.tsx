@@ -125,7 +125,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <>
             {/* A pantalla completa se mira la foto: la cabecera se queda
                 con la carcasa. */}
-            <Stage dropping={drop.over} marks={view === "about" || (view === "home" && !showsPath)} header={fullscreen ? undefined : header}>{children}</Stage>
+            <Stage view={view} dropping={drop.over} marks={view === "about" || (view === "home" && !showsPath)} header={fullscreen ? undefined : header}>{children}</Stage>
             {!cardInfoVisible && !fullscreen && <SideToggle open={false} onToggle={toggleCardInfo} />}
           </>
         ),

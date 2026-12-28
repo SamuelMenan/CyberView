@@ -83,7 +83,8 @@ describe("tokens", () => {
   it("no guarda ninguno que nadie use", () => {
     /* Los dos del reparto de señal que `AGENTS.md` reserva para cuando
      * haga falta: el error sobre chasis y el ámbar de aviso. */
-    const reserved = new Set(["--cv-red-ink", "--cv-amber"]);
+    /* Y el muelle de las fotos, que solo lo lee `utils/motion.ts`. */
+    const reserved = new Set(["--cv-red-ink", "--cv-amber", "--cv-wide-time", "--cv-wide-curve"]);
     const used = new Set(FILES.flatMap(([, source]) =>
       [...source.matchAll(REFERENCE)].map((match) => match[1])));
     const idle = [...declared].filter((token) =>

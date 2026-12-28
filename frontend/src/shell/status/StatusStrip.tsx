@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import "./StatusStrip.css";
+import { useSlide } from "../../ui/useSlide";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * StatusStrip — la franja de estado, al pie del cuerpo.
@@ -31,8 +33,10 @@ export default function StatusStrip({
   /** En curso: ámbar en vez de blanco, según el reparto de señal. */
   lit?: boolean;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  useSlide(strip);
   return (
-    <div className="status">
+    <div className="status" ref={strip}>
       <div className="status-row">
         <span className={lit ? "status-key is-running" : "status-key"}>{status}</span>
         {totalLabel !== undefined && <span className="status-val">{totalLabel}</span>}

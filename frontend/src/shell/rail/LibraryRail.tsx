@@ -3,6 +3,7 @@ import "./LibraryRail.css";
 import type { RailTab } from "../../types/rail";
 import RailCameraInfo from "./RailCameraInfo";
 import RailGlyph from "./RailGlyph";
+import RailMark from "./RailMark";
 
 /* El riel: las pestañas de la biblioteca y la cámara conectada.
  *
@@ -17,6 +18,7 @@ export default function LibraryRail<T extends string>({ tabs, active, onSelect, 
 }) {
   return (
     <nav className="rail">
+      <RailMark index={tabs.findIndex((tab) => tab.id === active)} />
       {tabs.map((tab) => (
         <button
           key={tab.id}

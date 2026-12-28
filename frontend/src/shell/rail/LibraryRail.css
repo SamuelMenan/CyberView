@@ -1,6 +1,7 @@
 /* El riel. Cromo de carcasa con las pestañas de interior encima. */
 
 .rail {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -13,6 +14,8 @@
 }
 
 .rail-tab {
+  /* Por delante de la marca. */
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -32,12 +35,39 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color var(--cv-move);
+}
+
+.rail-mark {
+  --rail-top: calc(var(--slot-inset) + var(--rail-row) * var(--casing-pitch));
+  position: absolute;
+  inset-inline: 0;
+  top: var(--rail-top);
+  bottom: calc(100% - var(--rail-top) - var(--casing-pitch));
+  background: var(--cv-panel);
+}
+
+/* El borde de delante llega antes que el de atrás. */
+.rail-mark[data-going="down"] {
+  transition:
+    top var(--cv-move),
+    bottom calc(var(--cv-move-time) * 0.6) var(--cv-move-curve);
+}
+
+.rail-mark[data-going="up"] {
+  transition:
+    top calc(var(--cv-move-time) * 0.6) var(--cv-move-curve),
+    bottom var(--cv-move);
+}
+
+.rail-mark[data-off] {
+  opacity: 0;
+  transition: opacity 140ms ease-out;
 }
 
 /* El fondo marca dónde se está, y solo eso. Lo llevaba siempre ALL MEDIA,
  * y en VIDEOS o en SETTINGS parecían elegidas dos pestañas. */
 .rail-tab.is-active {
-  background: var(--cv-panel);
   color: var(--cv-ink-on-select);
   font-weight: 700;
 }

@@ -1,6 +1,7 @@
 import "./CardInfo.css";
 
 import VideoThumb from "../shared/VideoThumb";
+import CardArt from "./CardArt";
 import PhotoDetails from "./PhotoDetails";
 import { useMetadata } from "../shared/useMetadata";
 import { cameraCards } from "../../services/drives";
@@ -111,7 +112,7 @@ export default function CardInfo() {
             Ver `VideoPoster`. */}
         {selected !== null &&
           (selected.kind === "image" ? (
-            <img src={wholeThumbUrl(selected.path, pixelsFor(ART_STEP))} alt={selected.fileName} />
+            <CardArt key={selected.path} src={wholeThumbUrl(selected.path, pixelsFor(ART_STEP))} alt={selected.fileName} />
           ) : (
             <VideoThumb
               key={selected.path}

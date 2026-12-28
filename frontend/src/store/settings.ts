@@ -21,6 +21,7 @@ import {
   type Theme,
 } from "../services/settings";
 import type { ThumbStep } from "../services/thumbs";
+import { crossfade } from "../utils/motion";
 import { useWindow } from "./window";
 
 interface SettingsState extends Settings {
@@ -52,7 +53,7 @@ export const useSettings = create<SettingsState>((set, get) => {
     ...initial,
 
     setTheme: (theme) => {
-      applyTheme(theme);
+      crossfade(() => applyTheme(theme));
       commit({ theme });
     },
     setThumbStep: (thumbStep) => commit({ thumbStep }),

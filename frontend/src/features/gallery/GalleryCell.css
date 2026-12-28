@@ -53,6 +53,18 @@
   aspect-ratio: 4 / 3;
   background: var(--cv-well);
   overflow: hidden;
+  transition: scale var(--cv-press);
+}
+
+/* Cede en cuanto se pulsa. Solo la miniatura: el nombre no se mueve. */
+.cell:active .cell-well {
+  scale: 0.965;
+  transition-duration: 90ms;
+}
+
+/* Su foto está de viaje, camino del visor o de vuelta. */
+.cell-well[data-awaiting] > * {
+  visibility: hidden;
 }
 
 /* El vídeo va con la imagen: en el pozo de la cuadrícula los dos son la

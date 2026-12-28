@@ -4,6 +4,7 @@
 import { applyTheme, readSettings, watchSystemTheme } from "../services/settings";
 import { useWindow } from "../store/window";
 import type { WindowMode } from "../types/window";
+import { crossfade, wakeMotion } from "../utils/motion";
 
 export function prepare(forced: { mode?: WindowMode; scale?: number }): void {
   const { largeText, theme } = readSettings();
@@ -11,5 +12,6 @@ export function prepare(forced: { mode?: WindowMode; scale?: number }): void {
   applyTheme(theme);
   /* Vive lo que vive la ventana, así que no se quita. Solo cambia algo
    * mientras el tema sea «el del sistema». */
-  watchSystemTheme(() => applyTheme(readSettings().theme));
+  watchSystemTheme(() => crossfade(() => applyTheme(readSettings().theme)));
+  setTimeout(wakeMotion, 600);
 }

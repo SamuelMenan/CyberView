@@ -58,7 +58,3 @@
   outline: 1px dotted var(--cv-focus);
   outline-offset: -3px;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .transport-btn, .transport-key { transition: none; }
-}

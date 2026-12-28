@@ -7,6 +7,7 @@ import "../styles/fonts.css";
 import "../styles/tokens.light.css";
 import "../styles/tokens.dark.css";
 import "../styles/chrome.css";
+import "../styles/motion.css";
 
 import App from "./App";
 import { CrashBoundary, installCrashReport, reportCrash } from "./crash";

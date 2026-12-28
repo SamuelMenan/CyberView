@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { canMove } from "../../utils/motion";
+import { useSlide } from "../../ui/useSlide";
 import { wholeThumbUrl } from "../../services/thumbs";
 import { useSelection } from "../../store/selection";
 import { STRINGS } from "../../strings";
@@ -11,7 +13,13 @@ export default function ViewerFilmstrip({ items, index, onNavigate }: { items: M
   const select = useSelection(s => s.select);
   const virtualizer = useVirtualizer({ horizontal: true, count: items.length,
     getScrollElement: () => scroll.current, estimateSize: () => 88, overscan: 3 });
-  useEffect(() => { virtualizer.scrollToIndex(index, { align: "auto" }); }, [index, virtualizer]);
+  useSlide(scroll);
+  /* Se centra sola. La primera vez aparece ya centrada. */
+  const placed = useRef(false);
+  useEffect(() => {
+    virtualizer.scrollToIndex(index, { align: "center", behavior: placed.current && canMove() ? "smooth" : "auto" });
+    placed.current = true;
+  }, [index, virtualizer]);
   return <div className="viewer-filmstrip viewer-chrome" ref={scroll} role="group" aria-label={STRINGS.viewer.thumbnails}>
     <div className="viewer-filmstrip-runway" style={{ width: virtualizer.getTotalSize() }}>
       {virtualizer.getVirtualItems().map(cell => {
@@ -24,8 +32,7 @@ export default function ViewerFilmstrip({ items, index, onNavigate }: { items: M
             event.preventDefault(); event.stopPropagation();
             const next = (cell.index + (event.key === "ArrowLeft" ? -1 : 1) + items.length) % items.length;
             onNavigate(); select(items[next].id);
-            virtualizer.scrollToIndex(next, { align: "auto" });
-            requestAnimationFrame(() => scroll.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus());
+            requestAnimationFrame(() => scroll.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus({ preventScroll: true }));
           }}>
           <img src={wholeThumbUrl(item.path, 160)} alt="" draggable={false} />
           <span>{cell.index + 1}</span>

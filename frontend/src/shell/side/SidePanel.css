@@ -1,6 +1,12 @@
 /* El panel derecho. Llena su hueco: la banda de título arriba y, asomando
  * por debajo de ella, la ficha. */
 
+/* Título y ficha entran y salen juntos. */
+.side-drawer {
+  position: relative;
+  height: 100%;
+}
+
 .side-label {
   position: absolute;
   z-index: var(--cv-z-mark);
