@@ -27,15 +27,21 @@ export default function CompareView() {
   const [view, setView] = useState(START);
   const close = useCallback(() => useUi.getState().setView("library"), []);
 
-  const step = useCallback((delta: number) => {
-    if (!left || !right) return;
-    const photos = reel.filter(({ kind, id }) => kind === "image" && id !== left.id);
+  /** Deja `stays` a la izquierda y trae al otro lado la que está a `delta`
+   * de la de la derecha. */
+  const bring = useCallback((stays: MediaItem | undefined, delta: number) => {
+    if (!left || !right || !stays) return;
+    const other = stays === left ? right : left;
+    const photos = reel.filter(({ kind, id }) => kind === "image" && (id === right.id || (id !== stays.id && id !== other.id)));
     const at = photos.findIndex(({ id }) => id === right.id);
     const next = photos[(at + delta + photos.length) % photos.length];
-    if (!next) return;
-    useSelection.getState().choose([left.id, next.id]);
-    useUi.setState({ pair: [left.id, next.id] });
+    if (!next || next.id === stays.id) return;
+    useSelection.getState().choose([stays.id, next.id]);
+    useUi.setState({ pair: [stays.id, next.id] });
   }, [left, reel, right]);
+  const step = useCallback((delta: number) => bring(left, delta), [bring, left]);
+  /** La de la derecha es mejor: pasa a ser la que se compara con las demás. */
+  const keep = useCallback(() => bring(right, 1), [bring, right]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -43,13 +49,14 @@ export default function CompareView() {
       if (event.key === "Escape") close();
       else if (event.key === "ArrowLeft") step(-1);
       else if (event.key === "ArrowRight") step(1);
+      else if (event.key === "ArrowUp") keep();
       else if (event.key === "0") setView(START);
       else return;
       event.preventDefault();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [close, step]);
+  }, [close, keep, step]);
 
   const drag = useRef<{ x: number; y: number } | null>(null);
   /* En fracciones del hueco: los dos miden lo mismo, y así se mueven igual. */
@@ -85,6 +92,7 @@ export default function CompareView() {
       <div className="compare-bar">
         <button type="button" className="cv-btn cv-out" onClick={close}>{S.back}</button>
         <span className="compare-hint">{S.hint}</span>
+        <button type="button" className="cv-btn cv-out" onClick={keep}>{S.keep}</button>
         <span className="compare-zoom">{Math.round(view.zoom * 100)}%</span>
       </div>
       <div className="compare-pair" style={style} onWheel={onWheel} onPointerDown={onPointerDown} onPointerMove={onPointerMove}

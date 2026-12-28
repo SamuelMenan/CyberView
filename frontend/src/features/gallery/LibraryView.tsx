@@ -152,6 +152,7 @@ export default function LibraryView() {
 
     return (
       <div className="library is-empty" ref={gallery}>
+        <GalleryBar shown={0} total={total} />
         <div className="cv-empty">
           {root === null && <SourceArt />}
           <p className="cv-empty-title">{empty.title}</p>

@@ -112,6 +112,7 @@ export const STRINGS = {
 
   osd: {
     undone: "UNDONE",
+    cardRemoved: "CARD REMOVED",
     stillCopying: "STILL COPYING — CLOSE AGAIN TO STOP",
     copied: "COPIED",
     pathCopied: "PATH COPIED",
@@ -163,7 +164,8 @@ export const STRINGS = {
   compare: {
     title: "COMPARE",
     back: "BACK",
-    hint: "Wheel to zoom both. Drag to move. Arrow keys change the photo on the right.",
+    keep: "KEEP RIGHT",
+    hint: "Wheel to zoom both. Left and right change the photo on the right; up keeps it.",
     missing: "Choose two photos in the gallery to compare them.",
   },
 
@@ -272,7 +274,7 @@ export const STRINGS = {
      * y decir lo segundo manda a buscar un fallo donde no lo hay. */
     noSource: "NO SOURCE",
     noSourceHint: "Open a memory card or a folder to see what is on it.",
-    noMatchHint: "No file matches that name or folder. Clear the search to see everything.",
+    noMatchHint: "No file matches that name, date or camera. Clear the search to see everything.",
     clearSearch: "CLEAR SEARCH",
     recent: "RECENT",
     chooseSource: "CHOOSE A SOURCE",

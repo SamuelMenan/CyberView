@@ -40,6 +40,8 @@ interface UiState {
   filter: MediaFilter;
   /** Lo tecleado en la búsqueda, en crudo: filtrar es cosa de la vista. */
   search: string;
+  /** La ventana pequeña tiene abierta su búsqueda. */
+  finding: boolean;
   /** Solo las que tengan al menos estas estrellas; 0 son todas. */
   minRating: number;
   /** Solo lo que aún no se ha copiado al PC. */
@@ -58,6 +60,8 @@ interface UiState {
   setMinRating: (minRating: number) => void;
   setOnlyNew: (onlyNew: boolean) => void;
   clearFilters: () => void;
+  /** Abre la búsqueda de la ventana pequeña; `false`, la cierra. */
+  setFinding: (finding: boolean) => void;
   compare: (left: string, right: string) => void;
   importOnlyChosen: () => void;
   setPictureVisible: (visible: boolean) => void;
@@ -71,6 +75,7 @@ export const useUi = create<UiState>((set, get) => ({
   view: "home",
   filter: "all",
   search: "",
+  finding: false,
   minRating: 0,
   onlyNew: false,
   pair: null,
@@ -95,7 +100,11 @@ export const useUi = create<UiState>((set, get) => ({
   setSearch: (search) => set({ search }),
   setMinRating: (minRating) => { set({ minRating }); get().setView("library"); },
   setOnlyNew: (onlyNew) => { set({ onlyNew }); get().setView("library"); },
-  clearFilters: () => set({ minRating: 0, onlyNew: false, search: "" }),
+  clearFilters: () => set({ minRating: 0, onlyNew: false, search: "", finding: false }),
+  setFinding: (finding) => {
+    if (finding) get().setView("library");
+    set({ finding });
+  },
   compare: (left, right) => { get().setView("compare"); set({ pair: [left, right] }); },
   importOnlyChosen: () => { get().setView("import"); set({ importChosen: true }); },
   setPictureVisible: (pictureVisible) => set({ pictureVisible }),

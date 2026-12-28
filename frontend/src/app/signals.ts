@@ -6,6 +6,7 @@ import { chime, type Chime } from "../services/sound";
 import { setTaskbarProgress } from "../services/window";
 import { useDrives } from "../store/drives";
 import { useImportRun } from "../store/importRun";
+import { useLibrary } from "../store/library";
 import { say } from "../store/osd";
 import { useSettings } from "../store/settings";
 import { STRINGS } from "../strings";
@@ -19,6 +20,9 @@ export function startSignals(): void {
   useDrives.subscribe((now, before) => {
     /* La que ya estaba al abrir no se acaba de conectar. */
     if (!before.known) return;
+    const { root } = useLibrary.getState();
+    const removed = before.drives.some(({ mount }) => root?.startsWith(mount) && !now.drives.some((drive) => drive.mount === mount));
+    if (removed) say(STRINGS.osd.cardRemoved);
     const old = cameraCards(before.drives).map(({ mount }) => mount);
     if (cameraCards(now.drives).some(({ mount }) => !old.includes(mount))) sound("card");
   });
