@@ -8,6 +8,7 @@ import { useScan } from "./useScan";
 import { cameraCards } from "../../services/drives";
 import { useDrives } from "../../store/drives";
 import { useLibrary } from "../../store/library";
+import { useRecent } from "../../store/recent";
 import { useUi } from "../../store/ui";
 import Rolling from "../../ui/Rolling";
 import { formatSize, STRINGS } from "../../strings";
@@ -26,6 +27,7 @@ export default function HomeView() {
 
   const { openSource, pickAndScan, cancel } = useScan();
   const setView = useUi((s) => s.setView);
+  const recent = useRecent((s) => s.paths);
 
   /* Las tarjetas detectadas. El store lo llena `useDriveWatch`, montado
    * en el chasis: esta pantalla solo lee. */
@@ -123,6 +125,14 @@ export default function HomeView() {
           </button>
         )}
       </div>
+      {status === "idle" && recent.length > 0 && (
+        <div className="home-recent">
+          <span className="home-recent-title">{STRINGS.library.recent}</span>
+          {recent.slice(0, 3).map((path) => (
+            <button key={path} type="button" className="home-recent-path" title={path} onClick={() => open(path)}>{path}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

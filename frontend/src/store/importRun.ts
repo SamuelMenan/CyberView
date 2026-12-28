@@ -24,6 +24,7 @@ import { create } from "zustand";
 import { cancelImport, executeImport, subscribeToImport } from "../services/import";
 import type { CvErrorPayload } from "../types/ipc";
 import type { ImportSummary, Resolution } from "../types/importRun";
+import { useLibrary } from "./library";
 
 export type RunStatus = "idle" | "running" | "done";
 
@@ -36,7 +37,8 @@ interface ImportRunState {
   failures: string[];
   summary: ImportSummary | null;
   error: CvErrorPayload | null;
-  start: (planId: string, resolutions: Record<string, Resolution>) => void;
+  /** `sources` dice de qué archivo de la tarjeta sale cada entrada. */
+  start: (planId: string, resolutions: Record<string, Resolution>, options?: { verify: boolean; sources: ReadonlyMap<string, string> }) => void;
   cancel: () => void;
   /** Olvidar el resultado anterior al replanificar. */
   reset: () => void;
@@ -65,7 +67,7 @@ function stopListening(): void {
 export const useImportRun = create<ImportRunState>((set) => ({
   ...IDLE,
 
-  start: (planId, resolutions) => {
+  start: (planId, resolutions, { verify, sources } = { verify: false, sources: new Map() }) => {
     /* Dos copias a la vez escribirían en el mismo estado y la barra
      * saltaría entre las dos. */
     if (running !== null) return;
@@ -76,19 +78,25 @@ export const useImportRun = create<ImportRunState>((set) => ({
     /* Se escucha ANTES de arrancar, como en el escaneo: aquí el id ya se
      * conoce, así que no hace falta buffer, pero sí llegar a tiempo — un
      * plan de tres archivos termina en milisegundos. */
+    const copied = new Set<string>();
     void subscribeToImport(planId, {
+      onFile: ({ entryId, outcome }) => {
+        const source = sources.get(entryId);
+        if (outcome === "copied" && source !== undefined) copied.add(source);
+      },
       onProgress: ({ done, total, bytes }) => set({ done, total, bytes }),
       onError: ({ fileName }) =>
         set((state) => ({ failures: state.failures.concat(fileName) })),
       onFinished: ({ summary }) => {
         set({ summary, status: "done" });
+        useLibrary.getState().markImported(copied);
         running = null;
         stopListening();
       },
     })
       .then((off) => {
         unlisten = off;
-        return executeImport(planId, resolutions);
+        return executeImport(planId, resolutions, verify);
       })
       .catch((error: CvErrorPayload) => {
         stopListening();

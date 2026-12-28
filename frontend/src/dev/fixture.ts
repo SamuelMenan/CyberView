@@ -307,7 +307,7 @@ function photo(index: number): MediaItem {
      * comparar dos capturas. */
     size: 1_800_000 + ((index * 337_000) % 2_400_000),
     modified: Date.UTC(2011, 6, 14, 10, 5, 0) + index * 61_000,
-    kind: "image",
+    kind: "image", rating: 0, imported: false,
   };
 }
 
@@ -319,7 +319,7 @@ function video(index: number): MediaItem {
     fileName: name,
     size: 48_000_000 + ((index * 7_100_000) % 30_000_000),
     modified: Date.UTC(2011, 6, 14, 11, 30, 0) + index * 900_000,
-    kind: "video",
+    kind: "video", rating: 0, imported: false,
   };
 }
 
@@ -358,6 +358,7 @@ export function seedDemo(): void {
   const library = useLibrary.getState();
   library.startScan("demo-scan", ROOT);
   library.addBatch(ITEMS);
+  if (new URLSearchParams(window.location.search).get("marks") === "1") seedMarks();
 
   /* Dos entradas ilegibles, con sus códigos.
    *
@@ -388,7 +389,9 @@ export function seedDemo(): void {
 
   /* Directo a la biblioteca. La pantalla de origen ya se puede revisar
    * sin demo; lo que necesita datos es la cuadrícula. */
-  useUi.getState().setView("library");
+  const rating = Number(new URLSearchParams(window.location.search).get("rating"));
+  if (rating > 0) useUi.getState().setMinRating(rating);
+  useUi.getState().setView(show === "summary" ? "summary" : "library");
 
   seedCopying();
 }
@@ -403,6 +406,17 @@ export function seedDemo(): void {
  * lo que trae una SD de "4 GB", y a dos tercios llena el medidor enseña
  * algo que medir. Un 50 % exacto esconde un error de redondeo.
  */
+/** Estrellas, ya importadas y duraciones: lo que se sabe de una tarjeta usada. */
+function seedMarks(): void {
+  const library = useLibrary.getState();
+  library.setRatings(new Map(ITEMS.map(({ id }, index) => [id, index % 4 === 1 ? 5 - (index % 3) : 0])));
+  library.markImported(new Set(ITEMS.filter((_, index) => index % 5 === 2).map(({ path }) => path)));
+  library.addDetails(ITEMS.map(({ id, kind }, index) => ({
+    id, takenAt: `2011-07-${10 + (index % 5)}T10:0${index % 10}:00`, width: 4608, height: 3456,
+    camera: index % 7 === 0 ? null : "SONY DSC-H70", duration: kind === "video" ? 40 + index : null,
+  })), true);
+}
+
 function seedDrive(): void {
   const total = 4_005_527_552;
 

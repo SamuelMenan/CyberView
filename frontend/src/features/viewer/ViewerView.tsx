@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import "./ViewerView.css";
 import PhotoViewer, { type PhotoMemory } from "./PhotoViewer";
 import VideoViewer from "./VideoViewer";
@@ -7,16 +7,20 @@ import ViewerControls from "./ViewerControls";
 import ViewerFilmstrip from "./ViewerFilmstrip";
 import ViewerInfo from "./ViewerInfo";
 import { usePreloadNext } from "./usePreloadNext";
+import PictureSettings from "./PictureSettings";
 import { useArrival } from "./useArrival";
+import { useContinuation } from "./useContinuation";
 import { useQuietControls } from "./useQuietControls";
 import { useSlideshow } from "./useSlideshow";
 import { useViewer } from "./useViewer";
+import { usePicture } from "../../store/picture";
 import { useReel } from "../../store/useReel";
 import { useSettings } from "../../store/settings";
 import { useUi } from "../../store/ui";
 import { useWindow } from "../../store/window";
 import { pixelsFor, wholeThumbUrl } from "../../services/thumbs";
 import { Fill } from "../../ui/Outlet";
+import { filterOf } from "../../utils/picture";
 
 export default function ViewerView() {
   const root = useRef<HTMLDivElement>(null);
@@ -46,20 +50,24 @@ export default function ViewerView() {
   const thumbPixels = pixelsFor(useSettings((s) => s.thumbStep));
 
   const path = current?.path ?? null;
+  const ended = useContinuation(reel, index);
+  const filter = filterOf(usePicture((s) => s.picture));
+  const pictureVisible = useUi((s) => s.pictureVisible);
   const onReady = useCallback((ready: boolean) => setLoaded(ready ? path : null), [path]);
 
   if (!current || !source) return null;
   const strip = <ViewerFilmstrip items={reel} index={index} onNavigate={stop} />;
   return <div ref={root} tabIndex={-1} data-fullscreen={fullscreen || undefined} {...handlers}
     className={`viewer${fullscreen && quiet && !menuOpen ? " is-quiet" : ""}`}>
-    <div className="viewer-frame">
+    <div className="viewer-frame" style={filter ? { "--viewer-picture": filter } as CSSProperties : undefined}>
       <ViewerAmbient src={current.kind === "image" ? wholeThumbUrl(current.path, thumbPixels) : null} />
       {current.kind === "image"
         ? <PhotoViewer key={current.path} id={current.id} src={source.src} name={current.fileName}
           placeholder={wholeThumbUrl(current.path, thumbPixels)} onReady={onReady}
           memory={keepZoom ? memory.current : null} remember={remember} controlsHost={photoTools} />
-        : <VideoViewer key={current.path} id={current.id} path={current.path} {...source} />}
+        : <VideoViewer key={current.path} item={current} onEnded={ended} {...source} />}
       {info && <ViewerInfo item={current} />}
+      {pictureVisible && <PictureSettings />}
     </div>
     {thumbs && (fullscreen ? strip : <Fill name="status">{strip}</Fill>)}
     <ViewerControls

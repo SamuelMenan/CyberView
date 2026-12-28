@@ -13,7 +13,7 @@ it("remembers every setting without forgetting the others", () => {
   useSettings.getState().setThumbStep(256);
   useSettings.getState().setDestination("D:\\Photos");
   useSettings.getState().setTheme("dark");
-  expect(readSettings()).toEqual({ theme: "dark", thumbStep: 256, destination: "D:\\Photos", largeText: false, sounds: true });
+  expect(readSettings()).toEqual({ ...DEFAULT_SETTINGS, theme: "dark", thumbStep: 256, destination: "D:\\Photos" });
   expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
 });
 

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { play } from "../../utils/motion";
 import type { ExifData, MediaMeta, MetaLabels } from "../../types/metadata";
 import { STRINGS } from "../../strings";
@@ -8,7 +8,9 @@ function Pair({ label, value }: { label: string; value?: string | null }) {
 }
 
 /** File, capture and exposure data stay attached to the selected photograph. */
-export default function PhotoDetails({ meta, labels, fields }: {
+export default function PhotoDetails({ meta, labels, fields, children }: {
+  /** Al final, debajo de los datos. */
+  children?: ReactNode;
   meta: MediaMeta;
   labels: MetaLabels;
   fields: NonNullable<ExifData["fields"]>;
@@ -23,6 +25,12 @@ export default function PhotoDetails({ meta, labels, fields }: {
     [STRINGS.meta.flash, field("Flash")],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   /* Los datos nuevos entran con un fundido, a la vez que su foto. */
+  const video = [
+    [STRINGS.meta.duration, field("Duration")],
+    [STRINGS.meta.frameRate, field("FrameRate")],
+    [STRINGS.meta.codec, field("Codec")],
+    [STRINGS.meta.bitrate, field("Bitrate")],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   const details = useRef<HTMLDivElement>(null);
   const shown = [meta.date, meta.time, meta.iso, meta.shutter, meta.resolution, meta.fileSize].join("|");
   useLayoutEffect(() => {
@@ -53,6 +61,15 @@ export default function PhotoDetails({ meta, labels, fields }: {
           </dl>
         </section>
       )}
+      {video.length > 0 && (
+        <section>
+          <h3 className="photo-detail-title">{STRINGS.meta.video}</h3>
+          <dl className="photo-detail-list cv-well cv-in">
+            {video.map(([label, value]) => <Pair key={label} label={label} value={value} />)}
+          </dl>
+        </section>
+      )}
+      {children}
     </div>
   );
 }

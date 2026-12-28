@@ -27,7 +27,7 @@ const ITEM: MediaItem = {
   fileName: "MOV001.MPG",
   size: 4_194_304,
   modified: null,
-  kind: "video",
+  kind: "video", rating: 0, imported: false,
 };
 
 /** Lo que devuelve Rust para un archivo sin EXIF: todo a null. */

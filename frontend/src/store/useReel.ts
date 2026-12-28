@@ -26,9 +26,12 @@ import { useCallback, useMemo } from "react";
 
 import { useLibrary } from "./library";
 import { useSelection } from "./selection";
-import { useUi } from "./ui";
+import { useSettings } from "./settings";
+import { useUi, type MediaFilter } from "./ui";
 import { searchItems } from "../utils/search";
+import { parseStamp, sortItems, type SortKey } from "../utils/sort";
 import type { MediaItem } from "../types/media";
+import type { ItemDetails } from "../types/metadata";
 
 export interface Reel {
   /** Lo que la pantalla enseña, en su orden. */
@@ -42,22 +45,62 @@ export interface Reel {
   canStep: boolean;
 }
 
+interface Inputs {
+  all: MediaItem[];
+  details: ReadonlyMap<string, ItemDetails> | null;
+  cameraModel: string | null;
+  filter: MediaFilter;
+  query: string;
+  minRating: number;
+  onlyNew: boolean;
+  /** El que se está mirando no desaparece por quitarle una estrella. */
+  keep: string | null;
+  by: SortKey;
+  reversed: boolean;
+}
+
+/** Cuándo se hizo: lo que dice el archivo por dentro y, si no, su fecha. */
+export const capturedAt = (item: MediaItem, details: ReadonlyMap<string, ItemDetails> | null): number | null =>
+  parseStamp(details?.get(item.id)?.takenAt) ?? item.modified;
+
+/* La lista la piden a la vez la cuadrícula, la barra de herramientas y la del
+ * pie. Es la misma, así que se calcula una vez. */
+let last: { inputs: Inputs; items: MediaItem[]; places: Map<string, number> } | null = null;
+
+function reelOf(inputs: Inputs) {
+  const before = last?.inputs;
+  if (last && before && (Object.keys(inputs) as (keyof Inputs)[]).every((name) => inputs[name] === before[name])) return last;
+
+  const { all, details, cameraModel, filter, query, minRating, onlyNew, keep, by, reversed } = inputs;
+  /* El filtro primero y la búsqueda después, no al revés: teclear con
+   * VIDEOS activo busca entre los vídeos, que es lo que dice la pantalla. */
+  const kept = filter === "all" && minRating === 0 && !onlyNew ? all : all.filter((item) =>
+    (filter === "all" || item.kind === filter)
+    && (item.id === keep || (item.rating >= minRating && !(onlyNew && item.imported))));
+  const items = sortItems(searchItems(kept, query, cameraModel), by, reversed,
+    details === null ? undefined : (item) => capturedAt(item, details));
+  last = { inputs, items, places: new Map(items.map((item, index) => [item.id, index])) };
+  return last;
+}
+
 export function useReel(): Reel {
   const all = useLibrary((s) => s.items);
+  /* Hasta que están todas las fechas no se ordena por ellas. */
+  const details = useLibrary((s) => (s.detailed ? s.details : null));
   const cameraModel = useLibrary((s) => s.cameraModel);
   const filter = useUi((s) => s.filter);
   const query = useUi((s) => s.search);
+  const minRating = useUi((s) => s.minRating);
+  const onlyNew = useUi((s) => s.onlyNew);
+  const by = useSettings((s) => s.sortBy);
+  const reversed = useSettings((s) => s.sortReversed);
   const selectedId = useSelection((s) => s.selectedId);
   const select = useSelection((s) => s.select);
+  const watching = useUi((s) => s.view === "viewer");
+  const keep = watching && (minRating > 0 || onlyNew) ? selectedId : null;
 
-  /* El filtro primero y la búsqueda después, no al revés: teclear con
-   * VIDEOS activo busca entre los vídeos, que es lo que dice la pantalla. */
-  const items = useMemo(() => {
-    const kind = filter === "all" ? all : all.filter((item) => item.kind === filter);
-    return searchItems(kind, query, cameraModel);
-  }, [all, cameraModel, filter, query]);
-
-  const index = items.findIndex((item) => item.id === selectedId);
+  const { items, places } = reelOf({ all, details, cameraModel, filter, query, minRating, onlyNew, keep, by, reversed });
+  const index = (selectedId === null ? undefined : places.get(selectedId)) ?? -1;
 
   const step = useCallback(
     (delta: number) => {
@@ -70,7 +113,7 @@ export function useReel(): Reel {
     [index, items, select],
   );
 
-  return {
+  return useMemo(() => ({
     items,
     index,
     current: index === -1 ? undefined : items[index],
@@ -78,5 +121,5 @@ export function useReel(): Reel {
     /* Hace falta algo seleccionado Y algo a lo que ir: sin selección, un
      * "siguiente" no tiene desde dónde contar. */
     canStep: index !== -1 && items.length > 1,
-  };
+  }), [items, index, step]);
 }

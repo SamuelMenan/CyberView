@@ -7,6 +7,7 @@
  */
 
 import type { Drive, MediaItem, ScanTotals } from "./media";
+import type { ItemDetails } from "./metadata";
 
 export interface ScanStarted {
   scanId: string;
@@ -44,6 +45,14 @@ export interface ScanFinished {
 export interface ScanCamera {
   scanId: string;
   model: string | null;
+}
+
+/** Fecha, medidas y duración, por tandas, cuando el escaneo ya acabó. */
+export interface ScanDetails {
+  scanId: string;
+  items: ItemDetails[];
+  /** La última tanda. */
+  done: boolean;
 }
 
 /**

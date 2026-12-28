@@ -28,11 +28,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useReel } from "./useReel";
 import { useLibrary } from "./library";
 import { useSelection } from "./selection";
+import { useSettings } from "./settings";
 import { useUi } from "./ui";
 import type { MediaItem } from "../types/media";
 
 function item(id: string, kind: MediaItem["kind"], fileName: string): MediaItem {
-  return { id, path: `E:\\DCIM\\${fileName}`, fileName, size: 1024, modified: null, kind };
+  return { id, path: `E:\\DCIM\\${fileName}`, fileName, size: 1024, modified: null, kind, rating: 0, imported: false };
 }
 
 /* Mezclados a propósito: con las fotos por un lado y los vídeos por otro,
@@ -122,5 +123,47 @@ describe("el carrete", () => {
     const { result } = renderHook(() => useReel());
     expect(result.current.index).toBe(-1);
     expect(result.current.current).toBeUndefined();
+  });
+});
+
+describe("orden y filtros", () => {
+  const names = () => renderHook(() => useReel()).result.current.items.map(({ id }) => id).join("");
+  beforeEach(() => {
+    useSettings.setState({ sortBy: "date", sortReversed: false });
+    useUi.setState({ minRating: 0, onlyNew: false, view: "library" });
+  });
+
+  it("ordena por lo que se pida, y al revés", () => {
+    useSettings.setState({ sortBy: "name" });
+    expect(names()).toBe("acbd");
+    useSettings.setState({ sortReversed: true });
+    expect(names()).toBe("dbca");
+  });
+
+  it("usa la fecha de captura solo cuando las sabe todas", () => {
+    const taken = (id: string, day: number) => ({ id, takenAt: `2012-09-${day}T10:00:00`, width: null, height: null, camera: null, duration: null });
+    useLibrary.getState().addDetails([taken("a", 11), taken("b", 14)], false);
+    expect(names()).toBe("abcd");
+    useLibrary.getState().addDetails([taken("c", 13), taken("d", 12)], true);
+    expect(names()).toBe("bcda");
+  });
+
+  it("enseña las puntuadas y las que faltan por importar", () => {
+    useLibrary.getState().setRatings(new Map([["a", 2], ["d", 5]]));
+    useLibrary.getState().markImported(new Set(["E:\\DCIM\\DSC00001.JPG"]));
+    useUi.setState({ minRating: 2 });
+    expect(names()).toBe("ad");
+    useUi.setState({ onlyNew: true });
+    expect(names()).toBe("d");
+  });
+
+  it("la que se está mirando no desaparece al quitarle estrellas", () => {
+    useLibrary.getState().setRatings(new Map([["a", 5], ["b", 5]]));
+    useSelection.getState().select("a");
+    useUi.setState({ minRating: 5, view: "viewer" });
+    useLibrary.getState().setRatings(new Map([["a", 1]]));
+    expect(names()).toBe("ab");
+    useUi.setState({ view: "library" });
+    expect(names()).toBe("b");
   });
 });

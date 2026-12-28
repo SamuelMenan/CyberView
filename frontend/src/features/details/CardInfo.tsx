@@ -2,6 +2,7 @@ import "./CardInfo.css";
 
 import VideoThumb from "../shared/VideoThumb";
 import CardArt from "./CardArt";
+import Histogram from "./Histogram";
 import PhotoDetails from "./PhotoDetails";
 import { useMetadata } from "../shared/useMetadata";
 import { cameraCards } from "../../services/drives";
@@ -10,7 +11,9 @@ import { pixelsFor, wholeThumbUrl } from "../../services/thumbs";
 import { useDrives } from "../../store/drives";
 import { useLibrary } from "../../store/library";
 import { useSelection } from "../../store/selection";
+import { rate, targets } from "../../store/targets";
 import { useUi } from "../../store/ui";
+import { StarRating } from "../../ui/Stars";
 import { formatSize, STRINGS } from "../../strings";
 import type { Drive } from "../../types/media";
 
@@ -143,7 +146,15 @@ export default function CardInfo() {
           rótulos sueltos, y su propio mensaje de "sin datos" hablaría de
           una foto que no existe. */}
       {selected !== null && (
-        <PhotoDetails meta={meta} labels={labels} fields={fields} />
+        <>
+          <div className="side-rating">
+            <StarRating value={selected.rating} onRate={(value) => rate(targets(), value)} />
+            {selected.imported && <span className="side-done">{STRINGS.gallery.imported}</span>}
+          </div>
+          <PhotoDetails meta={meta} labels={labels} fields={fields}>
+            {selected.kind === "image" && <Histogram path={selected.path} />}
+          </PhotoDetails>
+        </>
       )}
 
       {/* El medidor de la tarjeta, solo SIN archivo elegido.

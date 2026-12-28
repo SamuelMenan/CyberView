@@ -1,7 +1,9 @@
 /* El pie de la importación. Escucha el avance él solo, para que cada
  * archivo copiado no repinte la lista. */
 
+import { showInFolder } from "../../services/files";
 import { useImportRun } from "../../store/importRun";
+import { useNotice } from "../../store/notice";
 import { formatSize, STRINGS } from "../../strings";
 import Rolling from "../../ui/Rolling";
 import Slider from "../../ui/Slider";
@@ -9,9 +11,11 @@ import type { PlanProgress } from "./usePlan";
 
 const S = STRINGS.import;
 
-export default function ImportFoot({ finished, planning, canStart, unresolved, onStart, onLeave }: {
+export default function ImportFoot({ finished, folder, planning, canStart, unresolved, onStart, onLeave }: {
   /** Todo copiado: ya solo queda irse. */
   finished: boolean;
+  /** Un archivo ya copiado: el Explorador se abre donde está. */
+  folder?: string;
   /** Cuánto lleva el plan, si está tardando. */
   planning: PlanProgress | null;
   canStart: boolean;
@@ -25,7 +29,11 @@ export default function ImportFoot({ finished, planning, canStart, unresolved, o
   return (
     <div className="import-foot">
       {running ? <Copying onCancel={cancel} />
-        : finished ? <button type="button" className="cv-btn cv-out" onClick={onLeave}>{S.finish}</button>
+        : finished ? <>
+            <button type="button" className="cv-btn cv-out" onClick={onLeave}>{S.finish}</button>
+            {folder !== undefined && <button type="button" className="cv-btn cv-out"
+              onClick={() => void showInFolder(folder).catch(useNotice.getState().report)}>{S.openFolder}</button>}
+          </>
         : planning ? <Working label={S.reading} {...planning} onCancel={onLeave} />
           : <button type="button" className="cv-btn cv-out" onClick={onStart} disabled={!canStart}>{S.start}</button>}
       {!running && <Outcome unresolved={unresolved} />}

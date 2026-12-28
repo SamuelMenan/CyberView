@@ -3,12 +3,12 @@
  * Radix pone el comportamiento —flechas, abrir el de al lado, `Escape`,
  * devolver el foco— y ni un píxel: el aspecto sale de `ui/Menu.css`. */
 
-import { Fragment } from "react";
 import * as Menubar from "@radix-ui/react-menubar";
 
 import "../../ui/Menu.css";
 import type { Commands } from "../../types/menu";
-import { BAR, LABELS } from "./menus";
+import CommandItems from "./CommandItems";
+import { BAR } from "./menus";
 
 export default function MenuBar({ commands }: { commands: Commands }) {
   return (
@@ -18,16 +18,7 @@ export default function MenuBar({ commands }: { commands: Commands }) {
           <Menubar.Trigger className="menu-title">{title}</Menubar.Trigger>
           <Menubar.Portal>
             <Menubar.Content className="menu-pop" align="start" sideOffset={2}>
-              {groups.map((group, index) => (
-                <Fragment key={group[0]}>
-                  {index > 0 && <Menubar.Separator className="menu-sep" />}
-                  {group.map((id) => (
-                    <Menubar.Item key={id} className="menu-item" disabled={!commands[id]} onSelect={commands[id]}>
-                      {LABELS[id]}
-                    </Menubar.Item>
-                  ))}
-                </Fragment>
-              ))}
+              <CommandItems parts={Menubar} groups={groups} commands={commands} />
             </Menubar.Content>
           </Menubar.Portal>
         </Menubar.Menu>

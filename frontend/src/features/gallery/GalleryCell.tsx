@@ -2,14 +2,14 @@ import { memo } from "react";
 import "./GalleryCell.css";
 
 import VideoThumb from "../shared/VideoThumb";
+import { STRINGS } from "../../strings";
+import { Stars } from "../../ui/Stars";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * GalleryCell — la celda de la galería (PLAN §5.6, SPEC §10).
  *
  * NO es temporal: StyleSample se borra en la sesión 5, esto se queda.
- * Presentación pura — no llama a invoke(), no lee strings.ts, y todos sus
- * textos entran por props para que la sesión 5 los enchufe a strings.ts
- * sin tocar el componente.
+ * Presentación pura: no sabe de servicios ni de estados.
  *
  * Dos decisiones que condicionan la sesión 5
  * ──────────────────────────────────────────
@@ -23,6 +23,8 @@ import VideoThumb from "../shared/VideoThumb";
  * ═══════════════════════════════════════════════════════════════════════ */
 
 export type CellKind = "photo" | "video";
+/** Con qué tecla se pulsó: Ctrl añade, Mayúsculas estira. */
+export type Reach = "one" | "add" | "range";
 export type CellState = "idle" | "selected" | "loading";
 
 /* El nombre se recorta POR EL MEDIO, no por el final.
@@ -48,6 +50,9 @@ function GalleryCell({
   preview,
   poster,
   id,
+  chosen = false,
+  rating = 0,
+  imported = false,
   onSelect,
   onOpen,
 }: {
@@ -79,7 +84,11 @@ function GalleryCell({
    * fotograma de un scroll y la celda se repinta igual.
    */
   id?: string;
-  onSelect?: (id: string) => void;
+  /** Uno de varios elegidos, sin ser el que está delante. */
+  chosen?: boolean;
+  rating?: number;
+  imported?: boolean;
+  onSelect?: (id: string, reach: Reach) => void;
   /* Abrir es otra cosa que elegir, y por eso es otra prop: en la
    * referencia un clic marca y un doble clic entra, como en cualquier
    * explorador de 2004. */
@@ -87,7 +96,7 @@ function GalleryCell({
 }) {
   const [head, tail] = splitName(name);
   const classes = ["cell"];
-  if (state === "selected") classes.push("is-selected");
+  if (state === "selected" || chosen) classes.push("is-selected");
 
   return (
     <figure
@@ -97,7 +106,7 @@ function GalleryCell({
       role="button"
       aria-label={name}
       aria-pressed={state === "selected"}
-      onClick={() => onSelect?.(id ?? "")}
+      onClick={({ ctrlKey, metaKey, shiftKey }) => onSelect?.(id ?? "", shiftKey ? "range" : ctrlKey || metaKey ? "add" : "one")}
       onDoubleClick={() => onOpen?.(id ?? "")}
       /* La celda ya era enfocable, así que tiene que responder al teclado
        * o el foco lleva a un sitio donde no se puede hacer nada. Espacio
@@ -109,7 +118,7 @@ function GalleryCell({
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         if (event.repeat) return;
-        onSelect?.(id ?? "");
+        onSelect?.(id ?? "", "one");
         onOpen?.(id ?? "");
       }}
     >
@@ -161,6 +170,10 @@ function GalleryCell({
             {duration ? <span className="cell-dur">{duration}</span> : null}
           </div>
         ) : null}
+        {rating > 0 && <span className="cell-stars"><Stars value={rating} /></span>}
+        {imported && <svg className="cell-done" viewBox="0 0 12 12" role="img" aria-label={STRINGS.gallery.imported}>
+          <path d="M1.5 6.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        </svg>}
       </div>
 
       <figcaption className="cell-label">

@@ -26,29 +26,179 @@ export const STRINGS = {
    * donde no: un visor de fotos no tiene "Play". Solo entran las entradas
    * que hacen algo — una opción gris que no se puede pulsar enseña el
    * mismo tipo de mentira que un botón inerte. */
-  menu: {
+  menuTitles: {
     file: "File",
+    view: "View",
+    play: "Play",
+    tools: "Tools",
+    help: "Help",
+    recent: "Open Recent",
+    clearRecent: "Clear List",
+    rate: "Rate",
+    sort: "Sort By",
+    filter: "Show Only",
+    speed: "Play Speed",
+    playlist: "After Each Video",
+    volume: "Volume",
+  },
+
+  commands: {
     open: "Open Folder…",
     openCamera: "Open Camera",
-    importMedia: "Import…",
+    import: "Import…",
+    importSelected: "Import Selected…",
     exit: "Exit",
-
-    view: "View",
+    copy: "Copy",
+    copyPath: "Copy File Path",
+    selectAll: "Select All",
+    find: "Find…",
+    showInFolder: "Show in Explorer",
+    openExternally: "Open in Windows",
+    properties: "Properties",
+    view: "Open",
+    compare: "Compare Photos",
+    rate0: "Not Rated",
+    rate1: "1 Star",
+    rate2: "2 Stars",
+    rate3: "3 Stars",
+    rate4: "4 Stars",
+    rate5: "5 Stars",
     viewAll: "All Media",
     viewPhotos: "Photos",
     viewVideos: "Videos",
-
-    tools: "Tools",
+    sortDate: "Date Taken",
+    sortName: "Name",
+    sortSize: "Size",
+    sortType: "Type",
+    sortRating: "Rating",
+    sortReversed: "Reverse Order",
+    groupByDay: "Group by Day",
+    min0: "Any Rating",
+    min1: "1 Star or More",
+    min2: "2 Stars or More",
+    min3: "3 Stars or More",
+    min4: "4 Stars or More",
+    min5: "5 Stars",
+    onlyNew: "Not Imported Yet",
+    pictureSettings: "Picture Settings",
+    alwaysOnTop: "Always on Top",
+    playPause: "Play / Pause",
+    stop: "Stop",
+    slow: "Slow",
+    normal: "Normal",
+    fast: "Fast",
+    faster: "Very Fast",
+    frameBack: "Previous Frame",
+    frameForward: "Next Frame",
+    shuffle: "Shuffle",
+    repeat: "Repeat",
+    continuous: "Play Next Video",
+    snapshot: "Save Frame as Picture",
+    mute: "Mute",
+    volumeDown: "Volume Down",
+    volumeUp: "Volume Up",
     rescan: "Rescan Folder",
     settings: "Settings",
     cache: "Cache",
     diagnostics: "Diagnostics",
-    /* Solo en el menú del orbe, y solo a tamaño mínimo: ahí no hay botón
-     * de maximizar, así que este es el único camino al modo completo. */
+    summary: "Card Summary",
     fullSize: "Full Size",
-
-    help: "Help",
+    shortcuts: "Keyboard Shortcuts",
     about: "About CyberView",
+  },
+
+  osd: {
+    copied: "COPIED",
+    pathCopied: "PATH COPIED",
+    frameSaved: "FRAME SAVED",
+    resumed: "RESUMED AT",
+    files: "FILES",
+    file: "FILE",
+    shuffleOn: "SHUFFLE ON",
+    shuffleOff: "SHUFFLE OFF",
+    repeatOn: "REPEAT ON",
+    repeatOff: "REPEAT OFF",
+    volume: "VOLUME",
+    muted: "MUTED",
+    notRated: "NOT RATED",
+  },
+
+  gallery: {
+    selected: "SELECTED",
+    showing: "SHOWING",
+    of: "OF",
+    importSelected: "IMPORT SELECTED",
+    clearSelection: "CLEAR",
+    showAll: "SHOW ALL",
+    onlyNew: "NOT IMPORTED YET",
+    imported: "ALREADY IMPORTED",
+    unknownDay: "NO DATE",
+    noFilterMatch: "NOTHING HERE",
+    noFilterMatchHint: "No file passes this filter. Show all to see everything again.",
+    selectDay: "SELECT THIS DAY",
+  },
+
+  rating: {
+    label: "RATING",
+    star: "STAR",
+    stars: "STARS",
+  },
+
+  picture: {
+    title: "PICTURE SETTINGS",
+    brightness: "BRIGHTNESS",
+    contrast: "CONTRAST",
+    saturation: "SATURATION",
+    hue: "HUE",
+    reset: "RESET",
+    close: "CLOSE",
+    hint: "Only on screen. The file does not change.",
+  },
+
+  compare: {
+    title: "COMPARE",
+    back: "BACK",
+    hint: "Wheel to zoom both. Drag to move. Arrow keys change the photo on the right.",
+    missing: "Choose two photos in the gallery to compare them.",
+  },
+
+  summary: {
+    title: "CARD SUMMARY",
+    photos: "PHOTOS",
+    videos: "VIDEOS",
+    size: "TOTAL SIZE",
+    playing: "VIDEO TIME",
+    first: "FIRST",
+    latest: "LATEST",
+    rated: "RATED",
+    imported: "ALREADY IMPORTED",
+    days: "BY DAY",
+    types: "BY TYPE",
+    cameras: "BY CAMERA",
+    unknownCamera: "UNKNOWN",
+    reading: "READING DATES…",
+  },
+
+  shortcuts: {
+    title: "KEYBOARD SHORTCUTS",
+    files: "FILES",
+    play: "PLAYBACK",
+    rate: "RATING",
+    viewer: "MOVING AROUND",
+    help: "HELP",
+    keys: [
+      ["← → ↑ ↓", "Move"],
+      ["Shift + arrows", "Select several"],
+      ["Ctrl + click", "Add to the selection"],
+      ["Enter / Space", "Open"],
+      ["Esc", "Close"],
+      ["+ / −", "Zoom"],
+      ["0", "Fit photo"],
+      ["1", "Actual pixels"],
+      ["Alt + Enter / F11", "Full screen"],
+      ["Space", "Play or pause a video"],
+      ["M", "Mute"],
+    ],
   },
 
   /* Los controles de la ventana. Con `decorations: false` no hay marco
@@ -117,6 +267,7 @@ export const STRINGS = {
     noSourceHint: "Open a memory card or a folder to see what is on it.",
     noMatchHint: "No file matches that name or folder. Clear the search to see everything.",
     clearSearch: "CLEAR SEARCH",
+    recent: "RECENT",
     chooseSource: "CHOOSE A SOURCE",
   },
 
@@ -157,6 +308,7 @@ export const STRINGS = {
     hideStatus: "HIDE STATUS STRIP",
     tools: "VIEWER OPTIONS",
     keepZoom: "KEEP ZOOM BETWEEN PHOTOS",
+    picture: "PICTURE SETTINGS",
     slideshow: "START SLIDESHOW",
     pauseSlideshow: "PAUSE SLIDESHOW",
     interval: "SLIDESHOW INTERVAL",
@@ -227,6 +379,12 @@ export const STRINGS = {
    * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
    * no se rompe nada por no haber EXIF, solo cambia el título. */
   meta: {
+    duration: "DURATION",
+    frameRate: "FRAME RATE",
+    bitrate: "BITRATE",
+    codec: "FORMAT",
+    video: "VIDEO",
+    histogram: "HISTOGRAM",
     noCameraConnected: "NO CAMERA CARD",
     detectingCamera: "DETECTING CAMERA",
     unknownCamera: "UNKNOWN CAMERA",
@@ -301,6 +459,18 @@ export const STRINGS = {
    * después se escribe. `PLAN.md` §10. */
   import: {
     planning: "PREPARING IMPORT PLAN…",
+    chosen: "SELECTED",
+    folders: "FOLDERS",
+    layouts: {
+      "{year}/{month}/{type}": "YEAR / MONTH / TYPE",
+      "{year}/{date}": "YEAR / DAY",
+      "{date}": "DAY",
+      "{camera}/{date}": "CAMERA / DAY",
+      "{type}": "PHOTOS AND VIDEOS",
+    },
+    check: "CHECK EVERY COPY",
+    checked: "EVERY COPY WAS COMPARED WITH THE CARD",
+    openFolder: "OPEN FOLDER",
     reading: "READING",
     omitted: "SKIPPED",
     noSpace: "NOT ENOUGH SPACE ON THIS DRIVE",
@@ -426,6 +596,15 @@ export function formatSize(bytes: number): string {
 }
 
 /** "F3.5". El prefijo es copy, por eso vive aquí y no en Rust. */
+/** Un día entero: `14 sept 2012`. */
+export function formatDay(time: number): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(time));
+}
+
+export function formatCount(count: number): string {
+  return `${count} ${count === 1 ? STRINGS.osd.file : STRINGS.osd.files}`;
+}
+
 /**
  * Segundos a `m:ss`, o `h:mm:ss` si pasa de la hora.
  *

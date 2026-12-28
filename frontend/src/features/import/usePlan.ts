@@ -20,6 +20,10 @@ export function usePlan(items: MediaItem[]) {
   /* La carpeta de Ajustes; si no hay, la que sugiere Windows. Cambiarla
    * aquí vale para esta importación, no toca el ajuste. */
   const [destination, setDestination] = useState(() => useSettings.getState().destination);
+  const layout = useSettings((s) => s.layout);
+  /* Las rutas y no la lista: ponerle una estrella a una foto no cambia el
+   * plan, y rehacerlo borraría el resultado que se está leyendo. */
+  const paths = items.map((item) => item.path).join("\n");
   const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState<CvErrorPayload | null>(null);
   const [answer, setAnswer] = useState<{ id: string; plan: ImportPlan | null; error: CvErrorPayload | null } | null>(null);
@@ -37,10 +41,10 @@ export function usePlan(items: MediaItem[]) {
   }, [destination]);
 
   const request = useMemo(
-    () => (destination === null || items.length === 0
+    () => (destination === null || paths === ""
       ? null
-      : { id: `plan-request-${Date.now()}-${requests++}`, attempt, destination, sources: items.map((item) => item.path) }),
-    [attempt, destination, items],
+      : { id: `plan-request-${Date.now()}-${requests++}`, attempt, destination, layout, sources: paths.split("\n") }),
+    [attempt, destination, layout, paths],
   );
 
   useEffect(() => {
@@ -56,7 +60,7 @@ export function usePlan(items: MediaItem[]) {
     };
     planImport(id, sources, request.destination, ({ done, total }) => {
       if (live) setProgress({ id, done, total });
-    }).then((plan) => settle(plan, null), (reason: unknown) => settle(null, toCvError(reason)));
+    }, request.layout).then((plan) => settle(plan, null), (reason: unknown) => settle(null, toCvError(reason)));
     return () => {
       /* Se salió de la pantalla o se pidió otro: que deje de leer la
        * tarjeta. Si ya había terminado no hay nada que cortar. */

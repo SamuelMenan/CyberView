@@ -54,3 +54,31 @@
   will-change: transform;
 }
 
+
+/* El rótulo de un día. Pulsarlo elige lo que se hizo ese día. */
+.library-day {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cv-grid-2);
+  padding: var(--cv-grid) calc(3 * var(--cv-u));
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd);
+  cursor: default;
+}
+
+.library-day:hover {
+  color: var(--cv-active);
+}
+
+.library-day:focus-visible {
+  outline-color: var(--cv-osd);
+}
+
+.library-day-count {
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-osd-dim);
+}

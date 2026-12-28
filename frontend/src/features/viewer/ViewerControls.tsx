@@ -78,6 +78,8 @@ function StripToggles() {
 function OptionsMenu({ file, slideshow, options, onOpenChange }: {
   file: File; slideshow: Slideshow; options: Options; onOpenChange: (open: boolean) => void;
 }) {
+  const picture = useUi((s) => s.pictureVisible);
+  const setPicture = useUi((s) => s.setPictureVisible);
   const tick = <Dropdown.ItemIndicator>✓</Dropdown.ItemIndicator>;
   return <Dropdown.Root onOpenChange={onOpenChange}>
     <Dropdown.Trigger asChild>
@@ -87,6 +89,7 @@ function OptionsMenu({ file, slideshow, options, onOpenChange }: {
       <Dropdown.Content className="menu-pop viewer-menu" side="top" align="start" sideOffset={8}>
         <Dropdown.CheckboxItem className="menu-item" checked={options.info} onCheckedChange={options.setInfo}>{S.info}{tick}</Dropdown.CheckboxItem>
         <Dropdown.CheckboxItem className="menu-item" checked={options.keepZoom} onCheckedChange={options.setKeepZoom} disabled={!file.isPhoto}>{S.keepZoom}{tick}</Dropdown.CheckboxItem>
+        <Dropdown.CheckboxItem className="menu-item" checked={picture} onCheckedChange={setPicture}>{S.picture}{tick}</Dropdown.CheckboxItem>
         <Dropdown.Item className="menu-item" disabled={!file.isPhoto || file.count < 2} onSelect={slideshow.toggle}>
           {slideshow.on ? S.pauseSlideshow : S.slideshow}
         </Dropdown.Item>

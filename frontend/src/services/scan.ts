@@ -6,6 +6,7 @@ import type { SupportedFormats } from "../types/media";
 import type {
   ScanBatch,
   ScanCamera,
+  ScanDetails,
   ScanError,
   ScanFinished,
   ScanProgress,
@@ -20,6 +21,7 @@ export interface ScanHandlers {
   onProgress?: (event: ScanProgress) => void;
   onFinished?: (event: ScanFinished) => void;
   onCamera?: (event: ScanCamera) => void;
+  onDetails?: (event: ScanDetails) => void;
   onError?: (event: ScanError) => void;
 }
 
@@ -83,6 +85,7 @@ export function subscribeToScan(handlers: ScanHandlers): Promise<JobSubscription
     "scan:progress": handlers.onProgress,
     "scan:finished": handlers.onFinished,
     "scan:camera": handlers.onCamera,
+    "scan:details": handlers.onDetails,
     "scan:error": handlers.onError,
   });
 }

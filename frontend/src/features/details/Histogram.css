@@ -1,0 +1,16 @@
+.histogram {
+  display: block;
+  width: 100%;
+  height: calc(52 * var(--cv-u));
+  background: var(--cv-well);
+}
+
+.histogram-curve {
+  mix-blend-mode: screen;
+  fill: var(--cv-osd-dim);
+  fill-opacity: 0.55;
+}
+
+.histogram-curve[data-channel="red"] { fill: var(--cv-red); }
+.histogram-curve[data-channel="green"] { fill: var(--cv-phosphor-dim); }
+.histogram-curve[data-channel="blue"] { fill: var(--cv-select); }

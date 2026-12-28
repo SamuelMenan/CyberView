@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { formatSize, STRINGS } from "../../strings";
 import type { ImportTotals } from "../../types/import";
 import type { Resolution } from "../../types/importRun";
@@ -5,7 +7,7 @@ import { RESOLUTIONS } from "./ImportRow";
 
 const S = STRINGS.import;
 
-export function PlanTotals({ totals }: { totals: ImportTotals }) {
+export function PlanTotals({ totals, children }: { totals: ImportTotals; children?: ReactNode }) {
   const rows: [string, string | number][] = [
     [S.newFiles, totals.new],
     [S.conflicts, totals.conflicts],
@@ -19,6 +21,7 @@ export function PlanTotals({ totals }: { totals: ImportTotals }) {
         <span key={label} className="cv-well-key">{label}</span>,
         <span key={`${label}-value`} className="cv-well-val">{value}</span>,
       ])}
+      {children}
     </div>
   );
 }

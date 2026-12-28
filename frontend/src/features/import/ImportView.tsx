@@ -2,18 +2,23 @@ import { useCallback } from "react";
 import "./ImportView.css";
 import ImportDone from "./ImportDone";
 import ImportFoot from "./ImportFoot";
+import ImportOptions from "./ImportOptions";
 import PlanList from "./PlanList";
 import { ApplyToAll, PlanTotals } from "./PlanSummary";
 import { useImportPlan } from "./useImportPlan";
 import { useImportRun } from "../../store/importRun";
 import { useLibrary } from "../../store/library";
+import { useTargets } from "../../store/targets";
 import { useUi } from "../../store/ui";
 import { formatSize, STRINGS } from "../../strings";
 
 const S = STRINGS.import;
 
 export default function ImportView() {
-  const items = useLibrary((s) => s.items);
+  const all = useLibrary((s) => s.items);
+  const chosen = useTargets();
+  const onlyChosen = useUi((s) => s.importChosen);
+  const items = onlyChosen ? chosen : all;
   const setView = useUi((s) => s.setView);
   const busy = useImportRun((s) => s.status === "running");
   const runError = useImportRun((s) => s.error);
@@ -29,7 +34,7 @@ export default function ImportView() {
     <div className="import" aria-busy={planning || busy}>
       <div className="import-bar">
         <button type="button" className="cv-btn cv-out" onClick={leave} disabled={busy}>{S.back}</button>
-        <h4 className="import-title">{S.title}</h4>
+        <h4 className="import-title">{S.title}{onlyChosen && ` · ${items.length} ${S.chosen}`}</h4>
       </div>
 
       <div className="import-dest">
@@ -45,7 +50,7 @@ export default function ImportView() {
         </p>
       )}
 
-      {plan !== null && !safe && <PlanTotals totals={plan.totals} />}
+      {plan !== null && !safe && <PlanTotals totals={plan.totals}><ImportOptions disabled={busy} /></PlanTotals>}
       {decisions.conflicts.length > 0 && !safe && <ApplyToAll onApply={decisions.applyToAll} disabled={busy} />}
 
       {plan !== null && safe ? (
@@ -58,7 +63,7 @@ export default function ImportView() {
         <p className="import-empty">{planning ? S.planning : error === null && S.empty}</p>
       )}
 
-      <ImportFoot finished={safe} planning={progress} canStart={canStart} unresolved={decisions.conflicts.length > 0} onStart={start} onLeave={leave} />
+      <ImportFoot finished={safe} folder={safe && plan !== null ? plan.entries.find(({ status }) => status !== "identicalDuplicate")?.destination : undefined} planning={progress} canStart={canStart} unresolved={decisions.conflicts.length > 0} onStart={start} onLeave={leave} />
 
       {failures.length > 0 && <p className="import-error">{S.failed}: {failures.join(", ")}</p>}
     </div>

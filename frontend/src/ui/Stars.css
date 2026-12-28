@@ -1,0 +1,43 @@
+.stars {
+  display: inline-flex;
+  color: var(--cv-active);
+}
+
+.star {
+  display: block;
+  width: calc(9 * var(--cv-u));
+  height: calc(9 * var(--cv-u));
+}
+
+.star-key {
+  padding: calc(3 * var(--cv-u)) var(--cv-u);
+  border: 0;
+  background: none;
+  color: var(--cv-osd-dim);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.star-key .star {
+  width: calc(11 * var(--cv-u));
+  height: calc(11 * var(--cv-u));
+}
+
+.star-key.is-on {
+  color: var(--cv-active);
+  opacity: 1;
+}
+
+/* Se encienden hasta la que señala el ratón. */
+.stars:hover .star-key {
+  opacity: 0.9;
+}
+
+.star-key:hover ~ .star-key {
+  color: var(--cv-osd-dim);
+  opacity: 0.45;
+}
+
+.star-key:focus-visible {
+  outline-color: var(--cv-osd);
+}

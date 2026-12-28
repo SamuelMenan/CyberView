@@ -1,0 +1,58 @@
+.picture {
+  position: absolute;
+  z-index: var(--cv-z-readout);
+  left: var(--cv-grid-2);
+  /* Por encima de los botones del visor. */
+  bottom: calc(30 * var(--cv-u));
+  width: min(calc(230 * var(--cv-u)), calc(100% - 2 * var(--cv-grid-2)));
+  display: grid;
+  gap: var(--cv-grid);
+  padding: var(--cv-grid-2);
+  background: var(--cv-well);
+  font-size: var(--cv-fs-tech);
+}
+
+.picture-row {
+  display: grid;
+  grid-template-columns: calc(72 * var(--cv-u)) 1fr calc(24 * var(--cv-u));
+  align-items: center;
+  gap: var(--cv-grid);
+}
+
+.picture-name {
+  color: var(--cv-osd-dim);
+}
+
+.picture-value {
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--cv-osd);
+}
+
+.picture-range {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  height: calc(12 * var(--cv-u));
+  margin: 0;
+  background: linear-gradient(var(--cv-osd-dim), var(--cv-osd-dim)) center / 100% var(--cv-hairline) no-repeat;
+}
+
+.picture-range::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(6 * var(--cv-u));
+  height: calc(12 * var(--cv-u));
+  border: var(--cv-hairline) solid var(--cv-dark);
+  background: var(--cv-face-grad);
+}
+
+.picture-range:focus-visible {
+  outline-color: var(--cv-osd);
+}
+
+.picture-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--cv-grid);
+}

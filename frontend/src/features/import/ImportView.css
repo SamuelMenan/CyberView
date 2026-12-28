@@ -330,3 +330,58 @@
 .plan-verdict.is-same {
   color: var(--cv-phosphor);
 }
+
+/* A la derecha del recuento, donde no le quita sitio a la lista. */
+.import-options {
+  grid-area: 1 / 3 / span 4;
+  display: grid;
+  align-content: start;
+  gap: var(--cv-grid-2);
+  margin-left: var(--cv-grid-4);
+}
+
+.import-option {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+}
+
+.import-select {
+  height: calc(17 * var(--cv-u));
+  padding: 0 var(--cv-grid);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-tech);
+  background: var(--cv-well);
+  color: var(--cv-osd);
+}
+
+.import-check {
+  appearance: none;
+  position: relative;
+  width: calc(13 * var(--cv-u));
+  height: calc(13 * var(--cv-u));
+  margin: 0;
+  background: var(--cv-well);
+}
+
+.import-check:checked::after {
+  content: "";
+  position: absolute;
+  left: 34%;
+  top: 8%;
+  width: 26%;
+  height: 58%;
+  border: solid var(--cv-phosphor);
+  border-width: 0 calc(1.5 * var(--cv-u)) calc(1.5 * var(--cv-u)) 0;
+  rotate: 45deg;
+}
+
+.import-select:focus-visible,
+.import-check:focus-visible {
+  outline-color: var(--cv-osd);
+}
+
+.import-checked {
+  font-size: var(--cv-fs-tech);
+  color: var(--cv-phosphor);
+}

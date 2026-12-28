@@ -1,5 +1,5 @@
 /* Lo que puede romperse de verdad en la fachada: el filtrado por
- * `scanId` y la baja de los seis oyentes.
+ * `scanId` y la baja de los siete oyentes.
  *
  * Tauri se sustituye por un doble. No es por comodidad: `listen` y
  * `invoke` solo existen dentro del WebView, así que sin doble no hay
@@ -19,7 +19,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => listen
 const { cancelScan, scanFolder, subscribeToScan } = await import("./scan");
 const SCAN_EVENTS = {
   started: "scan:started", batch: "scan:batch", progress: "scan:progress",
-  finished: "scan:finished", camera: "scan:camera", error: "scan:error",
+  finished: "scan:finished", camera: "scan:camera", details: "scan:details", error: "scan:error",
 };
 
 /** Guarda el handler de cada evento para poder dispararlos a mano. */
@@ -93,15 +93,15 @@ describe("cancelScan", () => {
 });
 
 describe("subscribeToScan", () => {
-  it("escucha los seis eventos del contrato", async () => {
+  it("escucha los siete eventos del contrato", async () => {
     const { unlistens } = wireListen();
     await subscribeToScan({});
 
-    expect(listen).toHaveBeenCalledTimes(6);
+    expect(listen).toHaveBeenCalledTimes(7);
     expect(listen.mock.calls.map((c) => c[0]).sort()).toEqual(
       Object.values(SCAN_EVENTS).slice().sort(),
     );
-    expect(unlistens).toHaveLength(6);
+    expect(unlistens).toHaveLength(7);
   });
 
   it("entrega lo que es de este escaneo", async () => {
@@ -147,13 +147,13 @@ describe("subscribeToScan", () => {
   });
 
   /* Olvidarse de uno es la fuga clásica de esta clase de API. */
-  it("un solo unlisten cierra los seis", async () => {
+  it("un solo unlisten cierra los siete", async () => {
     const { unlistens } = wireListen();
     const sub = await subscribeToScan({});
 
     sub.unlisten();
 
-    expect(unlistens).toHaveLength(6);
+    expect(unlistens).toHaveLength(7);
     for (const off of unlistens) expect(off).toHaveBeenCalledOnce();
   });
 

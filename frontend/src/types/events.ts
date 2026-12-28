@@ -1,7 +1,7 @@
 /* Todo lo que Rust cuenta por su cuenta, con lo que trae cada aviso.
  * Espejo de `app/events.rs`; `tests/contract.rs` compara los nombres. */
 
-import type { DrivesChanged, ScanBatch, ScanCamera, ScanError, ScanFinished, ScanProgress, ScanStarted } from "./ipc";
+import type { DrivesChanged, ScanBatch, ScanCamera, ScanDetails, ScanError, ScanFinished, ScanProgress, ScanStarted } from "./ipc";
 import type { ImportError, ImportFile, ImportFinished, ImportPlanning, ImportProgress } from "./importRun";
 
 export interface EventPayloads {
@@ -10,6 +10,7 @@ export interface EventPayloads {
   "scan:progress": ScanProgress;
   "scan:finished": ScanFinished;
   "scan:camera": ScanCamera;
+  "scan:details": ScanDetails;
   "scan:error": ScanError;
   "import:planning": ImportPlanning;
   "import:file": ImportFile;

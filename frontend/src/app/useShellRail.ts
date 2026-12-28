@@ -38,7 +38,7 @@ function tabsFor(hasMedia: boolean): RailTab<RailId>[] {
 }
 
 /** Vistas que no encienden ninguna pestaña del riel. */
-const OFF_RAIL = new Set<View>(["welcome", "home", "cache", "diagnostics", "about"]);
+const OFF_RAIL = new Set<View>(["welcome", "home", "cache", "diagnostics", "about", "compare", "summary", "shortcuts"]);
 
 export function useShellRail(hasMedia: boolean): {
   tabs: RailTab<RailId>[];

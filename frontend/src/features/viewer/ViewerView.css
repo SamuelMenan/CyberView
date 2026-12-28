@@ -17,6 +17,7 @@
   min-height: 0;
   overflow: hidden;
 }
+.viewer-media, .photo-image, .photo-stand { filter: var(--viewer-picture, none); }
 .viewer-media, .viewer-still {
   position: absolute;
   inset: 0;

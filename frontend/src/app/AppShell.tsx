@@ -20,7 +20,10 @@ import { useDriveWatch } from "../features/source/useDriveWatch";
 import { useDropTarget } from "../features/source/useDropTarget";
 import { usePicturePrefetch } from "../features/viewer/usePicture";
 import { Status, Transport } from "./Foot";
+import ContextMenu from "./ContextMenu";
 import { useCommands } from "./useCommands";
+import { useLaunch } from "./useLaunch";
+import { useShortcuts } from "./useShortcuts";
 import { useScan } from "../features/source/useScan";
 import { useShellRail } from "./useShellRail";
 import { useLibrary } from "../store/library";
@@ -51,6 +54,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const setCardInfoVisible = useUi((s) => s.setCardInfoVisible);
   const { tabs, active, select } = useShellRail(hasMedia);
   const commands = useCommands();
+  useShortcuts(commands);
+  useLaunch();
   const orbLight = usePointerLight();
   const mode = useWindow((s) => s.mode);
   const toggleSize = useWindow((s) => s.toggleSize);
@@ -96,7 +101,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   /* La ruta encabeza lo que SALE de esa carpeta. Sobre SETTINGS se leía
    * como si los ajustes fueran de esa tarjeta, y CACHE es del programa
    * entero. DIAGNOSTICS sí la lleva: enseña qué pasó al escanearla. */
-  const showsPath = root !== null && view !== "settings" && view !== "cache" && view !== "about" && view !== "welcome";
+  const showsPath = root !== null && view !== "settings" && view !== "cache" && view !== "about" && view !== "welcome" && view !== "shortcuts";
   const header = (
     <>
       <Notice />
@@ -125,6 +130,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         rail: <LibraryRail tabs={tabs} active={active} onSelect={select} icons={mode === "full"} />,
         stage: (
           <>
+            <ContextMenu commands={commands} />
             {/* A pantalla completa se mira la foto: la cabecera se queda
                 con la carcasa. */}
             <Stage view={view} dropping={drop.over} marks={view === "about" || view === "welcome" || (view === "home" && !showsPath)} header={fullscreen ? undefined : header}>{children}</Stage>

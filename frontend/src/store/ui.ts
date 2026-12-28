@@ -19,7 +19,10 @@ export type View =
   | "viewer"
   | "cache"
   | "diagnostics"
-  | "about";
+  | "about"
+  | "compare"
+  | "summary"
+  | "shortcuts";
 
 /* Qué enseña la biblioteca. Vive aquí y no en `library.ts` porque es una
  * preferencia de pantalla: cambiar de filtro no toca los archivos
@@ -37,12 +40,27 @@ interface UiState {
   filter: MediaFilter;
   /** Lo tecleado en la búsqueda, en crudo: filtrar es cosa de la vista. */
   search: string;
+  /** Solo las que tengan al menos estas estrellas; 0 son todas. */
+  minRating: number;
+  /** Solo lo que aún no se ha copiado al PC. */
+  onlyNew: boolean;
+  /** Los dos que se comparan. */
+  pair: readonly [string, string] | null;
+  /** Qué se importa: todo, o lo elegido. */
+  importChosen: boolean;
+  pictureVisible: boolean;
   statusVisible: boolean;
   filmstripVisible: boolean;
   cardInfoVisible: boolean;
   setView: (view: View) => void;
   setFilter: (filter: MediaFilter) => void;
   setSearch: (search: string) => void;
+  setMinRating: (minRating: number) => void;
+  setOnlyNew: (onlyNew: boolean) => void;
+  clearFilters: () => void;
+  compare: (left: string, right: string) => void;
+  importOnlyChosen: () => void;
+  setPictureVisible: (visible: boolean) => void;
   setStatusVisible: (visible: boolean) => void;
   setFilmstripVisible: (visible: boolean) => void;
   setCardInfoVisible: (visible: boolean) => void;
@@ -53,6 +71,11 @@ export const useUi = create<UiState>((set, get) => ({
   view: "home",
   filter: "all",
   search: "",
+  minRating: 0,
+  onlyNew: false,
+  pair: null,
+  importChosen: false,
+  pictureVisible: false,
   statusVisible: false,
   filmstripVisible: false,
   cardInfoVisible: true,
@@ -61,7 +84,7 @@ export const useUi = create<UiState>((set, get) => ({
    * de tareas y sin nada que la explicara. */
   setView: (view) => {
     if (view !== "viewer") useWindow.getState().setFullscreen(false);
-    set({ view, ...(view !== "viewer" ? { statusVisible: false, filmstripVisible: false } : {}) });
+    set({ view, importChosen: false, ...(view !== "viewer" ? { statusVisible: false, filmstripVisible: false, pictureVisible: false } : {}) });
   },
   /* Elegir un filtro lleva a la biblioteca: pulsar PHOTOS desde la
    * pantalla de origen y no ir a ninguna parte sería desconcertante. */
@@ -70,6 +93,12 @@ export const useUi = create<UiState>((set, get) => ({
     get().setView("library");
   },
   setSearch: (search) => set({ search }),
+  setMinRating: (minRating) => { set({ minRating }); get().setView("library"); },
+  setOnlyNew: (onlyNew) => { set({ onlyNew }); get().setView("library"); },
+  clearFilters: () => set({ minRating: 0, onlyNew: false, search: "" }),
+  compare: (left, right) => { get().setView("compare"); set({ pair: [left, right] }); },
+  importOnlyChosen: () => { get().setView("import"); set({ importChosen: true }); },
+  setPictureVisible: (pictureVisible) => set({ pictureVisible }),
   setStatusVisible: (visible) => set({ statusVisible: visible, ...(visible ? { filmstripVisible: false } : {}) }),
   setFilmstripVisible: (visible) => set({ filmstripVisible: visible, ...(visible ? { statusVisible: false } : {}) }),
   setCardInfoVisible: (visible) => set({ cardInfoVisible: visible }),

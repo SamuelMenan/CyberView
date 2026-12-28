@@ -11,19 +11,10 @@
  *
  * # Qué fecha, exactamente
  *
- * La de captura de verdad está en el EXIF, y el EXIF **no se lee al
- * escanear** (`PLAN.md` §6: triplicaría el tiempo). Lo que hay es el
- * `mtime` del sistema de archivos.
- *
- * Para lo que este programa hace, son lo mismo. Una cámara escribe el
- * archivo en el momento de disparar y nadie lo vuelve a tocar: la tarjeta
- * es de solo lectura por invariante, y la copia de importación restaura el
- * `mtime` original justamente para que esto siga siendo cierto en destino.
- * Donde se separan es en un archivo que pasó por un PC y se reescribió, y
- * ese caso no es el de una tarjeta recién sacada de la cámara.
- *
- * Si algún día hace falta la fecha EXIF aquí, el sitio es este y el coste
- * es leer 20 cabeceras por lote, no un rediseño.
+ * Al acabar el escaneo solo se sabe el `mtime`, y con él se ordena: en una
+ * tarjeta es la hora del disparo, porque nadie toca el archivo después. La
+ * de captura de verdad está dentro de cada archivo y se lee luego, con
+ * calma; cuando están todas, `sortItems` ordena por ella.
  */
 
 import type { MediaItem } from "../types/media";
@@ -55,16 +46,48 @@ export function byCaptureDate(items: MediaItem[]): MediaItem[] {
 }
 
 function compare(a: MediaItem, b: MediaItem): number {
-  /* Sin fecha, al final. No es "el más antiguo": es que no se sabe, y
-   * colocarlo en el epoch lo mandaría al fondo fingiendo un dato que no
-   * existe. Que quede al final es lo mismo por fuera y honesto por
-   * dentro. */
-  if (a.modified === null || b.modified === null) {
-    if (a.modified === b.modified) return a.fileName.localeCompare(b.fileName);
-    return a.modified === null ? 1 : -1;
+  return compareDates(a.modified, b.modified) || a.fileName.localeCompare(b.fileName);
+}
+
+/* Sin fecha, al final. No es «el más antiguo»: es que no se sabe. */
+function compareDates(a: number | null, b: number | null): number {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+  return b - a;
+}
+
+export const SORT_KEYS = ["date", "name", "size", "type", "rating"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+
+/* Uno para todos: `DSC2` antes que `DSC10`. */
+const names = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const extension = ({ fileName }: MediaItem) => fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase();
+
+/** Lo que se espera ver primero: lo último, lo mayor, lo mejor. */
+const COMPARE: Record<Exclude<SortKey, "date">, (a: MediaItem, b: MediaItem) => number> = {
+  name: (a, b) => names.compare(a.fileName, b.fileName),
+  size: (a, b) => b.size - a.size,
+  type: (a, b) => names.compare(extension(a), extension(b)),
+  rating: (a, b) => b.rating - a.rating,
+};
+
+/**
+ * `items` llega ya por fecha de archivo, y eso desempata lo demás.
+ * `dateOf` da la de captura, o falta si aún no se saben todas.
+ */
+export function sortItems(items: MediaItem[], by: SortKey, reversed: boolean, dateOf?: (item: MediaItem) => number | null): MediaItem[] {
+  let sorted = items;
+  if (by !== "date") sorted = [...items].sort(COMPARE[by]);
+  else if (dateOf) {
+    const dates = new Map(items.map((item) => [item, dateOf(item)]));
+    sorted = [...items].sort((a, b) => compareDates(dates.get(a) ?? null, dates.get(b) ?? null) || a.fileName.localeCompare(b.fileName));
   }
+  return reversed ? [...sorted].reverse() : sorted;
+}
 
-  if (a.modified !== b.modified) return b.modified - a.modified;
-
-  return a.fileName.localeCompare(b.fileName);
+/** `2012-09-14T18:03:00` es la hora que marcaba la cámara, no UTC. */
+export function parseStamp(stamp: string | null | undefined): number | null {
+  const parts = stamp?.match(/\d+/g)?.map(Number);
+  if (!parts || parts.length < 6) return null;
+  const [year, month, day, hour, minute, second] = parts;
+  return new Date(year, month - 1, day, hour, minute, second).getTime();
 }

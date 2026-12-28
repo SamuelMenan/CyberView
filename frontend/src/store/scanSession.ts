@@ -1,7 +1,10 @@
 import { cancelScan, scanFolder, openPaths, subscribeToScan } from "../services/scan";
 import { toCvError } from "../services/errors";
+import { bumpRevision } from "../services/revision";
 import { useLibrary } from "./library";
 import { useNotice } from "./notice";
+import { useRecent } from "./recent";
+import { useSelection } from "./selection";
 
 let revision = 0;
 let release: (() => void) | null = null;
@@ -29,10 +32,17 @@ function start(begin: () => Promise<string>, label: string): Promise<void> {
       onProgress: ({dirs,files,bytes}) => { if (current()) useLibrary.getState().setProgress({dirs,files,bytes}); },
       onError: ({path,code}) => { if (current()) useLibrary.getState().addSkipped({path,code}); },
       onFinished: ({totals}) => {
-        if (current()) { activeId = null; useLibrary.getState().finishScan(totals); }
+        /* El id se guarda: aún se están leyendo las fechas, y abrir otra
+         * carpeta tiene que poder cortarlo. */
+        if (current()) useLibrary.getState().finishScan(totals);
       },
       onCamera: ({model}) => {
-        if (current()) { useLibrary.getState().setCameraModel(model); stopListening(); }
+        if (current()) useLibrary.getState().setCameraModel(model);
+      },
+      onDetails: ({items, done}) => {
+        if (!current()) return;
+        useLibrary.getState().addDetails(items, done);
+        if (done) { activeId = null; stopListening(); }
       },
     });
     if (!current()) { sub.unlisten(); return; }
@@ -47,6 +57,9 @@ function start(begin: () => Promise<string>, label: string): Promise<void> {
       return;
     }
     activeId = id;
+    bumpRevision();
+    const selection = useSelection.getState();
+    selection.select(selection.selectedId);
     useLibrary.getState().startScan(id,label);
     sub.attach(id);
   }).catch(reason => {
@@ -63,7 +76,7 @@ function start(begin: () => Promise<string>, label: string): Promise<void> {
 
 export function scanSource(path: string): Promise<void> {
   lastSource = {kind:"folder",path};
-  return start(() => scanFolder(path),path);
+  return start(() => scanFolder(path),path).then(() => useRecent.getState().note(path));
 }
 export function scanDropped(paths: string[]): Promise<void> {
   if (!paths.length) return Promise.resolve();

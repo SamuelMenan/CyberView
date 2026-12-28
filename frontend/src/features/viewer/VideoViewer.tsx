@@ -1,20 +1,23 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useEffect, useLayoutEffect, type RefObject } from "react";
 
-import { openInSystemPlayer } from "../../services/media";
+import { openExternally } from "../../services/files";
 import { pixelsForUnits, wholeThumbUrl } from "../../services/thumbs";
 import { useNotice } from "../../store/notice";
 import { usePlayable } from "../../store/playable";
 import { usePlayback } from "../../store/playback";
 import { STRINGS } from "../../strings";
+import type { MediaItem } from "../../types/media";
 import { noteLeaving } from "../shared/flight";
+import { useMetadata } from "../shared/useMetadata";
+import { usePlace } from "./usePlace";
 
 const S = STRINGS.viewer;
 
 /** El vídeo; o, si WebView2 no lo sabe pintar, su fotograma y qué se está
  * haciendo para remediarlo. */
-export default function VideoViewer({ id, path, src, video, playable, waiting, slow }: {
-  id: string;
-  path: string;
+export default function VideoViewer({ item, onEnded, src, video, playable, waiting, slow }: {
+  item: MediaItem;
+  onEnded: () => void;
   src: string;
   video: RefObject<HTMLVideoElement | null>;
   playable: boolean;
@@ -23,9 +26,17 @@ export default function VideoViewer({ id, path, src, video, playable, waiting, s
   /** El archivo todavía no ha dicho si tiene imagen. */
   slow: boolean;
 }) {
+  const { id, path } = item;
+  const place = usePlace(video, item);
+  const rate = useMetadata(item).fields.find(({ tag }) => tag === "FrameRate")?.value;
   const report = usePlayback((s) => s.report);
   const toggle = usePlayback((s) => s.toggle);
   /* El fotograma en el que se deja es el que vuelve a la galería. */
+  useEffect(() => {
+    const frames = Number.parseFloat(rate ?? "");
+    if (frames > 0) report({ frameRate: frames });
+  }, [rate, report, src]);
+
   useLayoutEffect(() => {
     const element = video.current;
     return () => noteLeaving(id, element);
@@ -36,9 +47,15 @@ export default function VideoViewer({ id, path, src, video, playable, waiting, s
     {playable
       ? <video key={src} ref={video} className="viewer-media" src={src} autoPlay
         onPlay={() => report({ playing: true })} onPause={() => report({ playing: false })}
-        onEnded={() => report({ playing: false })}
-        onTimeUpdate={(event) => report({ position: event.currentTarget.currentTime })}
-        onLoadedMetadata={(event) => report({ duration: event.currentTarget.duration, position: 0 })}
+        onEnded={() => { report({ playing: false }); onEnded(); }}
+        onTimeUpdate={({ currentTarget: { currentTime, duration } }) => {
+          report({ position: currentTime });
+          place.track(currentTime, duration);
+        }}
+        onLoadedMetadata={(event) => {
+          report({ duration: event.currentTarget.duration, position: 0 });
+          place.resume();
+        }}
         onClick={toggle} />
       : <img className="viewer-still" src={wholeThumbUrl(path, pixelsForUnits(420))} alt="" />}
     {waiting && (slow
@@ -53,7 +70,7 @@ function CopyNotice({ path }: { path: string }) {
   return <div className="viewer-notice" role="status">
     <p>{status === "preparing" ? `${S.preparing} ${Math.round(fraction * 100)}%` : S.noPicture}</p>
     {status === "failed" && <button type="button" className="cv-btn cv-out" onClick={() => {
-      void openInSystemPlayer(path).catch(useNotice.getState().report);
+      void openExternally(path).catch(useNotice.getState().report);
     }}>{S.playInWindows}</button>}
   </div>;
 }

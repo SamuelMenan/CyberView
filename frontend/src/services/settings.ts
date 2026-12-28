@@ -28,7 +28,13 @@
  * Comparten mecanismo y no significado.
  */
 
+import { SORT_KEYS, type SortKey } from "../utils/sort";
 import { THUMB_STEPS, type ThumbStep } from "./thumbs";
+
+/** Cómo se reparten las carpetas al importar. Las plantillas las entiende
+ * `import/layout.rs`. */
+export const LAYOUTS = ["{year}/{month}/{type}", "{year}/{date}", "{date}", "{camera}/{date}", "{type}"] as const;
+export type Layout = (typeof LAYOUTS)[number];
 
 /** Sistema sigue a Windows; los otros dos mandan sobre él. */
 export type Theme = "system" | "light" | "dark";
@@ -50,6 +56,18 @@ export interface Settings {
   largeText: boolean;
   /** Los avisos de tarjeta conectada y copia terminada. */
   sounds: boolean;
+  sortBy: SortKey;
+  /** Al revés de lo natural de cada orden. */
+  sortReversed: boolean;
+  groupByDay: boolean;
+  repeat: boolean;
+  shuffle: boolean;
+  /** Al acabar un vídeo empieza el siguiente. */
+  continuous: boolean;
+  alwaysOnTop: boolean;
+  layout: Layout;
+  /** Releer cada copia y compararla con el original. */
+  verifyCopies: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -58,9 +76,24 @@ export const DEFAULT_SETTINGS: Settings = {
   destination: null,
   largeText: false,
   sounds: true,
+  sortBy: "date",
+  sortReversed: false,
+  groupByDay: false,
+  repeat: false,
+  shuffle: false,
+  continuous: false,
+  alwaysOnTop: false,
+  layout: LAYOUTS[0],
+  verifyCopies: false,
 };
 
 const KEY = "cv.settings";
+
+function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
+  return allowed.find((entry) => entry === value) ?? fallback;
+}
+
+const SWITCHES = ["sounds", "largeText", "sortReversed", "groupByDay", "repeat", "shuffle", "continuous", "alwaysOnTop", "verifyCopies"] as const;
 
 function isTheme(value: unknown): value is Theme {
   return value === "system" || value === "light" || value === "dark";
@@ -88,6 +121,8 @@ export function readSettings(): Settings {
     if (typeof stored !== "object" || stored === null) return DEFAULT_SETTINGS;
 
     const bag = stored as Record<string, unknown>;
+    const switches = Object.fromEntries(SWITCHES.map((name) =>
+      [name, typeof bag[name] === "boolean" ? bag[name] : DEFAULT_SETTINGS[name]])) as Pick<Settings, (typeof SWITCHES)[number]>;
     return {
       theme: isTheme(bag.theme) ? bag.theme : DEFAULT_SETTINGS.theme,
       thumbStep: isStep(bag.thumbStep) ? bag.thumbStep : DEFAULT_SETTINGS.thumbStep,
@@ -95,8 +130,9 @@ export function readSettings(): Settings {
         typeof bag.destination === "string" && bag.destination !== ""
           ? bag.destination
           : DEFAULT_SETTINGS.destination,
-      largeText: typeof bag.largeText === "boolean" ? bag.largeText : DEFAULT_SETTINGS.largeText,
-      sounds: typeof bag.sounds === "boolean" ? bag.sounds : DEFAULT_SETTINGS.sounds,
+      sortBy: oneOf(SORT_KEYS, bag.sortBy, DEFAULT_SETTINGS.sortBy),
+      layout: oneOf(LAYOUTS, bag.layout, DEFAULT_SETTINGS.layout),
+      ...switches,
     };
   } catch {
     return DEFAULT_SETTINGS;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useSelection } from "../../store/selection";
+import { useSettings } from "../../store/settings";
 import type { MediaItem } from "../../types/media";
 
 /** El pase de fotos. Espera a que cada foto esté en pantalla antes de
@@ -35,7 +36,7 @@ export function useSlideshow({ reel, index, loaded, paused }: {
     if (current?.kind === "video") setOn(false);
     if (!on || !current || loaded !== current.path || paused) return;
     const timer = window.setTimeout(() => {
-      const next = document.visibilityState === "hidden" ? undefined : nextPhoto(reel, index);
+      const next = document.visibilityState === "hidden" ? undefined : nextPhoto(reel, index, useSettings.getState().shuffle);
       if (next) useSelection.getState().select(next.id);
       else setOn(false);
     }, interval * 1000);
@@ -45,7 +46,11 @@ export function useSlideshow({ reel, index, loaded, paused }: {
   return { on, stop, toggle, interval, setInterval };
 }
 
-function nextPhoto(reel: MediaItem[], index: number): MediaItem | undefined {
+function nextPhoto(reel: MediaItem[], index: number, shuffle: boolean): MediaItem | undefined {
+  if (shuffle) {
+    const others = reel.filter(({ kind }, at) => kind === "image" && at !== index);
+    return others[Math.floor(Math.random() * others.length)];
+  }
   for (let offset = 1; offset < reel.length; offset++) {
     const candidate = reel[(index + offset) % reel.length];
     if (candidate.kind === "image") return candidate;

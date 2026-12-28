@@ -78,3 +78,23 @@ export type MetaLabels = {
   time: string;
   empty: string;
 };
+
+/** Lo que se lee de cada archivo después del escaneo, con calma. */
+export interface ItemDetails {
+  id: string;
+  /** Hora local sin zona, como la escribió la cámara. */
+  takenAt: string | null;
+  width: number | null;
+  height: number | null;
+  camera: string | null;
+  /** Segundos. */
+  duration: number | null;
+}
+
+/** 64 barras por canal, de 0 a 1. */
+export interface Histogram {
+  red: number[];
+  green: number[];
+  blue: number[];
+  light: number[];
+}

@@ -166,3 +166,23 @@
   position: absolute;
   inset: 0;
 }
+
+/* Arriba a la derecha: ya está en el PC. */
+.cell-done {
+  position: absolute;
+  top: calc(3 * var(--cv-u));
+  right: calc(3 * var(--cv-u));
+  width: calc(12 * var(--cv-u));
+  height: calc(12 * var(--cv-u));
+  padding: calc(2 * var(--cv-u));
+  background: var(--cv-band);
+  color: var(--cv-phosphor);
+}
+
+.cell-stars {
+  position: absolute;
+  top: calc(3 * var(--cv-u));
+  left: calc(3 * var(--cv-u));
+  padding: var(--cv-u) calc(2 * var(--cv-u));
+  background: var(--cv-band);
+}

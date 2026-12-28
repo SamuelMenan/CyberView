@@ -186,3 +186,8 @@ export async function setWindowFullscreen(on: boolean): Promise<void> {
   if (on) await win.setResizable(true);
   await win.setFullscreen(on);
 }
+
+/** Encima de las demás ventanas. */
+export async function keepOnTop(on: boolean): Promise<void> {
+  await getCurrentWindow().setAlwaysOnTop(on);
+}

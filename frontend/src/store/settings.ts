@@ -14,6 +14,7 @@
 import { create } from "zustand";
 
 import {
+  DEFAULT_SETTINGS,
   applyTheme,
   readSettings,
   writeSettings,
@@ -31,10 +32,13 @@ interface SettingsState extends Settings {
   setLargeText: (largeText: boolean) => void;
   setSounds: (sounds: boolean) => void;
   /** Re-evalúa el tema sin cambiarlo: para cuando Windows cambia el suyo. */
+  /** Los que no hacen nada más que recordarse. */
+  change: (patch: Partial<Omit<Settings, "theme" | "largeText">>) => void;
   refreshTheme: () => void;
 }
 
 const initial = readSettings();
+const NAMES = Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[];
 
 export const useSettings = create<SettingsState>((set, get) => {
   /* Un solo sitio que persiste, en vez de repetir `writeSettings` en cada
@@ -45,8 +49,8 @@ export const useSettings = create<SettingsState>((set, get) => {
    * tipo `Settings` es la red: añadir un campo y no ponerlo aquí no
    * compila, que es exactamente lo que pasó al añadir `largeText`. */
   const commit = (patch: Partial<Settings>) => {
-    const { theme, thumbStep, destination, largeText, sounds } = { ...get(), ...patch };
-    writeSettings({ theme, thumbStep, destination, largeText, sounds });
+    const next = { ...get(), ...patch };
+    writeSettings(Object.fromEntries(NAMES.map((name) => [name, next[name]])) as unknown as Settings);
     set(patch);
   };
 
@@ -58,6 +62,7 @@ export const useSettings = create<SettingsState>((set, get) => {
       commit({ theme });
     },
     setThumbStep: (thumbStep) => commit({ thumbStep }),
+    change: commit,
     setDestination: (destination) => commit({ destination }),
     setSounds: (sounds) => commit({ sounds }),
 

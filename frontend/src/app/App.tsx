@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import AppShell from "./AppShell";
 import { appMounted } from "./startup";
 import AboutView from "../features/about/AboutView";
@@ -11,6 +11,11 @@ import SettingsView from "../features/settings/SettingsView";
 import ViewerView from "../features/viewer/ViewerView";
 import WelcomeView from "../features/welcome/WelcomeView";
 import { useUi } from "../store/ui";
+
+/* Las que se abren de vez en cuando no se cargan al arrancar. */
+const CompareView = lazy(() => import("../features/compare/CompareView"));
+const ShortcutsView = lazy(() => import("../features/shortcuts/ShortcutsView"));
+const SummaryView = lazy(() => import("../features/summary/SummaryView"));
 
 /* Qué se enseña dentro del aparato. Nada más.
  *
@@ -35,6 +40,9 @@ const VIEWS = {
   cache: CacheView,
   diagnostics: DiagnosticsView,
   about: AboutView,
+  compare: CompareView,
+  summary: SummaryView,
+  shortcuts: ShortcutsView,
 } as const;
 
 export default function App() {
@@ -44,7 +52,9 @@ export default function App() {
 
   return (
     <AppShell>
-      <View />
+      <Suspense>
+        <View />
+      </Suspense>
     </AppShell>
   );
 }

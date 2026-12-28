@@ -15,7 +15,7 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
-const items: MediaItem[] = [{ id: "photo", path: "E:/photo.jpg", fileName: "photo.jpg", kind: "image", size: 20, modified: 1 }];
+const items: MediaItem[] = [{ id: "photo", path: "E:/photo.jpg", fileName: "photo.jpg", kind: "image", size: 20, modified: 1, rating: 0, imported: false }];
 function plan(id: string): ImportPlan {
   return { id, destinationRoot: id, freeBytes: null, totals: { new: 0, conflicts: 1, duplicates: 0, skipped: 0, bytes: 20 },
     entries: [{id:"entry",source:"E:/photo.jpg",destination:id+"/photo.jpg",fileName:"photo.jpg",
@@ -46,7 +46,7 @@ describe("import planning", () => {
     expect(useImportRun.getState().start).not.toHaveBeenCalled();
     await act(async () => { next.resolve(plan("B")); });
     act(() => result.current.start());
-    expect(useImportRun.getState().start).toHaveBeenCalledWith("B", {});
+    expect(useImportRun.getState().start).toHaveBeenCalledWith("B", {}, expect.objectContaining({ verify: false }));
   });
 
   it("ignores a verification from the previous plan even when entry IDs repeat", async () => {

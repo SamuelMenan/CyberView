@@ -23,6 +23,10 @@ export interface MediaItem {
   /** Milisegundos desde el epoch, o `null` si el sistema no lo da. */
   modified: number | null;
   kind: MediaKind;
+  /** De 1 a 5, o 0 sin puntuar. */
+  rating: number;
+  /** Ya se copió al PC alguna vez. */
+  imported: boolean;
 }
 
 export interface ScanTotals {

@@ -43,6 +43,13 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const label = (text) => `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll("[aria-label]")].find(e => e.getAttribute("aria-label") === ${JSON.stringify(text)}))).click()`;
 const text = (value) => `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll("button")].find(e => e.textContent.trim() === ${JSON.stringify(value)}))).click()`;
 const open = (name) => `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll(".cell")].find(e => e.textContent.includes(${JSON.stringify(name)})))).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`;
+const found = (expression) => `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })(${expression}))`;
+const cell = (name) => found(`[...document.querySelectorAll(".cell")].find(e => e.textContent.includes(${JSON.stringify(name)}))`);
+/* Un clic normal y otro con Mayúsculas: el tramo entero. */
+const several = (first, last, how = "shiftKey") => `(() => { ${cell(first)}.click(); ${cell(last)}.dispatchEvent(new MouseEvent("click", { bubbles: true, ${how}: true })); })()`;
+const key = (name, ctrl = false) => `document.body.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(name)}, ctrlKey: ${ctrl}, bubbles: true, cancelable: true }))`;
+const press = (name) => `${found(`[...document.querySelectorAll("[aria-label]")].find(e => e.getAttribute("aria-label") === ${JSON.stringify(name)})`)}.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }))`;
+const choice = (name) => `${found(`[...document.querySelectorAll("[role^=menuitem]")].find(e => e.textContent.startsWith(${JSON.stringify(name)}))`)}.click()`;
 const viaMenu = (name, title = "Tools") => [
   `(() => { const t = document.querySelector("button[aria-haspopup=menu]:not([role=menuitem])"); const bar = [...document.querySelectorAll("[role=menubar] [role=menuitem]")].find(e => e.textContent.trim() === ${JSON.stringify(title)}); (bar ?? t).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })); })()`,
   `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll("[role=menu] [role=menuitem]")].find(e => e.textContent.trim().startsWith(${JSON.stringify(name)})))).click()`,
@@ -70,6 +77,14 @@ const SCREENS = {
   diagnostico: { steps: viaMenu("Diagnostics") },
   acerca: { steps: viaMenu("About", "Help") },
   menu: { steps: viaMenu("Cache").slice(0, 1) },
+  marcas: { query: "&marks=1", steps: [several("MAH0104.MP4", "DSC01232.JPG")] },
+  "por-dias": { query: "&marks=1", settings: { groupByDay: true }, steps: [] },
+  filtrada: { query: "&marks=1&rating=4" },
+  comparar: { query: "&marks=1", steps: [several("DSC01209.JPG", "DSC01229.JPG", "ctrlKey"), key("d", true)] },
+  resumen: { query: "&marks=1&show=summary" },
+  atajos: { steps: [key("F1")] },
+  "imagen-ajustes": { steps: [PHOTO, press("VIEWER OPTIONS"), choice("PICTURE SETTINGS")] },
+  contextual: { steps: [`${cell("DSC01232.JPG")}.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: innerHeight / 3 }))`] },
 };
 const CASES = [];
 for (const [screen, spec] of Object.entries(SCREENS)) {
@@ -185,7 +200,7 @@ async function look(send, url, item) {
   await cdp("Page.enable");
   await cdp("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: item.dpr ?? 1, mobile: false, screenWidth: 1920, screenHeight: 1080 });
   await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-color-scheme", value: "light" }] });
-  await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if (location.protocol === "http:") { localStorage.setItem("cv.settings", JSON.stringify({ theme: "${item.theme}" })); (${fakeBackend})("${item.mode}"); }` });
+  await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if (location.protocol === "http:") { localStorage.setItem("cv.settings", JSON.stringify(${JSON.stringify({ theme: item.theme, ...item.spec.settings })})); (${fakeBackend})("${item.mode}"); }` });
   await cdp("Page.navigate", { url: `${url}?demo=1&mode=${item.mode}&scale=${item.scale}${item.spec.query ?? ""}` });
   for (let i = 0; i < 150; i += 1) {
     if (await evaluate(`!!document.querySelector("[data-shell-outline]") && document.fonts.status === "loaded" && [...document.images].every((e) => e.complete)`).catch(() => false)) break;

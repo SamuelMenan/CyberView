@@ -62,11 +62,15 @@ interface PlaybackState {
   /** 0–1. Sobrevive al cambio de vídeo: ver la cabecera. */
   volume: number;
   muted: boolean;
+  /** Se conserva de un vídeo al siguiente. */
+  rate: number;
+  /** Fotogramas por segundo del que está puesto. */
+  frameRate: number;
 
   /** El visor engancha su `<video>` al montarlo, y `null` al soltarlo. */
   attach: (element: HTMLVideoElement | null) => void;
   /** Lo que informa el elemento desde sus propios eventos. */
-  report: (patch: { playing?: boolean; position?: number; duration?: number }) => void;
+  report: (patch: { playing?: boolean; position?: number; duration?: number; frameRate?: number }) => void;
 
   toggle: () => void;
   /** Para y vuelve al principio, que es lo que distingue paro de pausa. */
@@ -78,12 +82,18 @@ interface PlaybackState {
   /** Pone el mando en 0–1. Mover el mando quita el silencio. */
   setVolume: (value: number) => void;
   toggleMute: () => void;
+  setRate: (rate: number) => void;
+  /** Se para y avanza un fotograma, o lo retrocede. */
+  stepFrame: (delta: 1 | -1) => void;
+  /** Desde el principio, en marcha. */
+  restart: () => void;
 }
 
 /* Lo que es de ESTE vídeo y vuelve a cero al cambiar de archivo. El
  * volumen no está aquí a propósito: `set` es una fusión, así que lo que
  * no se nombra sobrevive. */
-const IDLE = { active: false, playing: false, position: 0, duration: 0 };
+const FRAME_RATE = 30;
+const IDLE = { frameRate: FRAME_RATE, active: false, playing: false, position: 0, duration: 0 };
 
 /* El mando a distancia. Fuera del store a propósito: ver la cabecera. */
 let element: HTMLVideoElement | null = null;
@@ -92,6 +102,7 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
   ...IDLE,
   volume: 1,
   muted: false,
+  rate: 1,
 
   attach: (next) => {
     element = next;
@@ -99,7 +110,10 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
      * volcárselo: si no, el chasis diría media barra y el altavoz sonaría
      * a tope, que es la clase de mentira que este pie evita. */
     if (next !== null) {
-      const { volume, muted } = get();
+      const { volume, muted, rate } = get();
+      /* El de partida también: el navegador vuelve a él al cargar. */
+      next.defaultPlaybackRate = rate;
+      next.playbackRate = rate;
       next.volume = volume;
       next.muted = muted;
     }
@@ -193,5 +207,30 @@ export const usePlayback = create<PlaybackState>((set, get) => ({
       element.volume = volume;
     }
     set({ muted, volume });
+  },
+
+  setRate: (rate) => {
+    if (element !== null) {
+      element.defaultPlaybackRate = rate;
+      element.playbackRate = rate;
+    }
+    set({ rate });
+  },
+
+  stepFrame: (delta) => {
+    const { duration, frameRate } = get();
+    if (element === null || duration === 0) return;
+    element.pause();
+    /* Al centro del fotograma: en el borde, el redondeo repite el mismo. */
+    const frame = Math.floor(element.currentTime * frameRate + 0.01) + delta;
+    const at = Math.min(duration, Math.max(0, (frame + 0.5) / frameRate));
+    element.currentTime = at;
+    set({ position: at });
+  },
+
+  restart: () => {
+    if (element === null) return;
+    element.currentTime = 0;
+    void element.play().catch(() => {});
   },
 }));

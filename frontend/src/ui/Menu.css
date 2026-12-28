@@ -122,3 +122,27 @@
 .menu-item.is-on {
   font-weight: 700;
 }
+
+/* El atajo, a la derecha y más callado que la orden. */
+.menu-keys {
+  font-size: var(--cv-fs-tech);
+  opacity: 0.7;
+}
+
+.menu-label {
+  display: flex;
+  gap: var(--cv-grid-2);
+}
+
+.menu-more {
+  border: calc(3 * var(--cv-u)) solid transparent;
+  border-left-color: currentColor;
+  border-right-width: 0;
+}
+
+/* Donde se pulsó con el botón derecho. */
+.menu-point {
+  position: fixed;
+  width: 0;
+  height: 0;
+}

@@ -1,0 +1,24 @@
+.gallery-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--cv-grid-2);
+  padding: 0 var(--cv-grid-3) var(--cv-grid);
+  font-size: var(--cv-fs-tech);
+  white-space: nowrap;
+}
+
+.gallery-bar-key {
+  letter-spacing: calc(1 * var(--cv-u));
+  color: var(--cv-active);
+}
+
+.gallery-bar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--cv-font-tech);
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-osd-dim);
+}

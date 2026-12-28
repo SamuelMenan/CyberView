@@ -1,0 +1,22 @@
+.osd {
+  position: absolute;
+  z-index: var(--cv-z-strip);
+  left: 50%;
+  bottom: calc(20 * var(--cv-u));
+  max-width: 85%;
+  padding: calc(3 * var(--cv-u)) var(--cv-grid-2);
+  transform: translateX(-50%);
+  background: var(--cv-band);
+  font-family: var(--cv-font-tech);
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: osd-in var(--cv-press);
+}
+
+@keyframes osd-in {
+  from { opacity: 0; transform: translateX(-50%) scale(0.9); }
+}

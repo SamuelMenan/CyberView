@@ -13,6 +13,7 @@ import { create } from "zustand";
 
 import { byCaptureDate } from "../utils/sort";
 import type { MediaItem, ScanTotals } from "../types/media";
+import type { ItemDetails } from "../types/metadata";
 
 export type ScanStatus = "idle" | "scanning" | "complete" | "cancelled";
 
@@ -40,11 +41,21 @@ interface LibraryState {
    */
   cameraModel: string | null;
 
+  /** Fecha de captura, medidas y duración: llegan por tandas, después. */
+  details: ReadonlyMap<string, ItemDetails>;
+  /** Ya han llegado todas. Hasta entonces no se ordena por ellas: la
+   * cuadrícula se estaría moviendo debajo del ratón. */
+  detailed: boolean;
+
   startScan: (scanId: string, root: string) => void;
   addBatch: (items: MediaItem[]) => void;
   setProgress: (progress: Pick<ScanTotals, "dirs" | "files" | "bytes">) => void;
   addSkipped: (entry: SkippedEntry) => void;
   setCameraModel: (model: string | null) => void;
+  addDetails: (items: ItemDetails[], done: boolean) => void;
+  setRatings: (ratings: ReadonlyMap<string, number>) => void;
+  /** Las rutas que se acaban de copiar al PC. */
+  markImported: (paths: ReadonlySet<string>) => void;
   finishScan: (totals: ScanTotals) => void;
   reset: () => void;
 }
@@ -57,6 +68,8 @@ const EMPTY_TOTALS: ScanTotals = {
   cancelled: false,
 };
 
+const NO_DETAILS: ReadonlyMap<string, ItemDetails> = new Map();
+
 export const useLibrary = create<LibraryState>((set) => ({
   status: "idle",
   scanId: null,
@@ -65,6 +78,8 @@ export const useLibrary = create<LibraryState>((set) => ({
   totals: EMPTY_TOTALS,
   skipped: [],
   cameraModel: null,
+  details: NO_DETAILS,
+  detailed: false,
 
   /* Arrancar limpia lo anterior. Acumular dos escaneos en la misma
    * cuadrícula mezclaría dos tarjetas, y el usuario no vería de dónde
@@ -78,6 +93,8 @@ export const useLibrary = create<LibraryState>((set) => ({
       totals: EMPTY_TOTALS,
       skipped: [],
       cameraModel: null,
+      details: NO_DETAILS,
+      detailed: false,
     }),
 
   /* Los lotes se concatenan sin ordenar. `PLAN.md` §2.2: se ordena una
@@ -90,6 +107,19 @@ export const useLibrary = create<LibraryState>((set) => ({
   addSkipped: (entry) => set((s) => ({ skipped: s.skipped.concat(entry) })),
 
   setCameraModel: (cameraModel) => set({ cameraModel }),
+  addDetails: (items, detailed) => set((s) => ({
+    detailed,
+    details: items.length === 0 ? s.details : new Map([...s.details, ...items.map((entry) => [entry.id, entry] as const)]),
+  })),
+  setRatings: (ratings) => set((s) => ({
+    items: s.items.map((item) => {
+      const rating = ratings.get(item.id);
+      return rating === undefined || rating === item.rating ? item : { ...item, rating };
+    }),
+  })),
+  markImported: (paths) => set((s) => ({
+    items: s.items.map((item) => (item.imported || !paths.has(item.path) ? item : { ...item, imported: true })),
+  })),
 
   /* El escaneo termina aunque lo hayan cancelado: los totales son
    * válidos, son lo que se alcanzó a ver.
@@ -114,5 +144,7 @@ export const useLibrary = create<LibraryState>((set) => ({
       totals: EMPTY_TOTALS,
       skipped: [],
       cameraModel: null,
+      details: NO_DETAILS,
+      detailed: false,
     }),
 }));

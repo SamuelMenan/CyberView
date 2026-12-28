@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useImportRun } from "../../store/importRun";
+import { useSettings } from "../../store/settings";
 import type { MediaItem } from "../../types/media";
 import { shortage } from "./space";
 import { useDecisions } from "./useDecisions";
@@ -25,7 +26,10 @@ export function useImportPlan(items: MediaItem[]) {
   const canStart = plan !== null && plan.entries.length > 0 && !spent && !running && verifying === null && missing === null;
 
   const start = useCallback(() => {
-    if (canStart) useImportRun.getState().start(plan.id, resolutions);
+    if (canStart) useImportRun.getState().start(plan.id, resolutions, {
+      verify: useSettings.getState().verifyCopies,
+      sources: new Map(plan.entries.map(({ id, source }) => [id, source])),
+    });
   }, [canStart, plan, resolutions]);
 
   return { ...planned, ...decisions, plan, error: error ?? verifyError, missing, canStart, start };

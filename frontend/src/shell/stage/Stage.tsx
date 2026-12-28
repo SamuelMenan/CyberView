@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 
 import "./Stage.css";
 import type { View } from "../../store/ui";
+import Osd from "./Osd";
 import { useScene } from "./useScene";
 
 /** El campo negro del centro: cabecera arriba, y la vista en el resto. */
@@ -20,6 +21,7 @@ export default function Stage({ view, header, dropping, marks, children }: {
     <div className={`stage cv-in${dropping ? " is-drop" : ""}${marks ? " has-marks" : ""}`}>
       {header}
       <div className="stage-content cv-edges" ref={content}>{children}</div>
+      <Osd />
     </div>
   );
 }

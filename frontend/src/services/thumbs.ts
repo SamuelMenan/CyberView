@@ -12,6 +12,7 @@
  */
 
 import { designUnitPx } from "../utils/metrics";
+import { withRevision } from "./revision";
 import { standInFor } from "./standIn";
 
 /** El rango que Rust acepta, en píxeles. Su espejo. */
@@ -82,9 +83,9 @@ export function thumbUrl(path: string, size: number): string {
   if (standIn !== null) return standIn;
 
   const encoded = encodeURIComponent(path);
-  return IS_WINDOWS
+  return withRevision(IS_WINDOWS
     ? `http://cvthumb.localhost/${size}/${encoded}`
-    : `cvthumb://localhost/${size}/${encoded}`;
+    : `cvthumb://localhost/${size}/${encoded}`);
 }
 
 /**
@@ -107,9 +108,9 @@ export function previewUrl(path: string, size: number): string {
   if (standIn !== null) return standIn;
 
   const encoded = encodeURIComponent(path);
-  return IS_WINDOWS
+  return withRevision(IS_WINDOWS
     ? `http://cvthumb.localhost/preview/${size}/${encoded}`
-    : `cvthumb://localhost/preview/${size}/${encoded}`;
+    : `cvthumb://localhost/preview/${size}/${encoded}`);
 }
 
 /**
@@ -130,7 +131,7 @@ export function wholeThumbUrl(path: string, size: number): string {
   if (standIn !== null) return standIn;
 
   const encoded = encodeURIComponent(path);
-  return IS_WINDOWS
+  return withRevision(IS_WINDOWS
     ? `http://cvthumb.localhost/whole/${size}/${encoded}`
-    : `cvthumb://localhost/whole/${size}/${encoded}`;
+    : `cvthumb://localhost/whole/${size}/${encoded}`);
 }

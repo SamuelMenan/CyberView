@@ -1,4 +1,5 @@
 import { wholeThumbUrl } from "../../services/thumbs";
+import { useSettings } from "../../store/settings";
 import { STRINGS } from "../../strings";
 import type { ImportPlan } from "../../types/import";
 import Rolling from "../../ui/Rolling";
@@ -11,6 +12,7 @@ const PHOTO = /\.(jpe?g|png)$/i;
 /** El final de la copia: cuántas están a salvo, con unas cuantas en abanico. */
 export default function ImportDone({ plan, copied }: { plan: ImportPlan; copied: number }) {
   /* De toda la tarjeta y no las cinco primeras, que suelen ser iguales. */
+  const checked = useSettings((s) => s.verifyCopies);
   const photos = plan.entries.filter(({ status, fileName }) => status === "new" && PHOTO.test(fileName));
   const count = Math.min(FAN, photos.length);
   const shots = Array.from({ length: count }, (_, index) => photos[Math.floor((index * photos.length) / count)]);
@@ -23,6 +25,7 @@ export default function ImportDone({ plan, copied }: { plan: ImportPlan; copied:
       </div>}
       <p className="import-safe"><Rolling value={copied} /></p>
       <p className="import-safe-text">{copied === 1 ? S.safeOne : S.safe}</p>
+      {checked && <p className="import-checked">{S.checked}</p>}
     </div>
   );
 }

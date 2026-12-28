@@ -19,6 +19,7 @@ import type {
   Resolution,
 } from "../types/importRun";
 import { toCvError } from "./errors";
+import type { Layout } from "./settings";
 import { subscribeToJob } from "./events";
 
 /**
@@ -59,11 +60,12 @@ export async function planImport(
   sources: string[],
   destination: string,
   onProgress: (event: ImportPlanning) => void,
+  template: Layout | null = null,
 ): Promise<ImportPlan> {
   const job = await subscribeToJob("requestId", { "import:planning": onProgress });
   job.attach(requestId);
   try {
-    return await invoke<ImportPlan>("plan_import", { requestId, sources, destination, template: null });
+    return await invoke<ImportPlan>("plan_import", { requestId, sources, destination, template });
   } catch (rejection) {
     throw toCvError(rejection);
   } finally {
@@ -96,9 +98,10 @@ export interface ImportHandlers {
 export async function executeImport(
   planId: string,
   resolutions: Record<string, Resolution>,
+  verify: boolean,
 ): Promise<string> {
   try {
-    return await invoke<string>("execute_import", { planId, resolutions });
+    return await invoke<string>("execute_import", { planId, resolutions, verify });
   } catch (rejection) {
     throw toCvError(rejection);
   }
