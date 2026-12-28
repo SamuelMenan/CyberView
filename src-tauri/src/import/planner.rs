@@ -303,41 +303,8 @@ pub fn empty_reason(plan: &ImportPlan) -> Option<CvError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempRoot;
     use std::fs;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    /* Igual que en el escáner: el ÚNICO sitio de este archivo que
-     * escribe está bajo `#[cfg(test)]` y vive en la carpeta temporal del
-     * sistema. El código de producción de `import/` no escribe nada. */
-    struct Fixture {
-        root: PathBuf,
-    }
-
-    impl Fixture {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let root = std::env::temp_dir().join(format!(
-                "cyberview-plan-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir_all(&root).unwrap();
-            Self { root }
-        }
-
-        fn file(&self, rel: &str, bytes: usize) -> PathBuf {
-            let path = self.root.join(rel);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(&path, vec![b'x'; bytes]).unwrap();
-            path
-        }
-    }
-
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.root);
-        }
-    }
 
     fn run(sources: &[PathBuf], dest: &Path) -> ImportPlan {
         plan(sources, dest, layout::DEFAULT_TEMPLATE, "plan-0".to_string())
@@ -345,9 +312,9 @@ mod tests {
 
     #[test]
     fn a_file_with_no_conflict_is_new() {
-        let fx = Fixture::new();
-        let source = fx.file("card/DSC01234.JPG", 100);
-        let dest = fx.root.join("out");
+        let fx = TempRoot::new("plan");
+        let source = fx.sized("card/DSC01234.JPG", 100);
+        let dest = fx.path().join("out");
 
         let plan = run(&[source], &dest);
 
@@ -360,9 +327,9 @@ mod tests {
     /// Sin EXIF la fecha cae al mtime, así que el destino existe igual.
     #[test]
     fn the_destination_follows_the_template() {
-        let fx = Fixture::new();
-        let source = fx.file("card/DSC01234.JPG", 10);
-        let dest = fx.root.join("out");
+        let fx = TempRoot::new("plan");
+        let source = fx.sized("card/DSC01234.JPG", 10);
+        let dest = fx.path().join("out");
 
         let plan = run(&[source], &dest);
         let entry = &plan.entries[0];
@@ -378,10 +345,10 @@ mod tests {
 
     #[test]
     fn a_video_lands_in_its_own_folder() {
-        let fx = Fixture::new();
-        let source = fx.file("card/MAH00001.MP4", 10);
+        let fx = TempRoot::new("plan");
+        let source = fx.sized("card/MAH00001.MP4", 10);
 
-        let plan = run(&[source], &fx.root.join("out"));
+        let plan = run(&[source], &fx.path().join("out"));
         assert!(plan.entries[0].destination.to_string_lossy().contains("Videos"));
     }
 
@@ -423,12 +390,12 @@ mod tests {
     /// son dos fotos, y ninguna puede pisar a la otra.
     #[test]
     fn two_sources_with_one_name_get_a_destination_each() {
-        let fx = Fixture::new();
-        let a = fx.file("100/DSC01234.JPG", 10);
-        let b = fx.file("101/DSC01234.JPG", 20);
-        let c = fx.file("102/dsc01234.jpg", 30);
+        let fx = TempRoot::new("plan");
+        let a = fx.sized("100/DSC01234.JPG", 10);
+        let b = fx.sized("101/DSC01234.JPG", 20);
+        let c = fx.sized("102/dsc01234.jpg", 30);
 
-        let plan = run(&[a, b, c], &fx.root.join("out"));
+        let plan = run(&[a, b, c], &fx.path().join("out"));
 
         assert!(plan.entries.iter().all(|e| e.status == ImportStatus::New));
         assert!(plan.entries[1].destination.ends_with("DSC01234 (2).JPG"));
@@ -438,9 +405,9 @@ mod tests {
     /// Importar dos veces la misma tarjeta no duplica las renombradas.
     #[test]
     fn a_second_import_recognises_the_renamed_ones() {
-        let fx = Fixture::new();
-        let sources = [fx.file("100/DSC1.JPG", 10), fx.file("101/DSC1.JPG", 20)];
-        let out = fx.root.join("out");
+        let fx = TempRoot::new("plan");
+        let sources = [fx.sized("100/DSC1.JPG", 10), fx.sized("101/DSC1.JPG", 20)];
+        let out = fx.path().join("out");
 
         for entry in run(&sources, &out).entries {
             crate::import::copier::copy_file(
@@ -459,9 +426,9 @@ mod tests {
     /// `(2)`. Si saliera como conflicto, REPLACE pisaría a la otra foto.
     #[test]
     fn a_photo_already_imported_under_another_name_is_a_duplicate() {
-        let fx = Fixture::new();
-        let sources = [fx.file("100/DSC1.JPG", 10), fx.file("101/DSC1.JPG", 20)];
-        let out = fx.root.join("out");
+        let fx = TempRoot::new("plan");
+        let sources = [fx.sized("100/DSC1.JPG", 10), fx.sized("101/DSC1.JPG", 20)];
+        let out = fx.path().join("out");
         for entry in run(&sources, &out).entries {
             crate::import::copier::copy_file(
                 &entry.source,
@@ -479,19 +446,19 @@ mod tests {
 
     #[test]
     fn the_same_source_twice_is_imported_once() {
-        let fx = Fixture::new();
-        let a = fx.file("100/DSC1.JPG", 10);
-        assert_eq!(run(&[a.clone(), a], &fx.root.join("out")).entries.len(), 1);
+        let fx = TempRoot::new("plan");
+        let a = fx.sized("100/DSC1.JPG", 10);
+        assert_eq!(run(&[a.clone(), a], &fx.path().join("out")).entries.len(), 1);
     }
 
     /// Un fallo por entrada no aborta el plan (`PLAN.md` §10).
     #[test]
     fn an_unreadable_source_is_skipped_and_the_rest_survive() {
-        let fx = Fixture::new();
-        let good = fx.file("card/DSC00001.JPG", 10);
-        let missing = fx.root.join("card/no-existe.JPG");
+        let fx = TempRoot::new("plan");
+        let good = fx.sized("card/DSC00001.JPG", 10);
+        let missing = fx.path().join("card/no-existe.JPG");
 
-        let plan = run(&[missing, good], &fx.root.join("out"));
+        let plan = run(&[missing, good], &fx.path().join("out"));
 
         assert_eq!(plan.totals.skipped, 1);
         assert_eq!(plan.entries.len(), 1);
@@ -502,9 +469,9 @@ mod tests {
     /// total tiene que decir cuánto se va a mover de verdad.
     #[test]
     fn duplicates_do_not_add_to_the_byte_total() {
-        let fx = Fixture::new();
-        let source = fx.file("card/DSC01234.JPG", 500);
-        let dest = fx.root.join("out");
+        let fx = TempRoot::new("plan");
+        let source = fx.sized("card/DSC01234.JPG", 500);
+        let dest = fx.path().join("out");
 
         // Se planifica, se replica el destino con el mismo tamaño y
         // mtime, y se replanifica.
@@ -538,8 +505,8 @@ mod tests {
 
     #[test]
     fn an_empty_plan_reports_a_reason() {
-        let fx = Fixture::new();
-        let plan = run(&[], &fx.root.join("out"));
+        let fx = TempRoot::new("plan");
+        let plan = run(&[], &fx.path().join("out"));
 
         assert!(plan.entries.is_empty());
         assert!(empty_reason(&plan).is_some());

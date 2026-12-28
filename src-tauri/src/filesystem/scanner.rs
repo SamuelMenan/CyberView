@@ -256,46 +256,7 @@ fn walkdir_error(err: &walkdir::Error) -> CvError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
-    use std::sync::atomic::AtomicUsize;
-
-    /// Carpeta de pruebas bajo la temporal del sistema.
-    ///
-    /// **Este es el único sitio de `src-tauri/` que escribe o borra**, y
-    /// vive bajo `#[cfg(test)]`. No toca nunca una ruta de origen: el
-    /// invariante de CLAUDE.md sigue en pie donde importa, que es el
-    /// código de producción.
-    struct Fixture {
-        root: PathBuf,
-    }
-
-    impl Fixture {
-        fn new() -> Self {
-            static COUNTER: AtomicUsize = AtomicUsize::new(0);
-            let unique = format!(
-                "cyberview-test-{}-{}",
-                std::process::id(),
-                COUNTER.fetch_add(1, Ordering::Relaxed)
-            );
-            let root = std::env::temp_dir().join(unique);
-            fs::create_dir_all(&root).expect("crear la carpeta de pruebas");
-            Self { root }
-        }
-
-        /// Crea `rel` con `bytes` bytes de relleno, y sus carpetas padre.
-        fn file(&self, rel: &str, bytes: usize) -> PathBuf {
-            let path = self.root.join(rel);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(&path, vec![b'x'; bytes]).unwrap();
-            path
-        }
-    }
-
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.root);
-        }
-    }
+    use crate::test_support::TempRoot;
 
     #[derive(Default)]
     struct Recorder {
@@ -338,14 +299,14 @@ mod tests {
 
     #[test]
     fn finds_media_and_ignores_the_rest() {
-        let fx = Fixture::new();
-        fx.file("DCIM/100MSDCF/DSC01234.JPG", 10);
-        fx.file("DCIM/100MSDCF/DSC01235.MPO", 20);
-        fx.file("MP_ROOT/100ANV01/MAH00001.MP4", 30);
-        fx.file("DCIM/100MSDCF/notas.txt", 5);
-        fx.file("DCIM/100MSDCF/MAH00001.THM", 5);
+        let fx = TempRoot::new("scan");
+        fx.sized("DCIM/100MSDCF/DSC01234.JPG", 10);
+        fx.sized("DCIM/100MSDCF/DSC01235.MPO", 20);
+        fx.sized("MP_ROOT/100ANV01/MAH00001.MP4", 30);
+        fx.sized("DCIM/100MSDCF/notas.txt", 5);
+        fx.sized("DCIM/100MSDCF/MAH00001.THM", 5);
 
-        let (rec, totals) = run(&fx.root);
+        let (rec, totals) = run(fx.path());
 
         assert_eq!(names(&rec), ["DSC01234.JPG", "DSC01235.MPO", "MAH00001.MP4"]);
         assert_eq!(totals.files, 3);
@@ -358,25 +319,25 @@ mod tests {
     /// carpeta, estos vídeos desaparecerían sin que nadie lo notara.
     #[test]
     fn reaches_avchd_outside_dcim() {
-        let fx = Fixture::new();
-        fx.file("PRIVATE/AVCHD/BDMV/STREAM/00000.MTS", 10);
-        fx.file("MSSONY/MOML0001/MOV00001.MPG", 10);
+        let fx = TempRoot::new("scan");
+        fx.sized("PRIVATE/AVCHD/BDMV/STREAM/00000.MTS", 10);
+        fx.sized("MSSONY/MOML0001/MOV00001.MPG", 10);
 
-        let (rec, _) = run(&fx.root);
+        let (rec, _) = run(fx.path());
         assert_eq!(names(&rec), ["00000.MTS", "MOV00001.MPG"]);
     }
 
     #[test]
     fn honours_the_skip_list() {
-        let fx = Fixture::new();
-        fx.file("DCIM/DSC01234.JPG", 10);
-        fx.file("$RECYCLE.BIN/DSC09999.JPG", 10);
-        fx.file("System Volume Information/DSC09998.JPG", 10);
-        fx.file("MISC/DSC09997.JPG", 10);
-        fx.file("DCIM/._DSC01234.JPG", 4);
-        fx.file("DCIM/Thumbs.db", 4);
+        let fx = TempRoot::new("scan");
+        fx.sized("DCIM/DSC01234.JPG", 10);
+        fx.sized("$RECYCLE.BIN/DSC09999.JPG", 10);
+        fx.sized("System Volume Information/DSC09998.JPG", 10);
+        fx.sized("MISC/DSC09997.JPG", 10);
+        fx.sized("DCIM/._DSC01234.JPG", 4);
+        fx.sized("DCIM/Thumbs.db", 4);
 
-        let (rec, totals) = run(&fx.root);
+        let (rec, totals) = run(fx.path());
         assert_eq!(names(&rec), ["DSC01234.JPG"]);
         assert_eq!(totals.files, 1);
     }
@@ -385,12 +346,12 @@ mod tests {
     /// 200, no al final.
     #[test]
     fn emits_batches_before_finishing() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("scan");
         for i in 0..(BATCH_SIZE + 50) {
-            fx.file(&format!("DCIM/DSC{i:05}.JPG"), 1);
+            fx.sized(&format!("DCIM/DSC{i:05}.JPG"), 1);
         }
 
-        let (rec, totals) = run(&fx.root);
+        let (rec, totals) = run(fx.path());
         assert_eq!(totals.files as usize, BATCH_SIZE + 50);
         assert_eq!(rec.items.len(), BATCH_SIZE + 50);
         assert_eq!(rec.batches, 2, "uno completo y el resto al final");
@@ -399,12 +360,12 @@ mod tests {
 
     #[test]
     fn ids_are_stable_and_unique() {
-        let fx = Fixture::new();
-        fx.file("DCIM/A.JPG", 1);
-        fx.file("DCIM/B.JPG", 1);
+        let fx = TempRoot::new("scan");
+        fx.sized("DCIM/A.JPG", 1);
+        fx.sized("DCIM/B.JPG", 1);
 
-        let (first, _) = run(&fx.root);
-        let (second, _) = run(&fx.root);
+        let (first, _) = run(fx.path());
+        let (second, _) = run(fx.path());
 
         assert_eq!(first.items.len(), 2);
         assert_eq!(
@@ -420,8 +381,8 @@ mod tests {
     /// y los totales quedan a cero.
     #[test]
     fn a_missing_root_reports_instead_of_exploding() {
-        let fx = Fixture::new();
-        let missing = fx.root.join("no-existe");
+        let fx = TempRoot::new("scan");
+        let missing = fx.path().join("no-existe");
 
         let (rec, totals) = run(&missing);
 
@@ -441,15 +402,15 @@ mod tests {
     /// lo que se fija aquí es el contrato, no el accidente.
     #[test]
     fn a_broken_entry_reports_and_the_good_ones_still_arrive() {
-        let fx = Fixture::new();
-        fx.file("DCIM/DSC00001.JPG", 10);
-        fx.file("DCIM/DSC00002.JPG", 10);
+        let fx = TempRoot::new("scan");
+        fx.sized("DCIM/DSC00001.JPG", 10);
+        fx.sized("DCIM/DSC00002.JPG", 10);
 
         let mut rec = Recorder::default();
         let cancel = AtomicBool::new(false);
 
-        let broken = scan(&fx.root.join("no-existe"), &cancel, &mut rec);
-        let good = scan(&fx.root, &cancel, &mut rec);
+        let broken = scan(&fx.path().join("no-existe"), &cancel, &mut rec);
+        let good = scan(fx.path(), &cancel, &mut rec);
 
         assert_eq!(broken.skipped, 1);
         assert_eq!(broken.files, 0);
@@ -467,10 +428,10 @@ mod tests {
     /// carpetas. Cinco JPG del Explorador son cinco raices.
     #[test]
     fn loose_files_are_scanned_without_their_folder() {
-        let fx = Fixture::new();
-        let a = fx.file("holiday/DSC01.JPG", 10);
-        let b = fx.file("holiday/DSC02.JPG", 20);
-        fx.file("holiday/DSC03.JPG", 40);
+        let fx = TempRoot::new("scan");
+        let a = fx.sized("holiday/DSC01.JPG", 10);
+        let b = fx.sized("holiday/DSC02.JPG", 20);
+        fx.sized("holiday/DSC03.JPG", 40);
 
         let (rec, totals) = run_many(&[a, b]);
 
@@ -481,11 +442,11 @@ mod tests {
 
     #[test]
     fn several_folders_add_up_to_one_set_of_totals() {
-        let fx = Fixture::new();
-        fx.file("one/A.JPG", 10);
-        fx.file("two/B.JPG", 20);
+        let fx = TempRoot::new("scan");
+        fx.sized("one/A.JPG", 10);
+        fx.sized("two/B.JPG", 20);
 
-        let (rec, totals) = run_many(&[fx.root.join("one"), fx.root.join("two")]);
+        let (rec, totals) = run_many(&[fx.path().join("one"), fx.path().join("two")]);
 
         assert_eq!(names(&rec), vec!["A.JPG", "B.JPG"]);
         assert_eq!(totals.files, 2);
@@ -497,9 +458,9 @@ mod tests {
     /// contaria dos veces en los bytes.
     #[test]
     fn a_file_inside_a_dropped_folder_is_not_counted_twice() {
-        let fx = Fixture::new();
-        let folder = fx.root.join("holiday");
-        let inside = fx.file("holiday/DSC01.JPG", 10);
+        let fx = TempRoot::new("scan");
+        let folder = fx.path().join("holiday");
+        let inside = fx.sized("holiday/DSC01.JPG", 10);
 
         let (rec, totals) = run_many(&[folder, inside]);
 
@@ -511,9 +472,9 @@ mod tests {
     /// Y al reves: la carpeta puede llegar despues del archivo.
     #[test]
     fn the_order_of_the_dropped_paths_does_not_matter() {
-        let fx = Fixture::new();
-        let folder = fx.root.join("holiday");
-        let inside = fx.file("holiday/DSC01.JPG", 10);
+        let fx = TempRoot::new("scan");
+        let folder = fx.path().join("holiday");
+        let inside = fx.sized("holiday/DSC01.JPG", 10);
 
         let (rec, totals) = run_many(&[inside, folder]);
 
@@ -523,9 +484,9 @@ mod tests {
 
     #[test]
     fn the_same_path_twice_is_scanned_once() {
-        let fx = Fixture::new();
-        fx.file("holiday/DSC01.JPG", 10);
-        let folder = fx.root.join("holiday");
+        let fx = TempRoot::new("scan");
+        fx.sized("holiday/DSC01.JPG", 10);
+        let folder = fx.path().join("holiday");
 
         let (rec, _) = run_many(&[folder.clone(), folder]);
 
@@ -536,10 +497,10 @@ mod tests {
     /// carpeta ilegible a mitad del recorrido.
     #[test]
     fn a_missing_dropped_path_does_not_lose_the_others() {
-        let fx = Fixture::new();
-        fx.file("one/A.JPG", 10);
+        let fx = TempRoot::new("scan");
+        fx.sized("one/A.JPG", 10);
 
-        let (rec, totals) = run_many(&[fx.root.join("one"), fx.root.join("gone")]);
+        let (rec, totals) = run_many(&[fx.path().join("one"), fx.path().join("gone")]);
 
         assert_eq!(names(&rec), vec!["A.JPG"]);
         assert_eq!(totals.files, 1);
@@ -548,13 +509,13 @@ mod tests {
 
     #[test]
     fn skipped_count_matches_the_errors_pushed() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("scan");
         let mut rec = Recorder::default();
         let cancel = AtomicBool::new(false);
 
         let mut expected = 0;
         for name in ["no-existe-1", "no-existe-2", "no-existe-3"] {
-            expected += scan(&fx.root.join(name), &cancel, &mut rec).skipped;
+            expected += scan(&fx.path().join(name), &cancel, &mut rec).skipped;
         }
 
         assert_eq!(expected, 3);
@@ -564,14 +525,14 @@ mod tests {
 
     #[test]
     fn cancelling_stops_the_walk_and_keeps_what_was_seen() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("scan");
         for i in 0..500 {
-            fx.file(&format!("DCIM/DSC{i:05}.JPG"), 1);
+            fx.sized(&format!("DCIM/DSC{i:05}.JPG"), 1);
         }
 
         let mut rec = Recorder::default();
         let cancel = AtomicBool::new(true); // ya cancelado al arrancar
-        let totals = scan(&fx.root, &cancel, &mut rec);
+        let totals = scan(fx.path(), &cancel, &mut rec);
 
         assert!(totals.cancelled);
         assert!(
@@ -582,10 +543,10 @@ mod tests {
 
     #[test]
     fn metadata_comes_from_the_file_itself() {
-        let fx = Fixture::new();
-        fx.file("DCIM/DSC01234.JPG", 1234);
+        let fx = TempRoot::new("scan");
+        fx.sized("DCIM/DSC01234.JPG", 1234);
 
-        let (rec, _) = run(&fx.root);
+        let (rec, _) = run(fx.path());
         let item = &rec.items[0];
 
         assert_eq!(item.size, 1234);

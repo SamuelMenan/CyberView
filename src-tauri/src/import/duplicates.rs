@@ -163,39 +163,11 @@ fn read_fully(file: &mut File, buffer: &mut [u8]) -> std::io::Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    struct TempRoot(PathBuf);
-
-    impl TempRoot {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let dir = std::env::temp_dir().join(format!(
-                "cyberview-dup-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            std::fs::create_dir_all(&dir).unwrap();
-            Self(dir)
-        }
-
-        fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
-            let path = self.0.join(name);
-            std::fs::write(&path, bytes).unwrap();
-            path
-        }
-    }
-
-    impl Drop for TempRoot {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::TempRoot;
 
     #[test]
     fn the_same_bytes_are_identical() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let a = fx.file("a.jpg", b"DSC01234 contenido");
         let b = fx.file("b.jpg", b"DSC01234 contenido");
 
@@ -209,7 +181,7 @@ mod tests {
     /// El nivel 2 no puede distinguirlo y por eso pregunta.
     #[test]
     fn the_same_size_with_different_bytes_is_not_identical() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let a = fx.file("a.jpg", b"AAAAAAAA");
         let b = fx.file("b.jpg", b"BBBBBBBB");
 
@@ -221,7 +193,7 @@ mod tests {
     /// Un tamaño distinto zanja la pregunta sin abrir nada, y es exacto.
     #[test]
     fn a_different_size_needs_no_reading_and_is_still_exact() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let a = fx.file("a.jpg", b"corto");
         let b = fx.file("b.jpg", b"bastante mas largo");
 
@@ -233,7 +205,7 @@ mod tests {
 
     #[test]
     fn two_empty_files_are_identical() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let a = fx.file("a.jpg", b"");
         let b = fx.file("b.jpg", b"");
 
@@ -244,10 +216,10 @@ mod tests {
     /// tarjeta puede haberse retirado entre el plan y el VERIFY.
     #[test]
     fn a_missing_file_is_an_error_not_a_verdict() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let a = fx.file("a.jpg", b"x");
 
-        assert!(compare(&a, &fx.0.join("no-esta.jpg")).is_err());
+        assert!(compare(&a, &fx.path().join("no-esta.jpg")).is_err());
     }
 
     /* Los de muestreo no crean un archivo de 256 MB: se prueba la función
@@ -255,7 +227,7 @@ mod tests {
 
     #[test]
     fn the_sampled_hash_sees_a_change_at_the_start() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let a = fx.file("a.mp4", b"AAAAinicio y final");
         let b = fx.file("b.mp4", b"BBBBinicio y final");
 
@@ -272,7 +244,7 @@ mod tests {
     /// límite existe y que no se está prometiendo lo que no se sabe.
     #[test]
     fn the_sampled_hash_cannot_see_a_change_in_the_middle() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let mut a = vec![b'A'; 3 * SAMPLE_CHUNK as usize];
         let mut b = a.clone();
         a[SAMPLE_CHUNK as usize + 10] = b'X';
@@ -289,7 +261,7 @@ mod tests {
     /// puntas y distinto tamaño no colisionan.
     #[test]
     fn size_is_part_of_the_sampled_hash() {
-        let fx = TempRoot::new();
+        let fx = TempRoot::new("dup");
         let bytes = vec![b'A'; 3 * SAMPLE_CHUNK as usize];
         let path = fx.file("a.mp4", &bytes);
 

@@ -33,6 +33,25 @@ Cómo se probó cada hallazgo:
 
 ---
 
+## Estado del backend tras el refactor
+
+Rama `refactor/backend`. El resto del documento describe el proyecto **antes** de estos cambios.
+
+| Resuelto | Cómo |
+|---|---|
+| C1 | `import/guard.rs`: toda la unidad de la tarjeta está prohibida como destino. Se mira al planificar y al copiar |
+| C2, C3 | Dos fotos con el mismo nombre se importan las dos; la segunda como `(2)`. No se pregunta |
+| C4 | Un archivo aparecido después de planificar se conserva; el nuevo va al lado |
+| A1 | Las fotos protegidas se copian; la copia queda editable y el original sigue protegido |
+| A2 | La fecha sacada del archivo sale en hora local |
+| A4 | Comando propio que solo abre vídeos. El permiso general del plugin se ha quitado |
+| A5 | Los comandos que leen archivos corren fuera del hilo de la ventana |
+| M1, M2, M4 a M7 | Planes acotados, cancelar no es un fallo, copias forzadas a disco, un parcial por trabajo |
+| M8 | Confirmado y corregido: un vídeo de 90 fotogramas se quedaba en 16 si el sonido acababa antes |
+| M12, M13, M14 | `tests/contract.rs`, capa `app/`, piezas compartidas |
+
+Pendiente de M3: avisar de que falta espacio antes de empezar a copiar. Necesita pantalla, así que va con el frontend, igual que A3, A6, A7, M9, M10, M11, M15 y M16.
+
 ## Críticos
 
 ### C1. Se puede importar dentro de la propia tarjeta

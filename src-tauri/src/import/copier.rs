@@ -351,37 +351,7 @@ pub fn free_keep_both_path(destination: &Path) -> CvResult<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::AtomicUsize;
-
-    struct Fixture {
-        root: PathBuf,
-    }
-
-    impl Fixture {
-        fn new() -> Self {
-            static N: AtomicUsize = AtomicUsize::new(0);
-            let root = std::env::temp_dir().join(format!(
-                "cyberview-copy-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir_all(&root).unwrap();
-            Self { root }
-        }
-
-        fn file(&self, rel: &str, contents: &[u8]) -> PathBuf {
-            let path = self.root.join(rel);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(&path, contents).unwrap();
-            path
-        }
-    }
-
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.root);
-        }
-    }
+    use crate::test_support::TempRoot;
 
     fn no_cancel() -> AtomicBool {
         AtomicBool::new(false)
@@ -389,9 +359,9 @@ mod tests {
 
     #[test]
     fn a_copy_lands_with_the_same_bytes() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"unos bytes");
-        let dest = fx.root.join("out/2012/September/DSC01234.JPG");
+        let dest = fx.path().join("out/2012/September/DSC01234.JPG");
 
         let landed = copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
 
@@ -403,12 +373,12 @@ mod tests {
     /// ni se borra, ni cambia de tamaño o de fecha.
     #[test]
     fn the_source_survives_untouched() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"original");
         let before = fs::metadata(&source).unwrap();
         let (size, mtime) = (before.len(), before.modified().unwrap());
 
-        copy_file(&source, &fx.root.join("out/DSC01234.JPG"), Placement::Replace, &no_cancel()).unwrap();
+        copy_file(&source, &fx.path().join("out/DSC01234.JPG"), Placement::Replace, &no_cancel()).unwrap();
 
         let after = fs::metadata(&source).expect("el origen sigue existiendo");
         assert_eq!(after.len(), size);
@@ -419,7 +389,7 @@ mod tests {
     /// Y tampoco se toca cuando la copia falla.
     #[test]
     fn the_source_survives_a_failed_copy() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"original");
 
         // Un destino imposible: el padre es un archivo, no una carpeta.
@@ -435,11 +405,11 @@ mod tests {
     /// sale entera con la fecha de hoy y se ordena mal.
     #[test]
     fn the_original_mtime_is_preserved() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"x");
         let expected = fs::metadata(&source).unwrap().modified().unwrap();
 
-        let dest = fx.root.join("out/DSC01234.JPG");
+        let dest = fx.path().join("out/DSC01234.JPG");
         copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
 
         assert_eq!(fs::metadata(&dest).unwrap().modified().unwrap(), expected);
@@ -449,13 +419,13 @@ mod tests {
     /// solo lectura, y esa era la que no se podía importar.
     #[test]
     fn a_protected_photo_is_copied_and_stays_protected_on_the_card() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"protegida");
         let mut permissions = fs::metadata(&source).unwrap().permissions();
         permissions.set_readonly(true);
         fs::set_permissions(&source, permissions).unwrap();
 
-        let dest = fx.root.join("out/DSC01234.JPG");
+        let dest = fx.path().join("out/DSC01234.JPG");
         copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).unwrap();
 
         assert_eq!(fs::read(&dest).unwrap(), b"protegida");
@@ -465,7 +435,7 @@ mod tests {
 
     #[test]
     fn keep_both_never_replaces_what_is_there() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"nueva");
         let dest = fx.file("out/DSC01234.JPG", b"la que estaba");
 
@@ -479,9 +449,9 @@ mod tests {
     /// `MoveFileExW` se llama a mano, así que el límite de 260 también.
     #[test]
     fn a_very_long_destination_still_works() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"x");
-        let dest = fx.root.join("c".repeat(120)).join("d".repeat(120)).join("DSC01234.JPG");
+        let dest = fx.path().join("c".repeat(120)).join("d".repeat(120)).join("DSC01234.JPG");
 
         assert!(copy_file(&source, &dest, Placement::KeepBoth, &no_cancel()).is_ok());
         assert!(dest.exists());
@@ -490,13 +460,13 @@ mod tests {
     /// Un fallo no deja un `.cvpart` tirado ocupando sitio.
     #[test]
     fn a_failed_copy_leaves_no_partial() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"x");
         let blocker = fx.file("out", b"archivo, no carpeta");
 
         let _ = copy_file(&source, &blocker.join("DSC01234.JPG"), Placement::Replace, &no_cancel());
 
-        let leftovers: Vec<_> = walkdir::WalkDir::new(&fx.root)
+        let leftovers: Vec<_> = walkdir::WalkDir::new(fx.path())
             .into_iter()
             .filter_map(Result::ok)
             .filter(|e| e.path().extension().is_some_and(|x| x == PARTIAL_EXTENSION))
@@ -510,9 +480,9 @@ mod tests {
     /// pasada.
     #[test]
     fn nothing_final_appears_until_the_copy_is_complete() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"x");
-        let dest = fx.root.join("out/DSC01234.JPG");
+        let dest = fx.path().join("out/DSC01234.JPG");
 
         let cancel = AtomicBool::new(true);
         // Con cancelación previa, el archivo pequeño igual se copia
@@ -542,7 +512,7 @@ mod tests {
     /// convierta en un borrador de fotos.
     #[test]
     fn discard_refuses_anything_that_is_not_a_partial() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
 
         for name in ["DSC01234.JPG", "MAH00001.MP4", "sin-extension", "notas.txt"] {
             let victim = fx.file(name, b"no me borres");
@@ -555,7 +525,7 @@ mod tests {
 
     #[test]
     fn discard_removes_a_real_partial() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let partial = fx.file("DSC01234.JPG.cvpart", b"a medias");
 
         assert!(discard_partial(&partial));
@@ -566,7 +536,7 @@ mod tests {
     /// `.CVPART` y `.cvpart` son el mismo archivo.
     #[test]
     fn discard_matches_the_extension_case_insensitively() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let partial = fx.file("DSC01234.JPG.CVPART", b"a medias");
 
         assert!(discard_partial(&partial));
@@ -574,7 +544,7 @@ mod tests {
 
     #[test]
     fn keep_both_finds_the_first_free_slot() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let taken = fx.file("out/DSC01234.JPG", b"x");
         fx.file("out/DSC01234 (2).JPG", b"x");
 
@@ -587,7 +557,7 @@ mod tests {
     /// en curso hacia ese nombre.
     #[test]
     fn keep_both_skips_a_slot_claimed_by_a_partial() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let taken = fx.file("out/DSC01234.JPG", b"x");
         fx.file("out/DSC01234 (2).JPG.cvpart", b"x");
 
@@ -598,7 +568,7 @@ mod tests {
 
     #[test]
     fn verify_size_catches_a_short_copy() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let partial = fx.file("x.cvpart", b"corto");
 
         assert!(verify_size(&partial, 5).is_ok());
@@ -609,9 +579,9 @@ mod tests {
     /// importación a un destino nuevo.
     #[test]
     fn missing_folders_are_created() {
-        let fx = Fixture::new();
+        let fx = TempRoot::new("copy");
         let source = fx.file("card/DSC01234.JPG", b"x");
-        let dest = fx.root.join("out/2012/September/Photos/DSC01234.JPG");
+        let dest = fx.path().join("out/2012/September/Photos/DSC01234.JPG");
 
         copy_file(&source, &dest, Placement::Replace, &no_cancel()).unwrap();
 

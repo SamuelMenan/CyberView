@@ -28,6 +28,11 @@ impl TempRoot {
         fs::write(&path, bytes).unwrap();
         path
     }
+
+    /// Lo mismo, con relleno: cuando importa el tamaño y no el contenido.
+    pub fn sized(&self, rel: &str, bytes: usize) -> PathBuf {
+        self.file(rel, &vec![b'x'; bytes])
+    }
 }
 
 impl Drop for TempRoot {
