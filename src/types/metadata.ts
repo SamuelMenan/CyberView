@@ -46,3 +46,35 @@ export interface ExifData {
   /** La fecha salió del mtime, no del EXIF. Se marca con ° en la ficha. */
   dateIsFallback: boolean;
 }
+
+/** La ficha ya redactada. Un campo que falta es una fila que no sale. */
+export type MediaMeta = {
+  /* Identidad */
+  make?: string;
+  model?: string;
+  /* Imagen */
+  megapixels?: string;
+  resolution?: string;
+  fileSize?: string;
+  /* Exposición */
+  iso?: string;
+  shutter?: string;
+  aperture?: string;
+  focal?: string;
+  /* Captura */
+  date?: string;
+  time?: string;
+};
+
+export type MetaLabels = {
+  title: string;
+  iso: string;
+  shutter: string;
+  aperture: string;
+  focal: string;
+  resolution: string;
+  size: string;
+  date: string;
+  time: string;
+  empty: string;
+};

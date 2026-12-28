@@ -25,6 +25,7 @@
  */
 
 import { lastPolygonBounds } from "../services/shape";
+import { setStandIn } from "../services/standIn";
 import { clientOffset, windowOuterSize, windowPhysicalSize } from "../services/window";
 import { useImportRun } from "../store/importRun";
 import { useDrives } from "../store/drives";
@@ -338,6 +339,7 @@ const ITEMS: MediaItem[] = [
  */
 export function seedDemo(): void {
   if (!isDemo()) return;
+  setStandIn(demoThumb);
 
   seedDrive();
 

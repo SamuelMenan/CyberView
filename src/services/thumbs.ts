@@ -11,8 +11,8 @@
  * qué lado está la frontera.
  */
 
-import { demoThumb, isDemo } from "../dev/fixture";
 import { designUnitPx } from "../utils/metrics";
+import { standInFor } from "./standIn";
 
 /** El rango que Rust acepta, en píxeles. Su espejo. */
 export const MIN_THUMB = 64;
@@ -78,11 +78,8 @@ const IS_WINDOWS =
  * tal cual, con lo que la URL se parte por donde no debe.
  */
 export function thumbUrl(path: string, size: number): string {
-  /* En demo no hay Tauri, así que `cvthumb://` no lo atiende nadie y
-   * todas las celdas saldrían rotas. Un degradado sirve para juzgar la
-   * geometría de la celda y la densidad de la rejilla, que es lo que se
-   * revisa en Chrome. */
-  if (isDemo()) return demoThumb(path);
+  const standIn = standInFor(path);
+  if (standIn !== null) return standIn;
 
   const encoded = encodeURIComponent(path);
   return IS_WINDOWS
@@ -106,7 +103,8 @@ export function thumbUrl(path: string, size: number): string {
  * una cámara que no la escribe— y entonces la celda simplemente espera.
  */
 export function previewUrl(path: string, size: number): string {
-  if (isDemo()) return demoThumb(path);
+  const standIn = standInFor(path);
+  if (standIn !== null) return standIn;
 
   const encoded = encodeURIComponent(path);
   return IS_WINDOWS
@@ -128,7 +126,8 @@ export function previewUrl(path: string, size: number): string {
  * en la clave de caché: las dos versiones conviven sin pisarse.
  */
 export function wholeThumbUrl(path: string, size: number): string {
-  if (isDemo()) return demoThumb(path);
+  const standIn = standInFor(path);
+  if (standIn !== null) return standIn;
 
   const encoded = encodeURIComponent(path);
   return IS_WINDOWS

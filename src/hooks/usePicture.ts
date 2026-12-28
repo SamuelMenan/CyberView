@@ -30,8 +30,8 @@
 
 import { useEffect, useState } from "react";
 
-import { isDemo } from "../dev/fixture";
 import { originalUrl } from "../services/media";
+import { hasStandIn } from "../services/standIn";
 import { useLibrary } from "../store/library";
 import { usePlayable } from "../store/playable";
 import { useSelection } from "../store/selection";
@@ -130,7 +130,7 @@ export function useVideoPicture(path: string | undefined, kind: MediaKind | unde
      * fallaría siempre y la pantalla de muestra se llenaría de avisos de
      * conversión que no existen. Es la misma bifurcación que hacen
      * `services/media.ts` y `thumbs.ts`, por la misma razón. */
-    if (isDemo()) {
+    if (hasStandIn()) {
       setPicture("ok");
       return;
     }
@@ -181,7 +181,7 @@ export function usePicturePrefetch(): void {
   const path = selected?.kind === "video" ? selected.path : undefined;
 
   useEffect(() => {
-    if (path === undefined || isDemo()) return;
+    if (path === undefined || hasStandIn()) return;
 
     let current = true;
     let started = false;

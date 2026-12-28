@@ -12,15 +12,15 @@
 
 import { useMemo } from "react";
 
-import type { ShellMenuActions } from "../components/ShellMenu";
 import { useScan } from "./useScan";
 import { cameraCards } from "../services/drives";
 import { closeWindow } from "../services/window";
 import { useDrives } from "../store/drives";
 import { useUi } from "../store/ui";
 import { useWindow } from "../store/window";
+import type { MenuActions } from "../types/menu";
 
-export function useShellMenu(): ShellMenuActions {
+export function useShellMenu(): MenuActions {
   const setView = useUi((s) => s.setView);
   const setFilter = useUi((s) => s.setFilter);
 

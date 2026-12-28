@@ -12,7 +12,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { MediaMeta, MetaLabels } from "../components/MetaPanel";
 import { readMetadata } from "../services/metadata";
 import {
   formatAperture,
@@ -25,7 +24,7 @@ import {
   STRINGS,
 } from "../strings";
 import type { MediaItem } from "../types/media";
-import type { ExifData } from "../types/metadata";
+import type { ExifData, MediaMeta, MetaLabels } from "../types/metadata";
 
 const EMPTY: MediaMeta = {};
 

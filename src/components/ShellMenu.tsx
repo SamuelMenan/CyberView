@@ -3,6 +3,7 @@ import * as Menubar from "@radix-ui/react-menubar";
 import "./ShellMenu.css";
 
 import { STRINGS } from "../strings";
+import type { MenuActions } from "../types/menu";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * ShellMenu — la barra de menús, como en la referencia WMP9.
@@ -20,22 +21,6 @@ import { STRINGS } from "../strings";
  * Presentación pura, como el resto de `components/`: recibe qué hacer y
  * no sabe qué significa.
  * ═══════════════════════════════════════════════════════════════════════ */
-
-export interface ShellMenuActions {
-  onOpenFolder: () => void;
-  /** Escanea la tarjeta detectada. SPEC §21. */
-  onOpenCamera: () => void;
-  onRescan: () => void;
-  onImport: () => void;
-  onSettings: () => void;
-  /** Tools → Cache y Tools → Diagnostics. `SPEC.md` §21. */
-  onCache: () => void;
-  onDiagnostics: () => void;
-  /** Solo lo usa el menú del orbe: ver `ShellChrome`. */
-  onFullSize: () => void;
-  onExit: () => void;
-  onFilter: (filter: "all" | "image" | "video") => void;
-}
 
 /** Una entrada. Deshabilitada cuando todavía no puede hacer nada. */
 function Item({
@@ -59,7 +44,7 @@ export default function ShellMenu({
   hasMedia,
   hasCard,
 }: {
-  actions: ShellMenuActions;
+  actions: MenuActions;
   hasMedia: boolean;
   hasCard: boolean;
 }) {

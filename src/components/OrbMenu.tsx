@@ -3,8 +3,8 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import "./ShellMenu.css";
 import "../shell/chrome/Orb.css";
 
-import type { ShellMenuActions } from "./ShellMenu";
 import { STRINGS } from "../strings";
+import type { MenuActions } from "../types/menu";
 
 /* ═══════════════════════════════════════════════════════════════════════
  * OrbMenu — el orbe, en modo mínimo.
@@ -28,7 +28,7 @@ export default function OrbMenu({
   hasMedia,
   hasCard,
 }: {
-  actions: ShellMenuActions;
+  actions: MenuActions;
   hasMedia: boolean;
   hasCard: boolean;
 }) {

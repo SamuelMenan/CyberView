@@ -1,5 +1,4 @@
-import type { MediaMeta, MetaLabels } from "./MetaPanel";
-import type { ExifData } from "../types/metadata";
+import type { ExifData, MediaMeta, MetaLabels } from "../types/metadata";
 import { STRINGS } from "../strings";
 
 function Pair({ label, value }: { label: string; value?: string | null }) {

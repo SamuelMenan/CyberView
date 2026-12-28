@@ -14,8 +14,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-import { demoThumb, isDemo } from "../dev/fixture";
 import { toCvError } from "./errors";
+import { standInFor } from "./standIn";
 
 /* Misma bifurcación que en `thumbs.ts`, y por la misma razón: en Windows
  * WebView2 no atiende esquemas propios, y Tauri los expone en
@@ -32,11 +32,8 @@ const IS_WINDOWS =
  * se parte por donde no debe.
  */
 export function originalUrl(path: string): string {
-  /* En demo no hay Tauri y nadie atiende el esquema, así que el visor
-   * saldría en negro. El degradado del fixture no es la foto, pero sí
-   * deja juzgar el encuadre, el panel y los controles, que es lo que se
-   * revisa en Chrome. */
-  if (isDemo()) return demoThumb(path);
+  const standIn = standInFor(path);
+  if (standIn !== null) return standIn;
 
   const encoded = encodeURIComponent(path);
   return IS_WINDOWS
