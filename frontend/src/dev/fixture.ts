@@ -132,8 +132,8 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Devuelve `false` mientras el SVG no esté listo, para reintentar. */
 function measure(): boolean {
-  const shell = document.querySelector(".shell") as HTMLElement | null;
-  const svg = document.querySelector(".shell-frame") as SVGSVGElement | null;
+  const shell = document.querySelector<HTMLElement>(".shell");
+  const svg = document.querySelector<SVGSVGElement>(".shell-frame");
   if (!shell || !svg) return false;
 
   const shellRect = shell.getBoundingClientRect();
@@ -147,8 +147,8 @@ function measure(): boolean {
   }
 
   const path =
-    (svg.querySelector("[data-shell-outline]") as SVGPathElement | null) ??
-    (svg.querySelector("path") as SVGPathElement | null);
+    svg.querySelector<SVGPathElement>("[data-shell-outline]") ??
+    svg.querySelector<SVGPathElement>("path");
 
   let box = { x: 0, y: 0, width: 0, height: 0 };
   if (path && typeof path.getBBox === "function") {

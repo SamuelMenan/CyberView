@@ -93,7 +93,7 @@ function useScanReadout(): Readout {
     if (state === "idle") return { status: STRINGS.foot.idle, running: false, progress: null };
 
     const running = state === "scanning";
-    const label = SCAN_LABEL[state as keyof typeof SCAN_LABEL] ?? STRINGS.scan.complete;
+    const label = SCAN_LABEL[state] ?? STRINGS.scan.complete;
     return {
       /* Un escaneo que se saltó carpetas y no lo dice miente por omisión.
        * Mientras escanea el número aún sube, y no informa de nada. */

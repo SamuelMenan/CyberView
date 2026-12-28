@@ -38,7 +38,7 @@ function ImportRow({
   root: string;
   resolution: Resolution | undefined;
   onResolve: (id: string, value: Resolution) => void;
-  onVerify: (id: string) => void;
+  onVerify: (id: string) => Promise<void>;
   verdict: Verification | undefined;
   verifying: boolean;
   disabled: boolean;
@@ -73,7 +73,7 @@ function ImportRow({
               type="button"
               className="cv-btn cv-out plan-verify"
               disabled={disabled || verifying}
-              onClick={() => onVerify(entry.id)}
+              onClick={() => void onVerify(entry.id)}
             >
               {verifying ? STRINGS.import.verifying : STRINGS.import.verify}
             </button>

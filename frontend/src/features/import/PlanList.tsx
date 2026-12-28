@@ -17,7 +17,7 @@ function PlanList({ plan, resolutions, verdicts, verifying, disabled, onResolve,
   verifying: string | null;
   disabled: boolean;
   onResolve: (id: string, value: Resolution) => void;
-  onVerify: (id: string) => void;
+  onVerify: (id: string) => Promise<void>;
 }) {
   const [element, scrollRef] = useState<HTMLDivElement | null>(null);
   const rows = useVirtualizer({

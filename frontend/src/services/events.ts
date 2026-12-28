@@ -52,7 +52,7 @@ export async function subscribeToJob(
     else deliver();
   };
   const filtered = Object.fromEntries(
-    Object.entries(handlers).map(([name, handler]) => [name, only(handler as (payload: never) => void)]));
+    Object.entries(handlers).map(([name, handler]) => [name, only(handler)]));
 
   const unlisten = await subscribe(filtered);
   return {

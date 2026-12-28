@@ -119,6 +119,7 @@ Reference docs, read on demand — do not load unless relevant to the task:
 npm run tauri dev                                    # dev with HMR
 npm run tauri build                                  # Windows installer
 npm run typecheck                                    # typecheck
+npm run lint                                         # eslint
 npm run look                                         # compare every screen with the approved captures
 npm test                                             # vitest
 cargo test   --manifest-path src-tauri/Cargo.toml
