@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+/* @vitest-environment jsdom */
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { compose } from "./useMetadata";
+const readMetadata = vi.hoisted(() => vi.fn());
+vi.mock("../../services/metadata", () => ({ readMetadata }));
+import { compose, useMetadata } from "./useMetadata";
 import type { MediaItem } from "../../types/media";
 import type { ExifData } from "../../types/metadata";
 
@@ -86,5 +90,31 @@ describe("compose", () => {
 
     expect(meta.resolution).toBeUndefined();
     expect(meta.megapixels).toBeUndefined();
+  });
+});
+
+describe("lo ya leído", () => {
+  beforeEach(() => readMetadata.mockReset().mockImplementation(async () => ({ ...VACIO, model: `M${readMetadata.mock.calls.length}` })));
+  afterEach(cleanup);
+  const model = async (item: MediaItem) => {
+    const { result, unmount } = renderHook(() => useMetadata(item));
+    await waitFor(() => expect(result.current.meta.model).toBeDefined());
+    unmount();
+    return result.current.meta.model;
+  };
+
+  /* La memoria moría con el panel: cada vuelta al visor releía la tarjeta. */
+  it("se recuerda al cerrar y volver a abrir la ficha", async () => {
+    const photo = { ...ITEM, path: "E:/1.JPG" };
+    expect(await model(photo)).toBe("M1");
+    expect(await model({ ...photo })).toBe("M1");
+    expect(readMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  /* Dos tarjetas distintas en la misma ranura repiten las rutas. */
+  it("no se confunde con otro archivo que tiene la misma ruta", async () => {
+    const photo = { ...ITEM, path: "E:/2.JPG", modified: 1 };
+    await model(photo);
+    expect(await model({ ...photo, modified: 2 })).toBe("M2");
   });
 });

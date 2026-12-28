@@ -13,22 +13,11 @@
  * Tauri se sustituye por un doble, como en `store/playable.test.ts`: la
  * fachada solo existe dentro del WebView.
  *
- * # Por qué el sondeo contesta que NO hay imagen
- *
- * Porque jsdom no trae decodificador: un `<video>` ahí no carga nada y no
- * emite `loadedmetadata` nunca. O sea que el sondeo agota su plazo, que
- * es exactamente el camino que lleva a pedir la copia — el que interesa.
- * Y de paso prueba que un archivo que no contesta no deja el programa
- * esperando para siempre.
- *
- * Por lo mismo, al correr esto jsdom escribe «Not implemented:
- * HTMLMediaElement's pause()/load()» por cada sondeo. No es un fallo: son
- * las dos llamadas con las que el sondeo suelta su elemento, y jsdom no
- * las tiene. En el WebView sí están, y son las que evitan que quede una
- * descarga viva compitiendo con la conversión.
+ * jsdom no decodifica vídeo, así que aquí se decide cuándo contesta el
+ * archivo (`answersIn`). Nunca trae imagen: es el camino que interesa.
  */
 
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const preparePlayable = vi.fn();
@@ -41,7 +30,7 @@ vi.mock("../../services/playable", () => ({
   subscribeToPlayable: (...args: unknown[]) => subscribeToPlayable(...args),
 }));
 
-const { probePicture, usePicturePrefetch } = await import("./usePicture");
+const { useVideoPicture, usePicturePrefetch } = await import("./usePicture");
 const { useLibrary } = await import("../../store/library");
 const { usePlayable } = await import("../../store/playable");
 const { useSelection } = await import("../../store/selection");
@@ -56,11 +45,20 @@ const FOTO = item("a", "image", "DSC00001.JPG");
 const UNO = item("b", "video", "MOV00002.MP4");
 const DOS = item("c", "video", "MOV00003.MP4");
 
-/** El plazo del sondeo más el retardo de la selección, con margen. */
+/** La pausa tras seleccionar más lo que tarda en contestar, con margen. */
 const TODO_EL_TIEMPO = 6000;
+
+/** Cuánto tarda el archivo en decir que no tiene imagen. */
+let answersIn = 100;
 
 beforeEach(() => {
   vi.useFakeTimers();
+  answersIn = 100;
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, "src", "set").mockImplementation(function (this: HTMLMediaElement) {
+    if (answersIn < Infinity) setTimeout(() => this.dispatchEvent(new Event("loadedmetadata")), answersIn);
+  });
   preparePlayable.mockReset();
   cancelPlayable.mockReset();
   subscribeToPlayable.mockReset();
@@ -74,18 +72,31 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
-describe("el sondeo", () => {
-  /* Un archivo que ni falla ni contesta no puede dejar al visor
-   * esperando: al vencer el plazo se responde que no hay imagen, que es
-   * lo que manda intentar la conversión. */
-  it("responde que no hay imagen si el archivo no contesta", async () => {
-    const answer = probePicture("cvmedia://localhost/nada.mp4");
-    await vi.advanceTimersByTimeAsync(TODO_EL_TIEMPO);
+describe("la imagen del vídeo abierto", () => {
+  const open = () => renderHook(() => useVideoPicture(UNO.path, "video")).result;
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-    expect(await answer).toBe(false);
+  /* M16: a los 4 s se daba por roto y se convertía entero, que en una
+   * tarjeta lenta tarda mucho más que esperar. */
+  it("un archivo lento se dice lento, y su respuesta vale cuando llega", async () => {
+    answersIn = 9000;
+    const picture = open();
+    expect(picture.current).toBe("probing");
+    await wait(5000);
+    expect(picture.current).toBe("slow");
+    await wait(5000);
+    expect(picture.current).toBe("none");
+  });
+
+  it("uno que no contesta nunca no deja al visor esperando para siempre", async () => {
+    answersIn = Infinity;
+    const picture = open();
+    await wait(60_000);
+    expect(picture.current).toBe("none");
   });
 });
 
@@ -122,6 +133,14 @@ describe("adelantar la conversión de lo seleccionado", () => {
 
     expect(preparePlayable).toHaveBeenCalledWith(UNO.path);
     expect(usePlayable.getState().path).toBe(UNO.path);
+  });
+
+  it("no convierte por adelantado uno que solo es lento", async () => {
+    answersIn = Infinity;
+    renderHook(() => usePicturePrefetch());
+    useSelection.getState().select(UNO.id);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(preparePlayable).not.toHaveBeenCalled();
   });
 
   /* Lo que evita que recorrer la tarjeta deje diez conversiones vivas. */

@@ -11,13 +11,15 @@ const S = STRINGS.viewer;
 
 /** El vídeo; o, si WebView2 no lo sabe pintar, su fotograma y qué se está
  * haciendo para remediarlo. */
-export default function VideoViewer({ path, src, video, playable, waiting }: {
+export default function VideoViewer({ path, src, video, playable, waiting, slow }: {
   path: string;
   src: string;
   video: RefObject<HTMLVideoElement | null>;
   playable: boolean;
   /** Sin imagen propia y sin copia lista todavía. */
   waiting: boolean;
+  /** El archivo todavía no ha dicho si tiene imagen. */
+  slow: boolean;
 }) {
   const report = usePlayback((s) => s.report);
   const toggle = usePlayback((s) => s.toggle);
@@ -30,7 +32,9 @@ export default function VideoViewer({ path, src, video, playable, waiting }: {
         onLoadedMetadata={(event) => report({ duration: event.currentTarget.duration, position: 0 })}
         onClick={toggle} />
       : <img className="viewer-still" src={wholeThumbUrl(path, pixelsForUnits(420))} alt="" />}
-    {waiting && <CopyNotice path={path} />}
+    {waiting && (slow
+      ? <div className="viewer-notice" role="status"><p>{S.reading}</p></div>
+      : <CopyNotice path={path} />)}
   </>;
 }
 

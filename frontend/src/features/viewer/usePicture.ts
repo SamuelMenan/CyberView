@@ -37,15 +37,12 @@ import { usePlayable } from "../../store/playable";
 import { useSelection } from "../../store/selection";
 import type { MediaKind } from "../../types/media";
 
-/**
- * Cuánto se espera a que el archivo diga sus metadatos.
- *
- * El mismo plazo que `VideoThumb`, y por el mismo motivo: hay formatos
- * que ni fallan ni contestan, y el elemento se queda cargando para
- * siempre. Al vencer se responde que NO hay imagen, que es la respuesta
- * útil — manda intentar la conversión, que es la única salida que queda.
- */
-const PROBE_TIMEOUT_MS = 4000;
+/** A partir de cuándo se dice que el archivo va lento. Lento no es roto: la
+ * tarjeta puede estar ocupada, y convertir la ocuparía mucho más. */
+const SLOW_AFTER_MS = 4000;
+
+/** Cuándo se deja de esperar. Hay formatos que ni fallan ni contestan. */
+const GIVE_UP_AFTER_MS = 20_000;
 
 /**
  * Cuánto se espera antes de adelantar la conversión de lo seleccionado.
@@ -58,7 +55,10 @@ const PROBE_TIMEOUT_MS = 4000;
 const PREFETCH_DELAY_MS = 900;
 
 /** Lo que se sabe de la imagen del vídeo abierto. */
-export type Picture = "probing" | "ok" | "none";
+export type Picture = "probing" | "slow" | "ok" | "none";
+
+/** `silent`: se agotó la espera sin que el archivo dijera nada. */
+type Answer = "slow" | "ok" | "none" | "silent";
 
 /**
  * Pregunta al decodificador si ese vídeo tiene imagen, sin reproducirlo.
@@ -77,38 +77,38 @@ export type Picture = "probing" | "ok" | "none";
  * esperar por si acaso costaría cuatro segundos de espera en TODOS los
  * vídeos de la tarjeta, que son justo los que sí la necesitan.
  */
-export function probePicture(url: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const el = document.createElement("video");
-    let done = false;
+function probePicture(url: string, report: (answer: Answer) => void): () => void {
+  const el = document.createElement("video");
 
-    const finish = (has: boolean) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
+  const stop = () => {
+    clearTimeout(slow);
+    clearTimeout(giveUp);
+    el.removeEventListener("loadedmetadata", onMetadata);
+    el.removeEventListener("error", onError);
+    /* Parado y vacío antes de soltarlo: si no, Chromium puede seguir
+     * leyendo el archivo y quitarle disco a la conversión. */
+    el.pause();
+    el.removeAttribute("src");
+    el.load();
+  };
+  const finish = (answer: Answer) => {
+    stop();
+    report(answer);
+  };
+  const onMetadata = () => finish(el.videoWidth > 0 ? "ok" : "none");
+  /* Un error también es "no se puede ver": queda convertirlo. */
+  const onError = () => finish("none");
 
-      /* Parado y suelto antes de soltar la referencia. Sin esto Chromium
-       * puede quedarse con la descarga en marcha —y en un archivo grande
-       * eso es ancho de banda de disco compitiendo con la conversión que
-       * está a punto de empezar. */
-      el.pause();
-      el.removeAttribute("src");
-      el.load();
+  const slow = setTimeout(() => report("slow"), SLOW_AFTER_MS);
+  const giveUp = setTimeout(() => finish("silent"), GIVE_UP_AFTER_MS);
 
-      resolve(has);
-    };
-
-    const timer = setTimeout(() => finish(false), PROBE_TIMEOUT_MS);
-
-    /* `metadata` y no `auto`: lo único que se pregunta es el tamaño. */
-    el.preload = "metadata";
-    el.muted = true;
-    el.addEventListener("loadedmetadata", () => finish(el.videoWidth > 0));
-    /* Un error también es "no se puede ver". La conversión es la única
-     * salida que queda, y si tampoco puede, el visor ofrece Windows. */
-    el.addEventListener("error", () => finish(false));
-    el.src = url;
-  });
+  /* `metadata` y no `auto`: lo único que se pregunta es el tamaño. */
+  el.preload = "metadata";
+  el.muted = true;
+  el.addEventListener("loadedmetadata", onMetadata);
+  el.addEventListener("error", onError);
+  el.src = url;
+  return stop;
 }
 
 /**
@@ -135,20 +135,9 @@ export function useVideoPicture(path: string | undefined, kind: MediaKind | unde
       return;
     }
 
-    let current = true;
     setPicture("probing");
-
-    void probePicture(originalUrl(path)).then((has) => {
-      /* Se cambió de archivo mientras se sondeaba: la respuesta es de
-       * otro, y aplicarla pintaría el aviso sobre el vídeo siguiente.
-       * Mismo cuidado que `useMetadata` y que `store/playable`. */
-      if (!current) return;
-      setPicture(has ? "ok" : "none");
-    });
-
-    return () => {
-      current = false;
-    };
+    /* Al cambiar de archivo se corta el sondeo: su respuesta es de otro. */
+    return probePicture(originalUrl(path), (answer) => setPicture(answer === "silent" ? "none" : answer));
   }, [kind, path]);
 
   return picture;
@@ -183,7 +172,7 @@ export function usePicturePrefetch(): void {
   useEffect(() => {
     if (path === undefined || hasStandIn()) return;
 
-    let current = true;
+    let stop = () => {};
     let started = false;
 
     const timer = setTimeout(() => {
@@ -193,15 +182,17 @@ export function usePicturePrefetch(): void {
        * suscribirse: esto no pinta nada. */
       if (usePlayable.getState().path === path) return;
 
-      void probePicture(originalUrl(path)).then((has) => {
-        if (!current || has) return;
+      /* Solo si el archivo DICE que no tiene imagen. Que tarde no es
+       * motivo para ponerse a convertir algo que nadie ha abierto. */
+      stop = probePicture(originalUrl(path), (answer) => {
+        if (answer !== "none") return;
         started = true;
         ensure(path);
       });
     }, PREFETCH_DELAY_MS);
 
     return () => {
-      current = false;
+      stop();
       clearTimeout(timer);
 
       /* Se ha cambiado de selección. Lo que se arrancó aquí se suelta:

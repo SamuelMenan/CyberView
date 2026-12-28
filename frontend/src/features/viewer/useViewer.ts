@@ -47,7 +47,8 @@ function useSource(current: MediaItem | undefined) {
   const picture = useVideoPicture(path, current?.kind);
 
   const playable = current?.kind !== "video" || picture === "ok" || copy !== null;
-  const waiting = picture === "none" && copy === null;
+  const slow = picture === "slow";
+  const waiting = (slow || picture === "none") && copy === null;
   const file = copy ?? path;
   const src = file === undefined ? undefined : originalUrl(file);
 
@@ -62,5 +63,5 @@ function useSource(current: MediaItem | undefined) {
 
   useEffect(() => () => resetCopy(), [path, resetCopy]);
 
-  return src === undefined ? undefined : { src, video, playable, waiting };
+  return src === undefined ? undefined : { src, video, playable, waiting, slow };
 }

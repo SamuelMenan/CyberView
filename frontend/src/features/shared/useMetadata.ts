@@ -6,11 +6,11 @@
  * sitio — aquí, y no dentro del componente, porque el componente se
  * quedó deliberadamente sin saber nada del dominio.
  *
- * El EXIF se cachea en memoria por ruta (`PLAN.md` §9): volver a una foto
+ * El EXIF se cachea en memoria por archivo (`PLAN.md` §9): volver a una foto
  * ya mirada no vuelve a tocar el disco.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { readMetadata } from "../../services/metadata";
 import {
@@ -25,8 +25,17 @@ import {
 } from "../../strings";
 import type { MediaItem } from "../../types/media";
 import type { ExifData, MediaMeta, MetaLabels } from "../../types/metadata";
+import { Recent } from "../../utils/recent";
 
 const EMPTY: MediaMeta = {};
+
+/* Fuera del hook: la comparten la ficha y el visor, y sobrevive a cerrarlos. */
+const read = new Recent<ExifData>(500);
+
+/** La ruta sola no basta: dos tarjetas en la misma ranura la repiten. */
+function keyOf(item: MediaItem): string {
+  return `${item.path}|${item.size}|${item.modified}`;
+}
 
 /* "Hay dato" es una sola pregunta y se hace en un solo sitio.
  *
@@ -98,9 +107,8 @@ export function useMetadata(item: MediaItem | null): {
   labels: MetaLabels;
   fields: NonNullable<ExifData["fields"]>;
 } {
-  const [result, setResult] = useState<{ path: string; data: ExifData } | null>(null);
-  const exif = result?.path === item?.path ? result?.data ?? null : null;
-  const cache = useRef(new Map<string, ExifData>());
+  const [result, setResult] = useState<{ key: string; data: ExifData } | null>(null);
+  const exif = item !== null && result?.key === keyOf(item) ? result.data : null;
 
   useEffect(() => {
     if (item === null) {
@@ -108,9 +116,10 @@ export function useMetadata(item: MediaItem | null): {
       return;
     }
 
-    const cached = cache.current.get(item.path);
+    const key = keyOf(item);
+    const cached = read.get(key);
     if (cached !== undefined) {
-      setResult({ path: item.path, data: cached });
+      setResult({ key, data: cached });
       return;
     }
 
@@ -120,8 +129,8 @@ export function useMetadata(item: MediaItem | null): {
 
     readMetadata(item.path)
       .then((data) => {
-        cache.current.set(item.path, data);
-        if (current) setResult({ path: item.path, data });
+        read.set(key, data);
+        if (current) setResult({ key, data });
       })
       /* Que no se pueda leer la ficha no es motivo para interrumpir al
        * usuario: el panel se queda con lo que sabe el escaneo. */

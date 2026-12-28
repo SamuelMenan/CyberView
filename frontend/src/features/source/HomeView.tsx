@@ -21,7 +21,6 @@ export default function HomeView() {
   const root = useLibrary((s) => s.root);
   const totals = useLibrary((s) => s.totals);
   const items = useLibrary((s) => s.items);
-  const cameraModel = useLibrary((s) => s.cameraModel);
 
   const { openSource, pickAndScan, cancel } = useScan();
   const setView = useUi((s) => s.setView);
@@ -29,6 +28,7 @@ export default function HomeView() {
   /* Las tarjetas detectadas. El store lo llena `useDriveWatch`, montado
    * en el chasis: esta pantalla solo lee. */
   const drives = useDrives((s) => s.drives);
+  const models = useDrives((s) => s.cameraModels);
   const cards = useMemo(() => cameraCards(drives), [drives]);
 
   const open = useCallback(
@@ -66,7 +66,7 @@ export default function HomeView() {
                 <CameraCard
                   key={drive.mount}
                   drive={drive}
-                  model={cameraModel}
+                  model={models[drive.mount]}
                   onOpen={open}
                 />
               ))}
