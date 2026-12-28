@@ -22,6 +22,7 @@ pub(super) fn setup_video(
     reader: &IMFSourceReader,
     writer: &IMFSinkWriter,
     stream: u32,
+    seconds: Option<f64>,
     source: &Path,
 ) -> CvResult<(u32, u32)> {
     // SAFETY: el tipo nativo de la primera pista de vídeo.
@@ -62,8 +63,10 @@ pub(super) fn setup_video(
     set_size(&out, in_w, in_h, source)?;
     // SAFETY: atributos del tipo de salida, todos por valor.
     unsafe {
-        out.SetUINT32(&MF_MT_AVG_BITRATE, bitrate_for(in_w, in_h))
+        out.SetUINT32(&MF_MT_AVG_BITRATE, bitrate_for(in_w, in_h, f64::from(num) / f64::from(den), seconds))
             .map_err(|e| failed_at("tipo-video", source, e))?;
+        /* Sin pedir el perfil alto: mete fotogramas B, y la copia sale
+         * desplazada respecto al original. */
         out.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)
             .map_err(|e| failed_at("tipo-video", source, e))?;
     }
@@ -147,12 +150,38 @@ fn even(value: u32) -> u32 {
     value.max(2) & !1
 }
 
-/// Un caudal razonable para el tamaño, acotado por los dos lados.
+/// Lo que puede pesar una copia, más o menos. La caché entera son 4 GB, y
+/// una sola copia no debe echar a todas las demás.
+const COPY_BYTES: f64 = 1.5e9;
+
+/// El caudal de la copia, para que se note lo menos posible que lo es.
 ///
 /// No se copia el del original: puede venir de un códec mucho menos
-/// eficiente —que es justo el caso— y en H.264 sobraría la mitad.
-fn bitrate_for(width: u32, height: u32) -> u32 {
-    let pixels = u64::from(width) * u64::from(height);
-    let bits = pixels * 8; // ~0,27 bits por píxel a 30 fps: no se nota la copia
-    bits.clamp(3_000_000, 20_000_000) as u32
+/// eficiente. Medido con un clip real de 720p (`transcode_real` lo dice):
+/// 0,27 bits por píxel, lo que había, son 36,6 dB; 0,7 son 38,4 y tarda lo
+/// mismo. Uno largo baja hasta donde haga falta para caber, sin pasar de
+/// aquel mínimo.
+fn bitrate_for(width: u32, height: u32, frames: f64, seconds: Option<f64>) -> u32 {
+    let pixels = f64::from(width) * f64::from(height);
+    let least = (pixels * 8.0).clamp(3e6, 20e6);
+    let best = (pixels * frames.clamp(15.0, 60.0) * 0.7).clamp(6e6, 40e6);
+    let fits = seconds.filter(|s| *s > 0.0).map_or(best, |s| COPY_BYTES * 8.0 / s);
+    best.min(fits).max(least) as u32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bitrate_for;
+
+    #[test]
+    fn a_long_video_still_fits_in_the_cache_and_never_looks_worse_than_before() {
+        let short = bitrate_for(1280, 720, 30.0, Some(30.0));
+        let long = bitrate_for(1280, 720, 30.0, Some(20.0 * 60.0));
+        let endless = bitrate_for(1280, 720, 30.0, Some(1e6));
+        assert_eq!(short, bitrate_for(1280, 720, 30.0, None));
+        assert!(short > 18_000_000 && long < short);
+        assert!(f64::from(long) * 1200.0 / 8.0 < 1.6e9);
+        assert_eq!(endless, 1280 * 720 * 8);
+        assert_eq!(bitrate_for(320, 240, 15.0, None), 6_000_000);
+    }
 }

@@ -78,7 +78,7 @@ pub fn cache_path(root: &Path, key: &str) -> PathBuf {
 /// sirve al instante, y el usuario sigue oyendo la ardilla con el código
 /// ya corregido. Las copias malas se quedan huérfanas y la purga se las
 /// lleva por presupuesto.
-pub const PLAYABLE_VERSION: u32 = 3;
+pub const PLAYABLE_VERSION: u32 = 4;
 
 /// La clave de la copia reproducible de un vídeo.
 ///

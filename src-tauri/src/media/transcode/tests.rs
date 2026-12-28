@@ -285,6 +285,22 @@ fn cancelar_corta() {
 /// `cargo test`, y aunque se pida a mano, sin ruta se salta. Una
 /// prueba que dependa de un archivo que no está en el repositorio no
 /// puede formar parte de la suite.
+/// Cuánto se parece la copia al original, en decibelios. Por encima de 40
+/// no se distinguen.
+fn likeness(original: &std::path::Path, copy: &std::path::Path) -> f64 {
+    let mut errors = Vec::new();
+    for at in [0.3, 0.7, 1.1, 1.9, 2.7, 3.9] {
+        let (Ok(a), Ok(b)) = (super::frame_at(original, at), super::frame_at(copy, at)) else { continue };
+        if a.dimensions() != b.dimensions() {
+            continue;
+        }
+        let sum: f64 = a.as_raw().iter().zip(b.as_raw()).map(|(x, y)| (f64::from(*x) - f64::from(*y)).powi(2)).sum();
+        errors.push(sum / a.as_raw().len() as f64);
+    }
+    let mean = errors.iter().sum::<f64>() / errors.len().max(1) as f64;
+    10.0 * (255.0f64.powi(2) / mean.max(1e-9)).log10()
+}
+
 #[test]
 #[ignore = "necesita CYBERVIEW_VIDEO con la ruta de un video real"]
 fn transcode_real() {
@@ -341,6 +357,7 @@ fn transcode_real() {
                 comienzo.elapsed().as_secs_f64()
             );
             assert!(bytes > 0, "la copia salio vacia");
+            eprintln!("    parecido: {:.2} dB", likeness(&origen, &destino));
         }
         Err(error) => {
             /* El `detail` es lo único que importa: trae el paso y el

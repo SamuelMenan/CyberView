@@ -110,7 +110,7 @@ fn convert(
     /* Los índices del lector y los del escritor NO coinciden, y
      * confundirlos es escribir el audio en la pista de imagen. Cada
      * pareja viaja junta desde donde se crea. */
-    let video = setup_video(reader, &writer, video_stream, source)?;
+    let video = setup_video(reader, &writer, video_stream, duration.map(|ticks| ticks as f64 / 1e7), source)?;
     let audio = audio_stream
         .and_then(|stream| setup_audio(reader, &writer, stream, source).ok());
 
