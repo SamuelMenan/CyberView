@@ -8,6 +8,7 @@ import { cameraCards } from "../../services/drives";
 import { useDrives } from "../../store/drives";
 import { useLibrary } from "../../store/library";
 import { useUi } from "../../store/ui";
+import Rolling from "../../ui/Rolling";
 import { formatSize, STRINGS } from "../../strings";
 
 /* La pantalla de origen: elegir carpeta y ver el escaneo.
@@ -80,18 +81,18 @@ export default function HomeView() {
         </>
       ) : (
         <>
-          <p className={scanning ? "home-status is-running" : "home-status"}>{statusLabel}</p>
+          <p key={status} className={scanning ? "home-status is-running" : "home-status"}>{statusLabel}</p>
           {root !== null && <p className="home-root">{root}</p>}
 
           <div className="home-readout cv-well cv-in">
             <span className="cv-well-key">{STRINGS.readout.files}</span>
-            <span className="cv-well-val">{totals.files}</span>
+            <span className="cv-well-val"><Rolling value={totals.files} /></span>
 
             <span className="cv-well-key">{STRINGS.readout.folders}</span>
-            <span className="cv-well-val">{totals.dirs}</span>
+            <span className="cv-well-val"><Rolling value={totals.dirs} /></span>
 
             <span className="cv-well-key">{STRINGS.readout.size}</span>
-            <span className="cv-well-val">{formatSize(totals.bytes)}</span>
+            <span className="cv-well-val"><Rolling value={formatSize(totals.bytes)} /></span>
 
             {totals.skipped > 0 && (
               <>

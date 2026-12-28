@@ -35,7 +35,16 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color var(--cv-move);
+  transition: color var(--cv-move), background-color 160ms ease-out;
+}
+
+/* Al pasar por la pestaña o por su icono se ilumina la fila entera. */
+.rail-tab[data-over]:not(:disabled, [aria-current]) {
+  background-color: color-mix(in srgb, var(--cv-panel) 16%, transparent);
+}
+
+.rail-tab:active {
+  scale: none;
 }
 
 .rail-mark {

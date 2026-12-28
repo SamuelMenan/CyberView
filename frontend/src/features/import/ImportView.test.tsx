@@ -64,7 +64,7 @@ it("shows how the plan is going and lets go of it", async () => {
   api.planImport.mockImplementation((_id, _sources, _folder, onProgress) => { report = onProgress; return new Promise(() => {}); });
   render(<ImportView />);
   act(() => report({ requestId: "x", done: 1200, total: 4000 }));
-  expect(screen.getByText(/1200\/4000/)).toBeTruthy();
+  expect(document.querySelector(".import-status")?.textContent).toContain("1200/4000");
   screen.getByText(STRINGS.import.cancel).click();
   expect(useUi.getState().view).toBe("library");
 });

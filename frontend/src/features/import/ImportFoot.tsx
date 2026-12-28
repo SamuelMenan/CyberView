@@ -3,6 +3,7 @@
 
 import { useImportRun } from "../../store/importRun";
 import { formatSize, STRINGS } from "../../strings";
+import Rolling from "../../ui/Rolling";
 import Slider from "../../ui/Slider";
 import type { PlanProgress } from "./usePlan";
 
@@ -43,7 +44,7 @@ function Working({ label, done, total, detail = "", onCancel }: PlanProgress & {
     <>
       <button type="button" className="cv-btn cv-out" onClick={onCancel}>{S.cancel}</button>
       <Slider value={total === 0 ? 0 : done / total} label={label} />
-      <span className="import-status is-running">{label} {done}/{total}{detail}</span>
+      <span className="import-status is-running">{label} <Rolling value={done} />/{total}{detail}</span>
     </>
   );
 }

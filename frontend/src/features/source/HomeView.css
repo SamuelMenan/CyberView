@@ -47,6 +47,7 @@
 /* Ámbar mientras algo está en curso, blanco cuando ya no lo está. Es el
  * reparto de señal de AGENTS.md, no decoración. */
 .home-status {
+  animation: settle var(--cv-press);
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
   letter-spacing: calc(1 * var(--cv-u));
@@ -55,6 +56,7 @@
 
 .home-status.is-running {
   color: var(--cv-active);
+  animation: none;
 }
 
 /* La ruta escaneada. Se trunca por la izquierda: el final de una ruta

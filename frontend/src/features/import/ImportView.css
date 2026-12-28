@@ -175,6 +175,15 @@
   color: var(--cv-active);
 }
 
+/* El resultado se asienta: es la confirmación. */
+.import-status {
+  animation: settle var(--cv-press);
+}
+
+.import-status.is-running {
+  animation: none;
+}
+
 .plan-choice {
   display: flex;
   gap: var(--cv-grid-2);
@@ -219,6 +228,7 @@
   margin: calc(2 * var(--cv-u));
   border-radius: 50%;
   background: var(--cv-ink);
+  animation: dot-in var(--cv-press);
 }
 
 .plan-opt .cv-radio:focus-visible {

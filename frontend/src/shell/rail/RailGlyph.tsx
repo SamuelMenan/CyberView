@@ -1,3 +1,5 @@
+import "./RailGlyph.css";
+
 import type { ReactNode } from "react";
 
 /* ── Los glifos ───────────────────────────────────────────────────────
@@ -70,12 +72,12 @@ const GLYPHS: Record<string, ReactNode> = {
   ),
 };
 
-export default function RailGlyph({ id }: { id: string }) {
+export default function RailGlyph({ id, on }: { id: string; on: boolean }) {
   const glyph = GLYPHS[id];
   if (glyph === undefined) return null;
 
   return (
-    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <svg className="rail-glyph" data-on={on ? id : undefined} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
       {glyph}
     </svg>
   );

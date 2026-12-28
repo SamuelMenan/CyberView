@@ -13,6 +13,7 @@ import SidePanel, { SideToggle } from "../shell/side/SidePanel";
 import Stage from "../shell/stage/Stage";
 import TransportDock from "../shell/transport/TransportDock";
 import { Outlet } from "../ui/Outlet";
+import { usePointerLight } from "../ui/usePointerLight";
 import Toolbar from "../shell/chrome/Toolbar";
 import StageHeader from "../shell/stage/StageHeader";
 import { useDriveWatch } from "../features/source/useDriveWatch";
@@ -50,6 +51,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const setCardInfoVisible = useUi((s) => s.setCardInfoVisible);
   const { tabs, active, select } = useShellRail(hasMedia);
   const commands = useCommands();
+  const orbLight = usePointerLight();
   const mode = useWindow((s) => s.mode);
   const toggleSize = useWindow((s) => s.toggleSize);
 
@@ -117,9 +119,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
            tamaño completo ya está la barra y vuelve a ser solo identidad. */
         orb: mode === "min"
           ? <OrbMenu commands={commands} />
-          : <span className="app-orb" data-tauri-drag-region aria-hidden="true" />,
+          : <span className="app-orb" data-tauri-drag-region aria-hidden="true" {...orbLight} />,
         toolbar: <Toolbar tabs={tabs} active={active} onSelect={select} hasMedia={hasMedia} />,
-        tiles: <RailTiles tabs={tabs} />,
+        tiles: <RailTiles tabs={tabs} active={active} onSelect={select} />,
         rail: <LibraryRail tabs={tabs} active={active} onSelect={select} icons={mode === "full"} />,
         stage: (
           <>

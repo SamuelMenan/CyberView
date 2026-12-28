@@ -3,8 +3,10 @@ const PATHS = {
   previous: "M4 3v10M12 3 5 8l7 5Z",
   next: "M12 3v10M4 3l7 5-7 5Z",
   stop: "M4 4h8v8H4Z",
-  play: "M5 3l8 5-8 5Z",
-  pause: "M5 3v10M11 3v10",
+  /* Los mismos trazos en los dos: así uno se transforma en el otro. La
+   * segunda barra de la pausa es aparte (`.pause-bar`). */
+  play: "M5 3L13 8L5 13Z",
+  pause: "M5 3L5 8L5 13Z",
   rewind: "M8 3 1 8l7 5ZM15 3 8 8l7 5Z",
   forward: "M1 3l7 5-7 5ZM8 3l7 5-7 5Z",
   speaker: "M2 6h3l4-3v10l-4-3H2ZM11 6a3 3 0 0 1 0 4M13 4a6 6 0 0 1 0 8",
@@ -26,5 +28,5 @@ const PATHS = {
 export type MediaGlyphName = keyof typeof PATHS;
 
 export default function MediaGlyph({ name }: { name: MediaGlyphName }) {
-  return <svg viewBox="0 0 16 16" aria-hidden="true"><path d={PATHS[name]} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>;
+  return <svg className="media-glyph" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" ><path d={PATHS[name]} />{(name === "play" || name === "pause") && <path className="pause-bar" data-off={name === "play" || undefined} d="M11 3v10" />}</g></svg>;
 }

@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from "react";
 import "./CameraCard.css";
+import { play } from "../../utils/motion";
 
 import { formatSize, STRINGS } from "../../strings";
 import type { Drive } from "../../types/media";
@@ -47,8 +49,13 @@ export default function CameraCard({ drive, model, onOpen }: CameraCardProps) {
   const fraction = drive.total > 0 ? used / drive.total : 0;
   const percent = `${Math.round(fraction * 100)}%`;
 
+  /* Se acaba de conectar: aparece como algo que llega. */
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (box.current) play(box.current, [{ opacity: 0, transform: "translateY(10%) scale(0.82)" }, { opacity: 1, transform: "none" }], "press");
+  }, []);
   return (
-    <section className="camcard" aria-label={STRINGS.card.title}>
+    <section ref={box} className="camcard" aria-label={STRINGS.card.title}>
       <p className="camcard-title">{STRINGS.card.title}</p>
 
       <div className="camcard-well cv-well cv-in">

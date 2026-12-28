@@ -18,6 +18,28 @@
   object-view-box: inset(42px 95px 90px 103px);
   width: calc(96 * var(--cv-u));
   height: auto;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Se inclina hacia el ratón, como una insignia que se coge. */
+.about:hover .about-logo {
+  transform: perspective(calc(320 * var(--cv-u)))
+    rotateX(calc(var(--light-y, 0) * -16deg)) rotateY(calc(var(--light-x, 0) * 16deg));
+}
+
+/* Cada línea entra un poco después que la anterior. */
+.about > * {
+  animation: about-in var(--cv-move) backwards;
+}
+
+.about > :nth-child(2) { animation-delay: 60ms; }
+.about > :nth-child(3) { animation-delay: 100ms; }
+.about > :nth-child(4) { animation-delay: 140ms; }
+.about > :nth-child(5) { animation-delay: 180ms; }
+.about > :nth-child(6) { animation-delay: 220ms; }
+
+@keyframes about-in {
+  from { opacity: 0; translate: 0 calc(10 * var(--cv-u)); scale: 0.94; }
 }
 
 .about-name {

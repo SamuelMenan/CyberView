@@ -263,6 +263,7 @@
   inset: calc(4 * var(--cv-u));
   border-radius: 50%;
   background: var(--cv-ink);
+  animation: dot-in var(--cv-press);
 }
 
 /* Deshabilitado: texto grabado, no gris con opacidad. Ver más arriba. */
@@ -315,6 +316,14 @@
   margin: 0;
   font-size: var(--cv-fs-ui);
   color: var(--cv-red);
+  animation: shake 420ms ease-out;
+}
+
+/* Un número que rueda. Las cifras son cajas sueltas para poder moverse. */
+.cv-rolling > span {
+  display: inline-block;
+  white-space: pre;
+  animation: digit-in var(--cv-move);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -342,6 +351,9 @@
 
 .cv-progress-fill {
   height: 100%;
+  /* El avance llega a saltos, varias veces por segundo; entre uno y otro
+   * se recorre el camino. */
+  transition: width 250ms linear;
   background: repeating-linear-gradient(
     90deg,
     var(--cv-phosphor) 0,

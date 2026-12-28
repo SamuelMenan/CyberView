@@ -12,7 +12,20 @@
 }
 
 .seg {
+  position: relative;
   display: flex;
+}
+
+/* El subrayado ámbar del paso elegido. Es uno solo y se desliza. */
+.seg-mark {
+  position: absolute;
+  left: calc(2 * var(--cv-hairline));
+  inset-block: calc(2 * var(--cv-hairline));
+  width: calc(44 * var(--cv-u) - 4 * var(--cv-hairline));
+  box-shadow: inset 0 calc(-2 * var(--cv-u) + var(--cv-hairline)) 0 var(--cv-active);
+  translate: calc(var(--seg-at) * (44 * var(--cv-u) - var(--cv-hairline))) 0;
+  transition: translate var(--cv-press);
+  pointer-events: none;
 }
 
 .seg-btn {
@@ -48,8 +61,7 @@
   border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
   box-shadow:
     inset 1px 1px 0 var(--cv-shadow),
-    inset -1px -1px 0 var(--cv-light),
-    inset 0 calc(-2 * var(--cv-u)) 0 var(--cv-active);
+    inset -1px -1px 0 var(--cv-light);
   background: var(--cv-light);
   font-weight: 700;
 }

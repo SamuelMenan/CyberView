@@ -64,3 +64,7 @@
 .camcard-meter {
   margin-top: var(--cv-grid);
 }
+
+.camcard-meter > * {
+  animation: fill-up 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms backwards;
+}

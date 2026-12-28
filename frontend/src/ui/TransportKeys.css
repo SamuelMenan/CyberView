@@ -32,7 +32,7 @@
   color: var(--cv-ink);
   box-shadow: inset 1px 1px 0 var(--cv-shell-rim), inset -1px -1px 0 var(--cv-shell-edge), 0 1px 0 var(--cv-shell-edge);
   cursor: default;
-  transition: filter 100ms ease-out, translate 70ms ease-out;
+  transition: filter 100ms ease-out, scale var(--cv-press);
 }
 
 .transport-btn {
@@ -51,10 +51,15 @@
 .transport-key svg { width: calc(10 * var(--cv-u)); height: calc(10 * var(--cv-u)); display: block; }
 
 :is(.transport-btn, .transport-key):hover:not(:disabled) { filter: brightness(1.08); }
-:is(.transport-btn, .transport-key):active:not(:disabled) { filter: brightness(0.94); translate: 0 1px; }
+:is(.transport-btn, .transport-key):active:not(:disabled) { filter: brightness(0.94); scale: 0.9; transition-duration: 80ms; }
 :is(.transport-btn, .transport-key):disabled { color: var(--cv-ink-dim); }
 .transport-key[aria-pressed="true"] { filter: brightness(1.08); }
 :is(.transport-btn, .transport-key):focus-visible {
   outline: 1px dotted var(--cv-focus);
   outline-offset: -3px;
 }
+
+/* El play se abre en pausa, y al revés. */
+.media-glyph path { transition: d var(--cv-press); }
+.media-glyph > g > .pause-bar { transform-origin: 13px 8px; transition: scale var(--cv-press), opacity 90ms ease-out; }
+.pause-bar[data-off] { scale: 0; opacity: 0; }

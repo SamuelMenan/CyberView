@@ -4,6 +4,7 @@ import "./AboutView.css";
 
 import { appVersion } from "../../services/app";
 import { STRINGS } from "../../strings";
+import { usePointerLight } from "../../ui/usePointerLight";
 
 /** Help → About: qué programa es, qué versión y qué promete. */
 export default function AboutView() {
@@ -19,8 +20,9 @@ export default function AboutView() {
     };
   }, []);
 
+  const light = usePointerLight();
   return (
-    <section className="about" aria-label={STRINGS.about.title}>
+    <section className="about" {...light} aria-label={STRINGS.about.title}>
       <img className="about-logo" src="/icon.png" alt="" />
       <h1 className="about-name">{STRINGS.about.name}</h1>
       {/* La línea está siempre: sin su alto, todo salta al llegar el número. */}

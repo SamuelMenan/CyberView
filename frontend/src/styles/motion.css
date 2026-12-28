@@ -20,6 +20,41 @@
   --cv-move: var(--cv-move-time) var(--cv-move-curve);
 }
 
+/* Todo lo que se pulsa cede en el acto y vuelve con muelle. */
+:where(button) {
+  transition: scale var(--cv-press);
+}
+
+:where(button:active:not(:disabled)) {
+  scale: 0.955;
+  transition-duration: 80ms;
+}
+
+/* Lo que aparece con una pequeña confirmación. */
+@keyframes settle {
+  from { opacity: 0; transform: scale(0.86); }
+}
+
+/* Lo que se llena desde vacío. */
+@keyframes fill-up {
+  from { width: 0; }
+}
+
+/* Que no. Como la contraseña del Mac. */
+@keyframes shake {
+  15%, 45%, 75% { transform: translateX(calc(-3 * var(--cv-u))); }
+  30%, 60% { transform: translateX(calc(3 * var(--cv-u))); }
+  90% { transform: translateX(calc(1 * var(--cv-u))); }
+}
+
+@keyframes digit-in {
+  from { opacity: 0; transform: translateY(70%); }
+}
+
+@keyframes dot-in {
+  from { scale: 0; }
+}
+
 /* Un tema se funde en el otro. La capa del fundido no se queda con los
  * clics mientras dura. */
 ::view-transition {

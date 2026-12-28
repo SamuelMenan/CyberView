@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 
 import "./Toolbar.css";
@@ -79,6 +80,7 @@ export default function Toolbar<T extends string>({
             {LABELS[value]}
           </button>
         ))}
+        <span className="seg-mark" aria-hidden="true" style={{ "--seg-at": THUMB_STEPS.indexOf(step) } as CSSProperties} />
       </div>
 
       <span className="tb-sep" aria-hidden="true" />

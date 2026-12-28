@@ -7,14 +7,16 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import "../../ui/Menu.css";
 import "./Orb.css";
 import { STRINGS } from "../../strings";
+import { usePointerLight } from "../../ui/usePointerLight";
 import type { Commands } from "../../types/menu";
 import { LABELS, ORB } from "./menus";
 
 export default function OrbMenu({ commands }: { commands: Commands }) {
+  const light = usePointerLight();
   return (
     <Dropdown.Root>
       <Dropdown.Trigger asChild>
-        <button type="button" className="app-orb is-button" title={STRINGS.menu.file} aria-label={STRINGS.menu.file} />
+        <button type="button" className="app-orb is-button" title={STRINGS.menu.file} aria-label={STRINGS.menu.file} {...light} />
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content className="menu-pop" align="start" sideOffset={4}>

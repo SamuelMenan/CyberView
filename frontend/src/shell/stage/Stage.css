@@ -16,6 +16,12 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  transition: scale var(--cv-move);
+}
+
+/* Se encoge para hacer sitio a lo que se va a soltar. */
+.stage.is-drop > .stage-content {
+  scale: 0.955;
 }
 
 /* Los corchetes de visor en las cuatro esquinas: ocho degradados de 1px
