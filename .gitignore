@@ -1,34 +1,46 @@
-# Logs
-logs
+# Dependencias
+node_modules/
+
+# Lo que se genera al compilar
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.tsbuildinfo
+
+# Capturas de cada pasada de `npm run look`. Las aprobadas sí van en git,
+# en `frontend/tools/look-reference/`.
+.look/
+
+# Registros, configuración local y secretos
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
 *.local
+.env
+.env.*
+!.env.example
 
-# Editor directories and files
+# Copias, parches y restos sueltos
+*.bak
+*.orig
+*.rej
+*.tmp
+*.patch
+*.bundle
+
+# Editores, asistentes y sistema
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
+.vs/
 *.suo
-*.ntvs*
-*.njsproj
-*.sln
 *.sw?
+.claude/
+.github/modernize/
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# Instaladores y archivos comprimidos de las referencias. Las capturas sí
-# entran —son la referencia visual y pesan kilobytes— pero un .rar de
-# 54 MB y cuatro .exe no pintan nada en el historial del proyecto.
+# De las referencias solo van las imágenes: los instaladores y los
+# comprimidos pesan decenas de megas.
 referencias/**/*.exe
-referencias/*.rar
-referencias/*.zip
-
-# Capturas de `npm run look`.
-.look
+referencias/**/*.rar
+referencias/**/*.zip

@@ -48,7 +48,7 @@ A tamaño completo la placa es un rectángulo y no hay 2, 3 ni 4: las bandas las
 
 - Una zona **llena su hueco**. No lleva `position`, márgenes ni medidas para colocarse en la ventana: eso es de `plan.ts`.
 - Las medidas van en unidades de diseño: 1 es un píxel de la referencia, de 734 × 442.
-- La forma de la ventana pequeña **no se toca sin que lo pida su dueño**.
+- La forma de la ventana pequeña se ve a gran tamaño en `referencias/referenciacontraste.jpg`, y **no se toca sin que lo pida su dueño**.
 
 ## Comprobarlo
 

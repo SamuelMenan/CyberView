@@ -116,14 +116,18 @@ npm run tauri dev      # desarrollo con recarga en caliente
 npm run tauri build    # instalador de Windows
 ```
 
-Comprobaciones, las cuatro que tienen que estar en verde:
+Comprobaciones, las que tienen que estar en verde. GitHub las repite en cada subida:
 
 ```bash
 npm run typecheck
+npm run lint
 npm test
 cargo test   --manifest-path src-tauri/Cargo.toml
-cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 ```
+
+Y si has tocado algo que se ve, `npm run look`: compara cada pantalla con
+las capturas aprobadas.
 
 ### Revisar el aspecto sin Tauri
 
@@ -149,6 +153,7 @@ pantalla.
 - `CLAUDE.md` — las reglas operativas. Manda sobre las demás.
 - `PLAN.md` — las decisiones de arquitectura y **por qué** se tomaron.
   Documento vivo: cuando una decisión cambia, se edita ahí con el motivo.
+- `docs/CARCASA.md` — cómo cambiar cada parte de la carcasa sin romperla.
 - `SPEC.md` — el brief de producto.
 - `VISUAL.md` — el sistema visual tal y como está construido, y —lo más
   útil— lo que se intentó y se descartó.
