@@ -1,6 +1,8 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 
+import { logProblem } from "../services/log";
+
 /* ═══════════════════════════════════════════════════════════════════════
  * La pantalla de caída.
  *
@@ -97,6 +99,9 @@ function lines(error: unknown): string[] {
  */
 export function reportCrash(error: unknown, where: string, fatal = true): void {
   if (typeof document === "undefined") return;
+
+  /* Antes que pintar: el panel se cierra con la ventana, el registro no. */
+  void logProblem(where, lines(error).join("\n"));
 
   let panel = document.getElementById(PANEL_ID);
   if (panel === null) {

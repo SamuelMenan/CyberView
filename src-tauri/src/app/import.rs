@@ -18,6 +18,7 @@ use crate::app::jobs::Job;
 use crate::app::PROGRESS_INTERVAL;
 use crate::error::{CvError, CvResult};
 use crate::filesystem::drives;
+use crate::log;
 use crate::import::copier::{FileOutcome, Resolution};
 use crate::import::guard::SourceGuard;
 use crate::import::planner::{self, ImportEntry, ImportPlan, PlanWatch};
@@ -142,6 +143,7 @@ impl ImportSink for Reporter<'_> {
     }
 
     fn error(&mut self, entry: &ImportEntry, error: CvError) {
+        log::error("import", &error);
         Event::ImportError {
             plan_id: self.plan_id.clone(),
             entry_id: entry.id.clone(),

@@ -14,6 +14,7 @@ use crate::app::jobs::Job;
 use crate::app::PROGRESS_INTERVAL;
 use crate::error::{CvError, CvResult};
 use crate::filesystem::scanner::{self, MediaItem, ScanSink, ScanTotals};
+use crate::log;
 use crate::metadata::model;
 use crate::state::AppState;
 
@@ -132,6 +133,7 @@ impl ScanSink for Reporter<'_> {
     }
 
     fn error(&mut self, error: CvError) {
+        log::error("scan", &error);
         Event::ScanError {
             scan_id: self.scan_id.clone(),
             path: error.path().cloned(),

@@ -16,11 +16,12 @@ use cyberview_lib::import::planner::{self, ImportEntry};
 use cyberview_lib::import::runner::{self, ImportSink};
 
 /// Los únicos que pueden escribir, y dónde lo hacen.
-const WRITERS: [&str; 4] = [
+const WRITERS: [&str; 5] = [
     "cache/playable.rs", // la caché
     "cache/purge.rs",    // la caché
     "cache/store.rs",    // la caché
     "import/copier.rs",  // el destino de la importación
+    "log.rs",            // el registro, en los datos de la aplicación
 ];
 
 const WRITE_CALLS: [&str; 14] = [

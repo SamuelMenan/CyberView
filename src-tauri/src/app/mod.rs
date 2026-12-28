@@ -23,6 +23,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 use crate::error::{CvError, CvResult};
+use crate::log;
 
 /// Cada cuánto se cuenta el avance. Más seguido no se ve, y cada aviso
 /// repinta algo.
@@ -36,9 +37,13 @@ pub const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 pub async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> CvResult<T> + Send + 'static,
 ) -> CvResult<T> {
-    tauri::async_runtime::spawn_blocking(work)
+    let result = tauri::async_runtime::spawn_blocking(work)
         .await
-        .map_err(|e| CvError::Unexpected { detail: Some(e.to_string()) })?
+        .unwrap_or_else(|e| Err(CvError::Unexpected { detail: Some(e.to_string()) }));
+    if let Err(error) = &result {
+        log::error("command", error);
+    }
+    result
 }
 
 /// La raíz de datos de la aplicación. Bajo ella cuelga toda la caché.

@@ -4,6 +4,7 @@ pub mod commands;
 pub mod error;
 pub mod filesystem;
 pub mod import;
+pub mod log;
 pub mod media;
 pub mod metadata;
 pub mod state;
@@ -35,6 +36,9 @@ pub fn run() {
          * §1), asi que enterarse de que hay una puesta no es una
          * funcion que el usuario pida, es lo primero que hace. */
         .setup(|app| {
+            if let Ok(folder) = app::local_data_dir(app.handle()) {
+                log::install(folder.join("logs"));
+            }
             app::drives::watch(app.handle().clone());
             app::cache::sweep_on_startup(app.handle().clone());
             Ok(())
@@ -48,6 +52,7 @@ pub fn run() {
             commands::scan::scan_folder,
             commands::scan::open_paths,
             commands::scan::cancel_scan,
+            commands::log::log_problem,
             commands::metadata::read_metadata,
             commands::import::plan_import,
             commands::import::cancel_plan,

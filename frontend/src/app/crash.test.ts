@@ -14,6 +14,8 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const logProblem = vi.hoisted(() => vi.fn());
+vi.mock("../services/log", () => ({ logProblem }));
 import { installCrashReport, reportCrash } from "./crash";
 
 const PANEL = "#cv-crash";
@@ -36,6 +38,11 @@ beforeEach(() => {
   document.body.innerHTML = "";
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+it("leaves the failure in the log, with its trace", () => {
+  reportCrash(new Error("boom"), "mount");
+  expect(logProblem).toHaveBeenCalledWith("mount", expect.stringContaining("Error: boom"));
 });
 
 describe("installCrashReport", () => {

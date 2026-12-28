@@ -15,6 +15,7 @@ use crate::cache::key::playable_key;
 use crate::cache::playable::{PlayableCache, Reservation};
 use crate::error::{CvError, CvResult};
 use crate::filesystem::paths;
+use crate::log;
 use crate::media::{formats, transcode};
 use crate::state::AppState;
 
@@ -66,12 +67,15 @@ pub fn prepare(app: AppHandle, path: PathBuf) -> CvResult<PlayableJob> {
         }
         // Quien canceló ya cambió de pantalla. Se calla.
         Err(CvError::Cancelled) => {}
-        Err(error) => Event::PlayableError {
-            job_id: job.id().to_string(),
-            code: error.code(),
-            detail: diagnostic(&error),
+        Err(error) => {
+            log::error("video", &error);
+            Event::PlayableError {
+                job_id: job.id().to_string(),
+                code: error.code(),
+                detail: diagnostic(&error),
+            }
+            .emit(&app)
         }
-        .emit(&app),
     });
 
     Ok(PlayableJob { job_id, path: None })
