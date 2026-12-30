@@ -13,6 +13,7 @@
     "test:watch": "vitest --root frontend",
     "look": "node frontend/tools/look.mjs",
     "look:save": "node frontend/tools/look.mjs save",
+    "licenses": "node frontend/tools/licenses.mjs",
     "preview": "vite preview frontend",
     "tauri": "tauri"
   },

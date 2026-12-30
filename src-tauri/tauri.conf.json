@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run licenses && npm run build",
     "frontendDist": "../dist",
     "removeUnusedCommands": true
   },
@@ -36,6 +36,16 @@
     "category": "Photography",
     "shortDescription": "View and import photos and videos from a camera card.",
     "longDescription": "CyberView is a one-way bridge between a memory card and a hard drive. The card is read-only: the import operation is COPY, and COPY only.",
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
+    },
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
