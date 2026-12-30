@@ -5,24 +5,26 @@ const MIN: CasingRequest = { mode: "min", width: 734, height: 442, unit: 1, read
 const FULL: CasingRequest = { mode: "full", width: 960, height: 516, unit: 1, readout: true, side: true };
 const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
 
-/* Las posiciones de antes de que existiera el plano, medidas en la página. */
+/* Las posiciones, una a una. El aire entre ellas lo fija `spacing.test.ts`. */
 describe("casing plan", () => {
   it("keeps every slot of the small window where it was", () => {
     expect(planCasing(MIN)).toEqual({
       slots: {
-        windowButtons: box(656, 6, 68, 20),
-        orb: box(32, 12, 18, 18),
-        tiles: box(4, 46, 22, 130),
-        rail: box(37, 32, 73, 322),
-        stage: box(115, 32, 386, 322),
-        side: box(507, 34, 216, 320),
-        status: box(115, 361, 611, 31),
-        transport: box(111, 390, 615, 39),
-        brand: box(49.5, 406, 48, 32),
+        windowButtons: box(659, 7, 68, 20),
+        orb: box(31, 19, 14, 14),
+        tiles: box(4, 42, 22, 130),
+        rail: box(33, 38, 73, 311),
+        stage: box(113, 38, 391, 311),
+        side: box(511, 38, 216, 311),
+        status: box(113, 356, 614, 31),
+        transport: box(113, 394, 614, 39),
+        search: box(556, 8, 96, 18),
+        brand: box(48.5, 367, 46, 34),
       },
-      railInset: 11.5,
+      railInset: 1.5,
       transportRow: 22,
       transportDrop: 8.5,
+      seekRow: 0,
     });
   });
 
@@ -30,32 +32,46 @@ describe("casing plan", () => {
     expect(planCasing(FULL)).toEqual({
       slots: {
         title: box(0, 0, 960, 26),
-        windowButtons: box(886, 3, 68, 20),
+        windowButtons: box(885, 3, 68, 20),
         menu: box(0, 26, 960, 20),
-        orb: box(6, 50, 18, 18),
-        toolbar: box(32, 48, 920, 20),
-        rail: box(11, 72, 93, 356),
-        stage: box(109, 72, 618, 356),
-        side: box(733, 74, 216, 354),
-        status: box(109, 433, 843, 31),
-        transport: box(0, 464, 960, 44),
+        orb: box(10, 63, 14, 14),
+        toolbar: box(32, 60, 676, 20),
+        search: box(754, 55, 196, 20),
+        rail: box(10, 84, 93, 324),
+        stage: box(113, 87, 616, 321),
+        side: box(731, 87, 216, 321),
+        status: box(113, 410, 834, 29),
+        transport: box(110, 449, 840, 57),
+        brand: box(21, 441, 64, 46),
       },
+      screen: { ...box(110, 84, 840, 358), radius: 14 },
       railInset: 0,
-      transportRow: 44,
-      transportDrop: 0,
+      transportRow: 45,
+      transportDrop: 13.5,
+      seekRow: 21,
     });
+  });
+
+  it("squares the black frame when the stage reaches its right side", () => {
+    expect(planCasing({ ...FULL, side: false }).screen!.radius).toBe(0);
   });
 
   it("gives the stage the room of whatever is closed", () => {
     const { slots } = planCasing({ ...MIN, readout: false, side: false });
-    expect(slots.stage).toEqual(box(115, 32, 611, 353));
+    expect(slots.stage).toEqual(box(113, 38, 614, 349));
     expect(slots.side).toBeUndefined();
     expect(slots.status).toBeUndefined();
   });
 
-  /* Las dos únicas parejas que se tocan, y a propósito: los botones van
-   * dentro de la franja de título, y el estado se mete 2 bajo la barra. */
-  const TOUCH: [SlotName, SlotName][] = [["title", "windowButtons"], ["status", "transport"]];
+  it.each([[MIN, 349], [FULL, 352]])("gives the stage and the panel the same foot", (base, height) => {
+    const { slots } = planCasing({ ...base, readout: false });
+    expect(slots.stage!.height).toBe(height);
+    expect(slots.side!.height).toBe(height);
+  });
+
+  /* La única pareja que se toca, y a propósito: los botones van dentro de
+   * la franja de título. */
+  const TOUCH: [SlotName, SlotName][] = [["title", "windowButtons"]];
 
   it.each([MIN, FULL].flatMap((base) => [1, 1.75, 2, 2.75, 3.5].flatMap((unit) => [true, false].flatMap((readout) =>
     [true, false].map((side) => ({ ...base, unit, width: Math.round(base.width * unit), height: Math.round(base.height * unit), readout, side }))))))(

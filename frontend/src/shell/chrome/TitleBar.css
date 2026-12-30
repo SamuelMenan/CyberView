@@ -8,15 +8,11 @@
   padding: 0 calc(6 * var(--cv-u)) 0 calc(8 * var(--cv-u));
 }
 
-/* El icono del programa, como el disco de WMP en su esquina. No es el
- * orbe: el orbe vive en la banda 3 y es más grande. */
+/* El símbolo del programa, como el disco de WMP en su esquina. */
 .title-icon {
-  width: calc(12 * var(--cv-u));
-  height: calc(12 * var(--cv-u));
+  width: calc(22 * var(--cv-u));
+  height: calc(15 * var(--cv-u));
   flex: 0 0 auto;
-  border-radius: 50%;
-  border: var(--cv-hairline) solid var(--cv-shell-edge);
-  background: var(--cv-gloss), var(--cv-orb-grad);
 }
 
 /* La franja entera es para arrastrar y hacer doble clic, también encima
@@ -28,13 +24,12 @@
 
 .title-name {
   flex: 1 1 auto;
-  font-weight: 700;
+  font-weight: 600;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
   /* Sobre la franja profunda, no sobre el chasis: --cv-ink es casi negro
    * y daría 1.4:1 ahí. Blanco contra --cv-title-b da 9.9:1. */
   color: var(--cv-title-ink);

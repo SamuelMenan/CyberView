@@ -21,5 +21,5 @@ it("still explains the program when the version is unknown", async () => {
   getVersion.mockRejectedValue(new Error("no Tauri"));
   render(<AboutView />);
   expect(await screen.findByText(STRINGS.about.purpose)).toBeTruthy();
-  expect(screen.queryByText(/VERSION/)).toBeNull();
+  expect(screen.queryByText(/Version/)).toBeNull();
 });

@@ -13,7 +13,7 @@ export default function WelcomeView() {
       <h1 className="welcome-title">{S.title}</h1>
       <p className="welcome-text">{S.purpose}</p>
       <p className="welcome-text">{S.promise}</p>
-      <button type="button" className="welcome-start cv-btn cv-out" onClick={() => setView("home")}>{S.start}</button>
+      <button type="button" className="welcome-start cv-btn is-main" onClick={() => setView("home")}>{S.start}</button>
     </section>
   );
 }

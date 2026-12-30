@@ -75,5 +75,5 @@ it("does not call unreadable what was skipped on purpose", async () => {
   const { container } = render(<ImportView />);
   await waitFor(() => expect(container.querySelector(".row")).toBeTruthy());
   act(() => useImportRun.setState({ status: "done", summary: { copied: 1, skipped: 4, failed: 0, bytes: 10, cancelled: false } }));
-  expect(container.querySelector(".import-foot")?.textContent).toContain("SKIPPED 4");
+  expect(container.querySelector(".import-foot")?.textContent).toContain("Skipped 4");
 });

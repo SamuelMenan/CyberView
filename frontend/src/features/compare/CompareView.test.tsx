@@ -32,6 +32,6 @@ it("goes through the others on the right, past the videos", () => {
 it("keeps the better one on the left and goes on with the next", () => {
   press("ArrowUp");
   expect(pair()).toBe("bc");
-  fireEvent.click(screen.getByText("KEEP RIGHT"));
+  fireEvent.click(screen.getByText("Keep Right"));
   expect(pair()).toBe("cd");
 });

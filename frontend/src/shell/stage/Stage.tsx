@@ -18,7 +18,7 @@ export default function Stage({ view, header, dropping, marks, children }: {
   const content = useRef<HTMLDivElement>(null);
   useScene(content, view);
   return (
-    <div className={`stage cv-in${dropping ? " is-drop" : ""}${marks ? " has-marks" : ""}`}>
+    <div className={`stage${dropping ? " is-drop" : ""}${marks ? " has-marks" : ""}`}>
       {header}
       <div className="stage-content cv-edges" ref={content}>{children}</div>
       <Osd />

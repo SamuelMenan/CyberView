@@ -30,6 +30,7 @@ export default function AboutView() {
       <p className="about-text">{STRINGS.about.purpose}</p>
       <p className="about-text">{STRINGS.about.guarantee}</p>
       <p className="about-text is-dim">{STRINGS.about.copyright}</p>
+      <p className="about-text is-dim">{STRINGS.about.icons}</p>
     </section>
   );
 }

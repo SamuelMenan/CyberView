@@ -15,6 +15,8 @@ import TransportDock from "../shell/transport/TransportDock";
 import { Outlet } from "../ui/Outlet";
 import { usePointerLight } from "../ui/usePointerLight";
 import Toolbar from "../shell/chrome/Toolbar";
+import SearchBox from "../shell/chrome/SearchBox";
+import BrandMark from "../ui/BrandMark";
 import StageHeader from "../shell/stage/StageHeader";
 import { useAutoOpen } from "../features/source/useAutoOpen";
 import { useDriveWatch } from "../features/source/useDriveWatch";
@@ -127,7 +129,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
         orb: mode === "min"
           ? <OrbMenu commands={commands} />
           : <span className="app-orb" data-tauri-drag-region aria-hidden="true" {...orbLight} />,
-        toolbar: <Toolbar tabs={tabs} active={active} onSelect={select} hasMedia={hasMedia} />,
+        toolbar: <Toolbar />,
+        search: <SearchBox hasMedia={hasMedia} />,
         tiles: <RailTiles tabs={tabs} active={active} onSelect={select} />,
         rail: <LibraryRail tabs={tabs} active={active} onSelect={select} icons={mode === "full"} />,
         stage: (
@@ -147,7 +150,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </>
         ),
         transport: <TransportDock><Transport /></TransportDock>,
-        brand: <img className="brand" src="/icon.png" alt="CyberView" />,
+        brand: <BrandMark label={STRINGS.app.name} />,
       }}
     />
   );

@@ -65,7 +65,7 @@ export default function HomeView() {
               decir NO SOURCE SELECTED encima sería el programa ignorando
               lo que tiene delante. Sin tarjeta, el mensaje de siempre. */}
           {/* Con dos tarjetas no cabe, y ya no hace falta explicar nada. */}
-          {cards.length < 2 && <SourceArt connected={cards.length > 0} />}
+          {cards.length < 2 && <SourceArt connected={cards.length > 0} model={cards[0] && models[cards[0].mount]} />}
           {cards.length > 0 ? (
             <div className="home-cards">
               {cards.map((drive) => (
@@ -113,14 +113,14 @@ export default function HomeView() {
       <div className="home-actions">
         <button
           type="button"
-          className="cv-btn cv-out"
+          className="cv-btn"
           onClick={scanning ? () => void cancel() : choose}
         >
           {scanning ? STRINGS.scan.cancel : STRINGS.home.choose}
         </button>
 
         {!scanning && items.length > 0 && (
-          <button type="button" className="cv-btn cv-out" onClick={() => setView("library")}>
+          <button type="button" className="cv-btn" onClick={() => setView("library")}>
             {STRINGS.library.view}
           </button>
         )}

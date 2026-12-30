@@ -18,38 +18,30 @@
   bottom: auto;
   height: auto;
   aspect-ratio: 1;
-  border-radius: calc(3 * var(--cv-u));
+  border-radius: calc(6 * var(--cv-u));
   pointer-events: none;
 }
 
 .tile {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: calc(3 * var(--cv-u));
-  border: var(--cv-hairline) solid var(--cv-shell-edge);
-  background: var(--cv-gloss), var(--cv-tile-grad);
+  border-radius: calc(6 * var(--cv-u));
   display: grid;
   place-items: center;
-  /* Tinta propia y no `--cv-ink`: el dibujo va grabado en la chapa, y en
-   * oscuro la chapa es azul marino. */
-  color: var(--cv-tile-ink);
   padding: 0;
-  transition: color var(--cv-move);
-}
-
-.tile.is-active {
-  color: var(--cv-ink-on-select);
 }
 
 .tile:active {
   scale: none;
 }
 
-/* 70 %: el resto es el margen que necesita un icono para no salirse. */
-.tile > svg {
-  display: block;
-  width: 70%;
-  height: 70%;
+.tile > span {
+  width: 76%;
+  height: 76%;
   position: relative;
   z-index: 2;
+}
+
+.tile:disabled > span {
+  opacity: 0.4;
 }

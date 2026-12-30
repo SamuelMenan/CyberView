@@ -22,7 +22,7 @@ function Banner({ message }: { message: string }) {
   return (
     <div className="shell-notice cv-in" role="alert" ref={banner}>
       <span className="cv-err">{message}</span>
-      <button type="button" className="cv-btn cv-out" onClick={dismiss}>
+      <button type="button" className="cv-btn" onClick={dismiss}>
         {STRINGS.common.dismiss}
       </button>
     </div>

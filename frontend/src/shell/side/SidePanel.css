@@ -19,8 +19,7 @@
   background: var(--cv-panel);
   color: var(--cv-ink-on-select);
   font-size: var(--cv-fs-ui);
-  font-weight: 700;
-  letter-spacing: 0;
+  font-weight: 600;
   text-align: left;
 }
 
@@ -32,25 +31,24 @@
 }
 
 .side-toggle {
-  width: var(--casing-pitch);
-  height: var(--casing-pitch);
-  flex: 0 0 var(--casing-pitch);
+  width: calc(18 * var(--cv-u));
+  height: calc(18 * var(--cv-u));
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
   padding: 0;
-  color: var(--cv-ink-on-select);
-  cursor: pointer;
+  cursor: default;
 }
 
 .side-toggle svg {
-  width: calc(12 * var(--cv-u));
-  height: calc(12 * var(--cv-u));
+  width: calc(10 * var(--cv-u));
+  height: calc(10 * var(--cv-u));
 }
 
 /* Con el panel cerrado, en la esquina del centro. */
 .side-toggle.is-floating {
   position: absolute;
   z-index: var(--cv-z-handle);
-  top: calc(2 * var(--cv-u));
-  right: 0;
+  top: calc(5 * var(--cv-u));
+  right: calc(6 * var(--cv-u));
 }

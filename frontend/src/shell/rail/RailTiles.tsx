@@ -26,7 +26,7 @@ export default function RailTiles<T extends string>({ tabs, active, onSelect }: 
 function Tile<T extends string>({ tab, active, onSelect }: Choice<T> & { tab: RailTab<T> }) {
   const touch = useRailRow(tab.id);
   return (
-    <button type="button" className={`tile${tab.id === active ? " is-active" : ""}`} tabIndex={-1} title={tab.label}
+    <button type="button" className="tile" tabIndex={-1} title={tab.label}
       disabled={tab.disabled} {...touch} onClick={() => onSelect(tab.id)}>
       <RailGlyph id={tab.id} on={tab.id === active} />
     </button>

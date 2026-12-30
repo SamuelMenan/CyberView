@@ -32,8 +32,8 @@ export default function PictureSettings() {
         </label>
       ))}
       <div className="picture-foot">
-        <button type="button" className="cv-btn cv-out" onClick={reset} disabled={isNeutral(picture)}>{S.reset}</button>
-        <button type="button" className="cv-btn cv-out" onClick={() => useUi.getState().setPictureVisible(false)}>{S.close}</button>
+        <button type="button" className="cv-btn" onClick={reset} disabled={isNeutral(picture)}>{S.reset}</button>
+        <button type="button" className="cv-btn" onClick={() => useUi.getState().setPictureVisible(false)}>{S.close}</button>
       </div>
     </section>
   );

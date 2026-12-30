@@ -8,19 +8,7 @@
   white-space: nowrap;
 }
 
-.gallery-bar-search {
-  flex: 0 1 calc(150 * var(--cv-u));
-  min-width: calc(80 * var(--cv-u));
-}
-
-/* Sin resultados, la pantalla se centra y la búsqueda sigue arriba. */
-.gallery-bar[data-alone] {
-  position: absolute;
-  inset: 0 0 auto;
-}
-
 .gallery-bar-key {
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-active);
 }
 

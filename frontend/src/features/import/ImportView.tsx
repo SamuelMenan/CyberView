@@ -33,14 +33,14 @@ export default function ImportView() {
   return (
     <div className="import" aria-busy={planning || busy}>
       <div className="import-bar">
-        <button type="button" className="cv-btn cv-out" onClick={leave} disabled={busy}>{S.back}</button>
+        <button type="button" className="cv-btn" onClick={leave} disabled={busy}>{S.back}</button>
         <h4 className="import-title">{S.title}{onlyChosen && ` · ${items.length} ${S.chosen}`}</h4>
       </div>
 
       <div className="import-dest">
         <span className="cv-well-key">{S.destination}</span>
         <span className="import-path">{destination ?? "—"}</span>
-        <button type="button" className="cv-btn cv-out" onClick={() => void changeDestination()} disabled={busy}>{S.change}</button>
+        <button type="button" className="cv-btn" onClick={() => void changeDestination()} disabled={busy}>{S.change}</button>
       </div>
 
       {error !== null && <p className="cv-err" role="alert">{error.message}</p>}

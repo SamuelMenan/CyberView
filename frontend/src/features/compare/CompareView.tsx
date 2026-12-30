@@ -90,9 +90,9 @@ export default function CompareView() {
   return (
     <div className="compare">
       <div className="compare-bar">
-        <button type="button" className="cv-btn cv-out" onClick={close}>{S.back}</button>
+        <button type="button" className="cv-btn" onClick={close}>{S.back}</button>
         <span className="compare-hint">{S.hint}</span>
-        <button type="button" className="cv-btn cv-out" onClick={keep}>{S.keep}</button>
+        <button type="button" className="cv-btn" onClick={keep}>{S.keep}</button>
         <span className="compare-zoom">{Math.round(view.zoom * 100)}%</span>
       </div>
       <div className="compare-pair" style={style} onWheel={onWheel} onPointerDown={onPointerDown} onPointerMove={onPointerMove}

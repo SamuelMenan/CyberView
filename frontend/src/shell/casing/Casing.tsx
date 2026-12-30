@@ -5,7 +5,8 @@ import { FULL, MIN, SHARED } from "./measures";
 import { warmPath } from "../../services/shape";
 import { chassisSize } from "../../utils/scale";
 import { planCasing, SLOTS, type CasingPlan, type SlotName } from "./plan";
-import { rectSilhouette, skinSilhouette } from "./silhouette";
+import { platedSilhouette } from "./plates";
+import { skinSilhouette } from "./silhouette";
 import { useCasingSize } from "./useCasingSize";
 import { useWindowRegion } from "./useWindowRegion";
 import "./Casing.css";
@@ -14,7 +15,7 @@ import "./Casing.css";
  * para que los menús queden sobre el centro. */
 const LAYER: Record<SlotName, number> = {
   tiles: 1, rail: 1, stage: 1, side: 1, status: 1, transport: 1,
-  title: 2, brand: 2, windowButtons: 3, toolbar: 3, orb: 4, menu: 5,
+  title: 2, brand: 2, windowButtons: 3, toolbar: 3, search: 3, orb: 4, menu: 5,
 };
 /** Por encima de toda la carcasa. */
 const FULLSCREEN_LAYER = 50;
@@ -29,9 +30,9 @@ function hints(name: SlotName, plan: CasingPlan, mode: WindowMode, unit: number)
       "--slot-shift": plan.transportDrop ? `translateY(${plan.transportDrop}px)` : "none",
       "--slot-pad": `0 ${right * unit}px 0 ${left * unit}px`,
       "--slot-gap": `${gap * unit}px`,
+      "--slot-seek": `${plan.seekRow}px`,
     };
   }
-  if (name === "toolbar") return { "--slot-side": `${SHARED.side.width * unit}px` };
   return {};
 }
 
@@ -62,13 +63,13 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onTo
   const { width, height, unit, dpr } = size;
   const shaped = mode === "min";
 
-  const parts = useMemo(
-    () => (shaped ? skinSilhouette : rectSilhouette)({ width, height, unit }),
-    [shaped, width, height, unit],
-  );
   const plan = useMemo(
     () => planCasing({ mode, width, height, unit, readout, side }),
     [mode, width, height, unit, readout, side],
+  );
+  const parts = useMemo(
+    () => (shaped ? skinSilhouette({ width, height, unit }) : platedSilhouette({ width, height, unit }, plan)),
+    [shaped, width, height, unit, plan],
   );
   const cut = shaped && !fullscreen ? parts.outline : "";
   useWindowRegion(outline, cut, dpr);
@@ -95,7 +96,7 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onTo
     <div ref={container} className="shell" onMouseDown={onMouseDown}
       style={{ clipPath: cut ? `path('${cut}')` : undefined, "--casing-pitch": `${SHARED.tabPitch * unit}px` } as CSSProperties}
       data-mode={mode} data-fullscreen={fullscreen ? "" : undefined}>
-      <CasingSurface size={size} parts={parts} shaped={shaped} outlineRef={outline} transportClipId={transportClip} />
+      <CasingSurface size={size} parts={parts} shaped={shaped} screen={plan.screen} outlineRef={outline} transportClipId={transportClip} />
       <div className="casing-drag" data-tauri-drag-region />
       {SLOTS.map((name) => {
         const at = plan.slots[name];

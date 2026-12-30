@@ -55,24 +55,24 @@ const viaMenu = (name, title = "Tools") => [
   `(((e) => { if (!e) throw new Error("no está en pantalla"); return e; })([...document.querySelectorAll("[role=menu] [role=menuitem]")].find(e => e.textContent.trim().startsWith(${JSON.stringify(name)})))).click()`,
 ];
 const PHOTO = open("DSC01233.JPG");
-const VIDEO = [text("VIDEOS"), open("MAH0100.MP4")];
+const VIDEO = [text("Videos"), open("MAH0100.MP4")];
 
 const SCREENS = {
   bienvenida: { query: "&show=welcome" },
   "sin-tarjeta": { query: "&show=empty" },
   inicio: { query: "&source=1" },
   galeria: {},
-  "panel-cerrado": { steps: [label("HIDE CARD INFO")] },
+  "panel-cerrado": { steps: [label("Hide Card Info")] },
   "visor-foto": { steps: [PHOTO] },
-  "visor-estado": { steps: [PHOTO, label("SHOW STATUS STRIP")] },
-  "visor-tira": { steps: [PHOTO, label("THUMBNAILS")] },
+  "visor-estado": { steps: [PHOTO, label("Show Status Strip")] },
+  "visor-tira": { steps: [PHOTO, label("Thumbnails")] },
   "visor-video": { steps: VIDEO },
-  "visor-completa": { steps: [PHOTO, label("FULL SCREEN")] },
-  importar: { steps: [text("IMPORT")] },
+  "visor-completa": { steps: [PHOTO, label("Full Screen")] },
+  importar: { steps: [text("Import")] },
   copiando: { query: "&copying=1" },
-  "a-salvo": { query: "&copying=done", steps: [text("IMPORT")] },
+  "a-salvo": { query: "&copying=done", steps: [text("Import")] },
   "sin-resultados": { query: "&search=nada" },
-  ajustes: { steps: [text("SETTINGS")] },
+  ajustes: { steps: [text("Settings")] },
   cache: { steps: viaMenu("Cache") },
   diagnostico: { steps: viaMenu("Diagnostics") },
   acerca: { steps: viaMenu("About", "Help") },
@@ -83,7 +83,7 @@ const SCREENS = {
   comparar: { query: "&marks=1", steps: [several("DSC01209.JPG", "DSC01229.JPG", "ctrlKey"), key("d", true)] },
   resumen: { query: "&marks=1&show=summary" },
   atajos: { steps: [key("F1")] },
-  "imagen-ajustes": { steps: [PHOTO, press("VIEWER OPTIONS"), choice("PICTURE SETTINGS")] },
+  "imagen-ajustes": { steps: [PHOTO, press("Viewer Options"), choice("Picture Settings")] },
   contextual: { steps: [`${cell("DSC01232.JPG")}.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: innerHeight / 3 }))`] },
 };
 const CASES = [];

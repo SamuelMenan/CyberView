@@ -1,11 +1,11 @@
 import "./Stars.css";
 import { STRINGS } from "../strings";
+import MediaGlyph from "./MediaGlyph";
 
 const S = STRINGS.rating;
-const STAR = "M8 1.5l2 4.3 4.7.6-3.5 3.2.9 4.7L8 12l-4.1 2.3.9-4.7L1.3 6.4 6 5.8Z";
 const FIVE = [1, 2, 3, 4, 5];
 
-const Star = () => <svg className="star" viewBox="0 0 16 16" aria-hidden="true"><path d={STAR} fill="currentColor" /></svg>;
+const Star = () => <span className="star"><MediaGlyph name="star" /></span>;
 
 /** Solo las que tiene: en una miniatura, las vacías son ruido. */
 export function Stars({ value }: { value: number }) {

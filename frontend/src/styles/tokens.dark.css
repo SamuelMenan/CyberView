@@ -28,12 +28,32 @@
    * inferior izquierda desaparece y con ella la mitad del relieve. El
    * recorrido se comprime porque aquí todo el chasis vive en un tramo de
    * luminancia más corto. */
-  --cv-shell-a: #2F3F72;
-  --cv-shell-b: #2A3968;
-  --cv-base-a: #44568C;
-  --cv-base-b: #475A92;
+  --cv-shell-a: #4A60A2;
+  --cv-shell-b: #293A6E;
+  --cv-shell-c: #35488A;
+  --cv-base-a: #1E2B56;
+  --cv-base-b: #3A4E90;
   --cv-plate-shadow: #070C1C;
-  --cv-shell-rim: #6E82B4;
+  --cv-shell-line: rgb(4 8 24 / 70%);
+
+  /* La misma luz, más baja: sobre navy el blanco pleno deslumbra. */
+  --cv-rim-top: rgb(196 214 255 / 62%);
+  --cv-rim-mid: rgb(150 178 255 / 20%);
+  --cv-rim-low: rgb(150 178 255 / 36%);
+  --cv-sheen: rgb(170 194 255 / 20%);
+  --cv-spec: rgb(206 222 255 / 48%);
+  --cv-spec-low: rgb(150 178 255 / 22%);
+  --cv-cast: rgb(0 0 0 / 55%);
+  --cv-glass: linear-gradient(
+    rgb(180 202 255 / 30%),
+    rgb(150 178 255 / 12%) 48%,
+    rgb(150 178 255 / 8%) 52%,
+    rgb(150 178 255 / 20%)
+  );
+  --cv-glass-menu: linear-gradient(
+    rgb(58 74 122 / 84%),
+    rgb(34 45 80 / 82%)
+  );
 
   /* La sombra de la barra de transporte se profundiza: sobre navy, la
    * del tema claro apenas se separa del fondo y la barra deja de leerse
@@ -42,30 +62,25 @@
     rgb(0 0 0 / 55%);
   --cv-shell-edge: #070C1C;
 
-  /* Botones de ventana: el ámbar y el rojo se apagan un punto para no
-   * quedar fosforescentes sobre el navy, y los glifos se recalculan. */
-  --cv-win-min: #C79B2C;
-  --cv-win-min-glyph: #2B1E03;
   --cv-win-close: #B03A32;
   --cv-win-close-glyph: #FFDEDB;
 
-  --cv-tile-grad: linear-gradient(#4E5F8E, #2B3757);
-  /* Invertida: sobre la teja en navy, la tinta del tema claro da 1.66:1,
-   * o sea el glifo no se ve. Con esta, el caso peor —el extremo CLARO del
-   * degradado— da 5.20:1, que es exactamente el mismo número que en
-   * claro. No es casualidad buscada, pero sí la comprobación de que las
-   * dos tejas están igual de contrastadas. */
-  --cv-tile-ink: #E4EAF7;
 
   /* El brillo se apaga a la mitad: sobre navy, el mismo 58% de blanco que
    * en claro convierte cada pieza redonda en una bombilla. */
   --cv-gloss: radial-gradient(
-    circle at 34% 26%,
-    rgb(255 255 255 / 26%),
-    rgb(255 255 255 / 0) 62%
-  );
+      ellipse 64% 40% at 50% 20%,
+      rgb(255 255 255 / 40%),
+      rgb(255 255 255 / 0)
+    ),
+    radial-gradient(
+      ellipse 80% 46% at 50% 104%,
+      rgb(170 196 255 / 34%),
+      rgb(170 196 255 / 0)
+    );
 
-  --cv-knob-grad: linear-gradient(#4C5E8C, #313F66);
+  --cv-knob-grad: linear-gradient(#5C70A6, #313F6C);
+  --cv-knob-ink: #DCE8FF;
   --cv-orb-grad: linear-gradient(#22315A, #3D4E7E);
   /* El mismo brillo que en claro, cinco paradas, fundido en navy: el
    * metal sigue teniendo canto oscuro, pico y caída, solo que el
@@ -80,9 +95,13 @@
     #3E4C70 75%,
     #29334E 100%
   );
-  --cv-chrome-a: #4C5C82;
-  --cv-chrome-b: #28324C;
-  --cv-rail-grad: linear-gradient(#374266, #232C46);
+  --cv-chrome-a: #6478AE;
+  --cv-chrome-b: #42527F;
+  --cv-chrome-c: #374671;
+  --cv-chrome-d: #4C5E92;
+  --cv-rail-grad: linear-gradient(rgb(70 86 136 / 72%), rgb(24 32 58 / 78%));
+  --cv-rail-line: rgb(170 194 255 / 20%);
+  --cv-rail-foot: rgb(140 172 255 / 9%);
 
   /* ─── Las bandas del modo completo ───────────────────────────────
    * La franja de título se hunde por debajo del cuerpo en vez de
@@ -93,29 +112,15 @@
    * agujero de luz — y se alinea con --cv-face. */
   --cv-title-a: #223060;
   --cv-title-b: #16204A;
-  --cv-title-glint: #4A5E9C;
+  --cv-title-glint: #6A82C8;
+  --cv-title-sheen: rgb(170 194 255 / 14%);
   --cv-title-ink: #E8EDFA;
 
   --cv-menuband-grad: linear-gradient(#3A4770, #2C3856);
   --cv-menuband-line: #4E5E90;
 
-  /* ═══ INTERIOR — sistema duro ═════════════════════════════════════
-   * face se sube a #323D5E respecto al navy crudo de la referencia
-   * (#232B41) para dar sitio al bisel. Con #232B41 el recorrido
-   * hilite→dark caía a 0.066, peor que el gunmetal que sustituye;
-   * con #323D5E sube a 0.177, que es el mejor oscuro que hemos tenido.
-   * De paso mejora la separación con el escenario (1.96:1 vs 1.49:1). */
+  /* ═══ SUPERFICIES ═════════════════════════════════════════════════ */
   --cv-face: #323D5E;
-  --cv-face-grad: linear-gradient(#3C4970, #2A3350);
-  --cv-hilite: #6175AC;
-  --cv-light: #47557E;
-  --cv-shadow: #1A2133;
-  --cv-dark: #0C1119;
-
-  /* Más OSCURO que --cv-face, no más claro: un campo está hundido, y en
-   * un tema oscuro lo hundido es lo que menos luz recibe. --cv-ink sobre
-   * él da 11.9:1. */
-  --cv-field: #1E2740;
 
   --cv-panel: #1A2236;
 

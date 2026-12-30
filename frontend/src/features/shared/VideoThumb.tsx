@@ -1,3 +1,4 @@
+import MediaGlyph from "../../ui/MediaGlyph";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import "./VideoThumb.css";
@@ -172,17 +173,11 @@ function Poster({ src, onFail }: { src: string; onFail: () => void }) {
 }
 
 /* El fondo. Una tira de película: dos bandas de perforaciones y el hueco
- * del fotograma, dibujada como los iconos del riel —rejilla de 16,
- * `currentColor`— para que herede el color de donde se monte. */
+ * del fotograma. Hereda el color de donde se monte. */
 function FilmStrip({ label }: { label?: string }) {
   return (
     <div className="video-strip">
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path
-          fillRule="evenodd"
-          d="M1 3h14v10H1z M2.4 4.3h1.6v1.4H2.4z M2.4 7.3h1.6v1.4H2.4z M2.4 10.3h1.6v1.4H2.4z M12 4.3h1.6v1.4H12z M12 7.3h1.6v1.4H12z M12 10.3h1.6v1.4H12z M5.3 4.3h5.4v7.4H5.3z"
-        />
-      </svg>
+      <MediaGlyph name="thumbnails" />
       {label !== undefined && <span className="video-strip-ext">{label}</span>}
     </div>
   );

@@ -9,14 +9,12 @@
 
 .summary-title {
   font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd);
 }
 
 .summary-key {
   margin-bottom: var(--cv-grid);
   font-size: var(--cv-fs-tech);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd-dim);
 }
 
@@ -70,5 +68,6 @@
 .summary-line {
   min-width: var(--cv-hairline);
   height: calc(6 * var(--cv-u));
-  background: var(--cv-phosphor);
+  border-radius: var(--cv-radius-round);
+  background: var(--cv-osd-dim);
 }

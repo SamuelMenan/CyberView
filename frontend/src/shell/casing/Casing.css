@@ -39,8 +39,30 @@
 
 /* Sin recorte: los discos, por su anillo de foco, que va por fuera; y el
  * estado, porque recortarlo le quita el ClearType a su texto. */
-:is([data-slot="orb"], [data-slot="windowButtons"], [data-slot="status"]) {
+:is([data-slot="orb"], [data-slot="windowButtons"], [data-slot="toolbar"], [data-slot="search"], [data-slot="status"]) {
   overflow: visible;
+}
+
+/* ── Las pantallas ──────────────────────────────────────────────────
+ * Cristal empotrado, con un canto de luz por fuera. El centro es cuadrado, y
+ * el panel, como el riel: cuadrado junto a él y redondo por fuera. A tamaño
+ * completo comparten el marco negro que dibuja la carcasa, que sigue las
+ * esquinas de los dos. */
+[data-slot="side"] {
+  border-radius: 0 var(--cv-radius-chrome) var(--cv-radius-chrome) 0;
+}
+[data-mode="min"] > [data-slot="status"] {
+  border-radius: calc(6 * var(--cv-u));
+}
+[data-mode="min"] > :is([data-slot="stage"], [data-slot="side"], [data-slot="status"]) {
+  box-shadow: var(--cv-bezel);
+}
+[data-fullscreen] > [data-slot="stage"] {
+  box-shadow: none;
+}
+.shell-frame__screen {
+  fill: var(--cv-stage);
+  filter: drop-shadow(0 1px 0 var(--cv-rim-top)) drop-shadow(0 -1px 0 var(--cv-shell-line));
 }
 
 /* ── Las bandas del tamaño completo ─────────────────────────────────── */
@@ -49,8 +71,10 @@
  * oscuro al terminar. */
 [data-slot="title"] {
   background:
-    linear-gradient(var(--cv-title-glint), var(--cv-title-glint)) left
-      calc(2 * var(--cv-u)) / 100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-title-glint), var(--cv-title-glint)) left top /
+      100% var(--cv-hairline) no-repeat,
+    linear-gradient(var(--cv-title-sheen), var(--cv-clear)) left top / 100% 50%
+      no-repeat,
     linear-gradient(var(--cv-shell-edge), var(--cv-shell-edge)) left bottom /
       100% var(--cv-hairline) no-repeat,
     linear-gradient(var(--cv-title-a), var(--cv-title-b));
@@ -70,24 +94,11 @@
 /* Un campo negro bajo el centro y el panel, para lecturas o fotos. */
 [data-slot="status"] {
   background: var(--cv-stage);
+  /* A tamaño completo ocupa el pie del marco: que no tape su esquina. */
+  border-bottom-right-radius: var(--cv-radius-chrome);
 }
 
-/* La barra: en la ventana pequeña es parte del dibujo; aquí es una banda
- * de borde a borde, como en la referencia. */
-[data-mode="full"] > [data-slot="transport"] {
-  background: var(--cv-chrome-grad);
-  border-top: var(--cv-hairline) solid var(--cv-shell-edge);
-  box-shadow: var(--cv-chrome-lift);
-}
-
-/* El logo sobre la repisa inferior. La mezcla va en el hueco y no en la
- * imagen: dentro de él ya no vería la carcasa que tiene detrás. */
+/* El símbolo, posado en su rincón. */
 [data-slot="brand"] {
-  mix-blend-mode: screen;
-}
-.brand {
-  pointer-events: none;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  filter: drop-shadow(0 calc(1.5 * var(--cv-u)) calc(2 * var(--cv-u)) var(--cv-cast));
 }

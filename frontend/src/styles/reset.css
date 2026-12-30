@@ -22,6 +22,18 @@ body,
   height: 100%;
 }
 
+/* En la pequeña, fuera de la silueta no hay nada: el canto se funde con el
+ * escritorio en vez de cortarse a píxeles. */
+body:has(> #root > [data-mode="min"]:not([data-fullscreen])) {
+  background: transparent;
+}
+
+/* Una imagen que no ha llegado no pinta nada: se ve lo de debajo. Lo marca
+ * `ui/brokenImages.ts`. */
+img[data-broken] {
+  visibility: hidden;
+}
+
 html {
   /* El chasis ocupa la ventana entera; nada rebota ni hace overscroll. */
   overflow: hidden;

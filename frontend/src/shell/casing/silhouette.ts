@@ -12,7 +12,7 @@ export interface CasingSize {
   unit: number;
 }
 
-function clamp(value: number, min: number, max: number): number {
+export function clamp(value: number, min: number, max: number): number {
   if (max < min) return min;
   return Math.min(Math.max(value, min), max);
 }
@@ -21,11 +21,11 @@ export function n(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-function arc(rx: number, ry: number, sweep: 0 | 1, x: number, y: number) {
+export function arc(rx: number, ry: number, sweep: 0 | 1, x: number, y: number) {
   return `A${n(rx)} ${n(ry)} 0 0 ${sweep} ${n(x)} ${n(y)}`;
 }
 
-function cubic(
+export function cubic(
   c1x: number, c1y: number,
   c2x: number, c2y: number,
   x: number, y: number,
@@ -78,7 +78,8 @@ export function skinSilhouette({ width: w, height: h, unit: u }: CasingSize): Si
   const rTl = SILHOUETTE.radiusTopLeft * u;
   const rTr = SILHOUETTE.radius * u;
   const rBr = SILHOUETTE.radiusChrome * u;
-  const scoop = SILHOUETTE.scoop * u;
+  /* El canto de arriba, y también lo que sube el saliente. */
+  const topY = SILHOUETTE.tab * u;
 
   const blendB = PROFILE.wingBlendBottom * u;
   const blendT = PROFILE.wingBlendTop * u;
@@ -89,27 +90,20 @@ export function skinSilhouette({ width: w, height: h, unit: u }: CasingSize): Si
     H - blendB,
   );
 
-  const scoopFrom = clamp(x0 + PROFILE.scoopFrom * u, x0 + rTl, W - rTr);
-  const rampFrom = clamp(W - PROFILE.rampFromRight * u, scoopFrom, W - rTr);
+  const rampFrom = clamp(W - PROFILE.rampFromRight * u, x0 + rTl + SHARED.gap * u, W - rTr);
   const rampTo = clamp(W - PROFILE.rampToRight * u, rampFrom, W - rTr);
 
-  // Un cuarto de círculo concéntrico con el orbe: mover el orbe en
+  // Un cuarto de círculo concéntrico con el orbe, a `ring` de él: mover el orbe en
   // `measures.ts` mueve la esquina con él.
-  const cornerX = x0 + (SHARED.orb.left + SHARED.orb.size / 2) * u;
+  const cornerX = x0 + (SHARED.orb.ring + SHARED.orb.size / 2) * u;
   const cornerY = (MIN.orbTop + SHARED.orb.size / 2) * u;
-  const topY = scoop * 0.55;
   const cornerRadius = Math.max(0, cornerY - topY);
   const cornerLeft = cornerX - cornerRadius;
 
   // Compartido por base, placa superior y filo.
   const topEdge = [
-    cubic(
-      cornerX + (scoopFrom - cornerX) * 0.3, topY,
-      cornerX + (scoopFrom - cornerX) * 0.6, scoop,
-      scoopFrom, scoop,
-    ),
-    `L${n(rampFrom)} ${n(scoop)}`,
-    cubic(rampFrom + (rampTo - rampFrom) * 0.4, scoop, rampTo - (rampTo - rampFrom) * 0.3, 0, rampTo, 0),
+    `L${n(rampFrom)} ${n(topY)}`,
+    cubic(rampFrom + (rampTo - rampFrom) * 0.5, topY, rampTo - (rampTo - rampFrom) * 0.5, 0, rampTo, 0),
     `L${n(W - rTr)} 0`,
   ].join("");
 

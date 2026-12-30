@@ -74,7 +74,7 @@ export default function CacheView() {
 
       <button
         type="button"
-        className="cv-btn cv-out"
+        className="cv-btn"
         /* Se apaga con la caché ya vacía: un botón que no puede hacer
          * nada y aun así se deja pulsar enseña a desconfiar del resto. */
         disabled={busy || report === null || report.thumbs === 0}

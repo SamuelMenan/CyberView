@@ -41,10 +41,10 @@
 
 .picture-range::-webkit-slider-thumb {
   appearance: none;
-  width: calc(6 * var(--cv-u));
-  height: calc(12 * var(--cv-u));
-  border: var(--cv-hairline) solid var(--cv-dark);
-  background: var(--cv-face-grad);
+  width: calc(10 * var(--cv-u));
+  height: calc(10 * var(--cv-u));
+  border-radius: 50%;
+  background: var(--cv-osd);
 }
 
 .picture-range:focus-visible {

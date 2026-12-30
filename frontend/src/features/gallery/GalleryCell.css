@@ -105,7 +105,7 @@
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
   font-variant-numeric: tabular-nums;
-  color: var(--cv-phosphor);
+  color: var(--cv-osd);
 }
 
 /* UNA fila, y de altura fija. Es lo que hace la celda medible sin
@@ -146,7 +146,7 @@
   font-size: var(--cv-fs-tech);
   line-height: var(--cv-lh-tech);
   font-variant-numeric: tabular-nums;
-  color: var(--cv-phosphor-dim);
+  color: var(--cv-osd-dim);
 }
 
 /* Las dos capas de la miniatura. `PLAN.md` §8.

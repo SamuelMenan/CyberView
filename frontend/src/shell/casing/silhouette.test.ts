@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import { rectSilhouette, skinSilhouette } from "./silhouette";
 
 /* Las huellas de la silueta aprobada. No se actualizan para que un cambio
- * pase: si fallan, la forma de la ventana ha cambiado. */
+ * pase: si fallan, la forma de la ventana ha cambiado. La última vez fue a
+ * petición de su dueño (30 dic 2026): una sola
+ * separación en toda la carcasa, y el saliente de la derecha de WMP8. */
 const APPROVED = [
-  { width: 734, height: 442, unit: 1, hash: "b4b886c67e49d585e639d33eeb500f35b9c24f1cf26a3205124674247fbd8d01" },
-  { width: 1285, height: 774, unit: 1.75, hash: "401d9839496d0f4d8eff5415668e91a19a00e9aeb2352f8fbc7312368294d4b0" },
-  { width: 1468, height: 884, unit: 2, hash: "6b8568d6df8e58def4e993ff1f7c2158d76b430b0363018c3eb418c9d3b5f831" },
-  { width: 2019, height: 1216, unit: 2.75, hash: "f75670d9a599316cc86eced1aedc06347f9a05be55c1152fa320301d56860ee0" },
-  { width: 2569, height: 1547, unit: 3.5, hash: "b8c761b06baa9b8f3de86d2deeb172a3f1b8e6dba8dcef91bd7192094ae5023b" },
+  { width: 734, height: 442, unit: 1, hash: "82300991191bc95f947dc58a2080c706304e57f077369b07a7568400ba5bde74" },
+  { width: 1285, height: 774, unit: 1.75, hash: "734089c3e6af5ac089aff447b47f56d9cf7125f223c34681a342c5217a61a7f0" },
+  { width: 1468, height: 884, unit: 2, hash: "af8c82e580bf3754687ae114c3d80e7ebfd0a0e10f58a99428b6ccbb233a319e" },
+  { width: 2019, height: 1216, unit: 2.75, hash: "add57bec4db68f81a6ce6fad8d779f4a67f2ede460b1d59783c8ff98809ed324" },
+  { width: 2569, height: 1547, unit: 3.5, hash: "802ab5179489eba87059dd69d609e2983bfede624692ba1eca3bd5ea7745307b" },
 ];
 
 describe("silhouette", () => {

@@ -40,11 +40,11 @@ export default function ViewerControls({ file, slideshow, options, step, close, 
   </>;
 }
 
-/** Una tecla cuadrada, de las que van sobre la imagen. */
+/** Una tecla de cristal, de las que van sobre la imagen. */
 function StageKey({ glyph, label, onPress, pressed }: {
   glyph: MediaGlyphName; label: string; onPress: () => void; pressed?: boolean;
 }) {
-  return <button type="button" className="viewer-stage-key cv-out" title={label} aria-label={label}
+  return <button type="button" className="viewer-stage-key cv-glass-dark" title={label} aria-label={label}
     aria-pressed={pressed} onClick={onPress}><MediaGlyph name={glyph} /></button>;
 }
 
@@ -67,7 +67,7 @@ function StripToggles() {
   const setThumbs = useUi((s) => s.setFilmstripVisible);
   const statusLabel = status ? S.hideStatus : S.showStatus;
   return <>
-    <button type="button" className="viewer-stage-key cv-out" aria-pressed={status} title={statusLabel} aria-label={statusLabel}
+    <button type="button" className="viewer-stage-key cv-glass-dark" aria-pressed={status} title={statusLabel} aria-label={statusLabel}
       onClick={() => { if (!status) setThumbs(false); setStatus(!status); }}><Led /></button>
     <StageKey glyph="thumbnails" label={S.thumbnails} pressed={thumbs}
       onPress={() => { if (!thumbs) setStatus(false); setThumbs(!thumbs); }} />
@@ -82,7 +82,7 @@ function OptionsMenu({ file, slideshow, options, onOpenChange }: {
   const tick = <Dropdown.ItemIndicator>✓</Dropdown.ItemIndicator>;
   return <Dropdown.Root onOpenChange={onOpenChange}>
     <Dropdown.Trigger asChild>
-      <button type="button" className="viewer-stage-key cv-out" title={S.tools} aria-label={S.tools}><MediaGlyph name="options" /></button>
+      <button type="button" className="viewer-stage-key cv-glass-dark" title={S.tools} aria-label={S.tools}><MediaGlyph name="options" /></button>
     </Dropdown.Trigger>
     <Dropdown.Portal>
       <Dropdown.Content className="menu-pop viewer-menu" side="top" align="start" sideOffset={8}>

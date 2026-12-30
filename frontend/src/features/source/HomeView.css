@@ -25,7 +25,6 @@
 
 .home-title {
   font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd);
 }
 
@@ -50,7 +49,6 @@
   animation: settle var(--cv-press);
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd);
 }
 
@@ -96,7 +94,6 @@
 
 .home-recent-title {
   font-size: var(--cv-fs-tech);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd-dim);
 }
 

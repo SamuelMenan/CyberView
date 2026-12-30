@@ -1,17 +1,14 @@
-/* CyberView — tipografía (PLAN §5.2)
+/* CyberView — tipografía.
  *
- * Dos familias, ambas del sistema. Ni @font-face ni descargas: el programa
- * no habla con la red y una fuente web sería la primera grieta.
+ * Una sola familia, y del sistema: el programa no habla con la red. Segoe
+ * UI es la letra de Windows desde Vista —hermana de Frutiger, la de los
+ * aparatos de esos años—; la Variable, la de Windows 11, es la misma mejor
+ * dibujada. En Windows 10 sale la de siempre.
  *
- * Tahoma está en todo Windows desde el 98 y es *la* fuente de UI de la
- * época. Los fallbacks bajan con gracia: Segoe UI (Vista+) mantiene métrica
- * parecida, Verdana es la hermana ancha de Tahoma.
- *
- * Las lecturas numéricas van en monoespaciada para que las columnas de
- * tamaños, duraciones e ISO alineen por dígito.
- */
+ * Las lecturas usan la misma: sus cifras ya miden todas igual, así que las
+ * columnas de tamaños y duraciones alinean sin una monoespaciada. */
 
 :root {
-  --cv-font-ui: Tahoma, "Segoe UI", Verdana, sans-serif;
-  --cv-font-tech: "Lucida Console", Consolas, "Courier New", monospace;
+  --cv-font-ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", sans-serif;
+  --cv-font-tech: var(--cv-font-ui);
 }

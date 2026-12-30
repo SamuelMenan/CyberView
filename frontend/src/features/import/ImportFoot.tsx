@@ -30,12 +30,12 @@ export default function ImportFoot({ finished, folder, planning, canStart, unres
     <div className="import-foot">
       {running ? <Copying onCancel={cancel} />
         : finished ? <>
-            <button type="button" className="cv-btn cv-out" onClick={onLeave}>{S.finish}</button>
-            {folder !== undefined && <button type="button" className="cv-btn cv-out"
+            <button type="button" className="cv-btn is-main" onClick={onLeave}>{S.finish}</button>
+            {folder !== undefined && <button type="button" className="cv-btn"
               onClick={() => void showInFolder(folder).catch(useNotice.getState().report)}>{S.openFolder}</button>}
           </>
         : planning ? <Working label={S.reading} {...planning} onCancel={onLeave} />
-          : <button type="button" className="cv-btn cv-out" onClick={onStart} disabled={!canStart}>{S.start}</button>}
+          : <button type="button" className="cv-btn is-main" onClick={onStart} disabled={!canStart}>{S.start}</button>}
       {!running && <Outcome unresolved={unresolved} />}
     </div>
   );
@@ -56,7 +56,7 @@ function Working({ label, done, total, fraction = total === 0 ? 0 : done / total
 }) {
   return (
     <>
-      <button type="button" className="cv-btn cv-out" onClick={onCancel}>{S.cancel}</button>
+      <button type="button" className="cv-btn" onClick={onCancel}>{S.cancel}</button>
       <Slider value={fraction} label={label} />
       <span className="import-status is-running">{label} <Rolling value={done} />/{total}{detail}</span>
     </>

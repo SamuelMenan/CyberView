@@ -31,7 +31,7 @@ export function ApplyToAll({ onApply, disabled }: { onApply: (value: Resolution)
     <div className="import-applyall">
       <span className="cv-well-key">{S.applyAll}</span>
       {RESOLUTIONS.map(({ value, label }) => (
-        <button key={value} type="button" className="cv-btn cv-out" onClick={() => onApply(value)} disabled={disabled}>
+        <button key={value} type="button" className="cv-btn" onClick={() => onApply(value)} disabled={disabled}>
           {label}
         </button>
       ))}

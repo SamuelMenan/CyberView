@@ -1,8 +1,6 @@
 /* CyberView — el plan de importación.
  *
- * Todo interior: bisel duro de 1px vía chrome.css, cuadrado, denso. Las
- * lecturas van en pozo porque `--cv-phosphor` no pasa AA sobre el chasis
- * pálido, y aquí el fondo es el escenario negro.
+ * Los pozos y los botones son los de `chrome.css`.
  */
 
 .import {
@@ -23,7 +21,6 @@
 
 .import-title {
   font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd);
 }
 
@@ -61,6 +58,8 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
+  border-radius: var(--cv-radius);
   background: var(--cv-well);
   /* Lo que se apaga por los bordes se apaga hacia el pozo. */
   --cv-stage: var(--cv-well);
@@ -116,7 +115,6 @@
 
 .import-safe-text {
   font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd);
   animation: settle var(--cv-press) 340ms backwards;
 }
@@ -164,14 +162,13 @@
 
 .plan-status {
   text-align: right;
-  letter-spacing: calc(1 * var(--cv-u));
 }
 
 /* El reparto de señal de AGENTS.md, no decoración: verde confirma, ámbar
  * es lo que requiere atención, y lo ya importado se apaga porque no va a
  * pasar nada con ello. */
 .plan-row.is-new .plan-status {
-  color: var(--cv-phosphor);
+  color: var(--cv-osd-dim);
 }
 
 .plan-row.is-conflict .plan-status {
@@ -224,7 +221,6 @@
 .import-status {
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd-dim);
 }
 
@@ -268,23 +264,25 @@
   height: calc(11 * var(--cv-u));
   margin: 0;
   border-radius: 50%;
-  /* Hundido, como todo campo de interior: bisel duro de 1px. */
-  border: var(--cv-hairline) solid;
-  border-color: var(--cv-dark) var(--cv-hilite) var(--cv-hilite) var(--cv-dark);
-  background: var(--cv-field);
+  border: var(--cv-hairline) solid var(--cv-osd-dim);
   cursor: default;
 }
 
 /* El punto. No lleva halo: la emisión es solo para lámparas, y esto es
  * un control, no un LED. */
+.plan-opt .cv-radio:checked {
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+  background: var(--cv-drop);
+}
+
 .plan-opt .cv-radio:checked::after {
   content: "";
-  display: block;
   width: calc(5 * var(--cv-u));
   height: calc(5 * var(--cv-u));
-  margin: calc(2 * var(--cv-u));
   border-radius: 50%;
-  background: var(--cv-ink);
+  background: var(--cv-ink-on-select);
   animation: dot-in var(--cv-press);
 }
 
@@ -293,17 +291,26 @@
   outline-offset: calc(2 * var(--cv-u));
 }
 
-.plan-opt .cv-radio:disabled {
-  background: var(--cv-face);
-}
-
 .plan-opt:has(.cv-radio:disabled) {
-  color: var(--cv-ink-dim);
+  opacity: 0.5;
 }
 
 /* La fila en conflicto necesita más sitio para los tres controles. */
 .plan-row.is-conflict {
   grid-template-columns: minmax(0, 12em) minmax(0, 1fr) auto auto;
+}
+
+.plan-opt {
+  white-space: nowrap;
+}
+
+/* En la pequeña no caben al lado del nombre: van debajo. */
+[data-mode="min"] .plan-row.is-conflict {
+  grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto;
+}
+
+[data-mode="min"] .plan-row.is-conflict > .plan-choice {
+  grid-column: 1 / -1;
 }
 
 /* El botón y el veredicto del nivel 3 de duplicados.
@@ -361,7 +368,13 @@
   width: calc(13 * var(--cv-u));
   height: calc(13 * var(--cv-u));
   margin: 0;
-  background: var(--cv-well);
+  border-color: var(--cv-osd-dim);
+  border-radius: calc(3 * var(--cv-u));
+}
+
+.import-check:checked {
+  border-color: transparent;
+  background: var(--cv-drop);
 }
 
 .import-check:checked::after {
@@ -371,7 +384,7 @@
   top: 8%;
   width: 26%;
   height: 58%;
-  border: solid var(--cv-phosphor);
+  border: solid var(--cv-ink-on-select);
   border-width: 0 calc(1.5 * var(--cv-u)) calc(1.5 * var(--cv-u)) 0;
   rotate: 45deg;
 }

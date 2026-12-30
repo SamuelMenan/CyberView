@@ -77,7 +77,7 @@ export default function PhotoViewer({ id, src, name, placeholder, glimpse, onRea
         onError={() => setStatus("error")} />
       {!ready && !(standing && stand === "shown") && <div className="photo-message" role="status">
         <p>{status === "loading" ? S.loading : S.imageError}</p>
-        {status === "error" && <button type="button" className="cv-btn cv-out"
+        {status === "error" && <button type="button" className="cv-btn"
           onClick={() => { setStatus("loading"); setAttempt(attempt + 1); }}>{S.retry}</button>}
       </div>}
     </div>

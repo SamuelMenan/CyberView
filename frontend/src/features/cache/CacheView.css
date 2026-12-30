@@ -17,7 +17,6 @@
 
 .cache-title {
   font-size: var(--cv-fs-ui);
-  letter-spacing: calc(1 * var(--cv-u));
   color: var(--cv-osd);
 }
 

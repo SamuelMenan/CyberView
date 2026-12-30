@@ -18,7 +18,7 @@ export function SideToggle({ open, onToggle }: { open: boolean; onToggle: () => 
   return (
     <button
       type="button"
-      className={`side-toggle cv-out${open ? "" : " is-floating"}`}
+      className={`side-toggle cv-glass-dark${open ? "" : " is-floating"}`}
       aria-expanded={open}
       aria-controls={open ? PANEL_ID : undefined}
       title={label}

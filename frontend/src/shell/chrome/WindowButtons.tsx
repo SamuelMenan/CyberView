@@ -2,6 +2,7 @@ import "./WindowButtons.css";
 
 import { closeWindow, minimizeWindow } from "../../services/window";
 import { useWindow } from "../../store/window";
+import MediaGlyph from "../../ui/MediaGlyph";
 import { STRINGS } from "../../strings";
 
 /* Los mismos tres en los dos modos: lo que cambia es dónde están.
@@ -14,10 +15,10 @@ function toggleSize() {
 }
 
 const BUTTONS = [
-  { kind: "is-min", label: STRINGS.window.minimize, glyph: "\u2212", press: minimizeWindow },
-  { kind: "is-max", label: STRINGS.window.maximize, glyph: "\u25A1", press: toggleSize },
-  { kind: "is-close", label: STRINGS.window.close, glyph: "\u00D7", press: closeWindow },
-];
+  { kind: "is-min", label: STRINGS.window.minimize, glyph: "minimize", press: minimizeWindow },
+  { kind: "is-max", label: STRINGS.window.maximize, glyph: "maximize", press: toggleSize },
+  { kind: "is-close", label: STRINGS.window.close, glyph: "close", press: closeWindow },
+] as const;
 
 export default function WindowButtons() {
   return (
@@ -25,7 +26,7 @@ export default function WindowButtons() {
       {BUTTONS.map(({ kind, label, glyph, press }) => (
         <button key={kind} className={`win-btn ${kind}`} type="button" title={label} aria-label={label}
           onClick={() => void press()}>
-          <i className="win-glyph">{glyph}</i>
+          <MediaGlyph name={glyph} />
         </button>
       ))}
     </span>

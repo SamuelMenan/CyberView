@@ -3,6 +3,7 @@ import "./GalleryCell.css";
 
 import VideoThumb from "../shared/VideoThumb";
 import { STRINGS } from "../../strings";
+import MediaGlyph from "../../ui/MediaGlyph";
 import { Stars } from "../../ui/Stars";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -194,9 +195,7 @@ function GalleryCell({
           </div>
         ) : null}
         {rating > 0 && <span className="cell-stars"><Stars value={rating} /></span>}
-        {imported && <svg className="cell-done" viewBox="0 0 12 12" role="img" aria-label={STRINGS.gallery.imported}>
-          <path d="M1.5 6.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        </svg>}
+        {imported && <span className="cell-done" role="img" aria-label={STRINGS.gallery.imported}><MediaGlyph name="check" /></span>}
       </div>
 
       <figcaption className="cell-label">

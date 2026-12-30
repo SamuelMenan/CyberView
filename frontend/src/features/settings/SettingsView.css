@@ -22,8 +22,7 @@
 .settings-title {
   margin: 0;
   font-size: var(--cv-fs-ui);
-  font-weight: 700;
-  letter-spacing: calc(2 * var(--cv-u));
+  font-weight: 600;
   color: var(--cv-osd);
 }
 
@@ -52,7 +51,6 @@
   font-family: var(--cv-font-tech);
   font-size: var(--cv-fs-tech);
   font-weight: 400;
-  letter-spacing: calc(1 * var(--cv-u));
   /* Rótulo, no valor: --cv-osd-dim es exactamente para esto. */
   color: var(--cv-osd-dim);
 }

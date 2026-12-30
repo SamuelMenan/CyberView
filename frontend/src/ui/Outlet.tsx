@@ -14,7 +14,8 @@ const useHosts = create<Partial<Record<OutletName, HTMLElement | null>>>(() => (
 
 export function Outlet({ name }: { name: OutletName }) {
   const attach = useCallback((host: HTMLElement | null) => useHosts.setState({ [name]: host }), [name]);
-  return <div ref={attach} style={{ display: "contents" }} />;
+  /* No se pinta, pero pasa la esquina del hueco a lo que llegue. */
+  return <div ref={attach} style={{ display: "contents", borderRadius: "inherit" }} />;
 }
 
 /** Sin hueco montado no pinta nada, y aparece en cuanto lo haya. */

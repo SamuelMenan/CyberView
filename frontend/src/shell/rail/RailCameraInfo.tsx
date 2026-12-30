@@ -1,6 +1,7 @@
 import { cameraCards } from "../../services/drives";
 import { useDrives } from "../../store/drives";
 import { STRINGS } from "../../strings";
+import { cameraPicture } from "../../utils/camera";
 
 /** Connected camera identity, independent of the selected photograph. */
 export default function RailCameraInfo() {
@@ -10,21 +11,31 @@ export default function RailCameraInfo() {
 
   return (
     <section className="rail-camera" aria-label={STRINGS.meta.camera}>
-      <h2 className="rail-camera-title rail-section-title">{STRINGS.meta.camera}</h2>
+      <h2 className="rail-camera-title">{STRINGS.meta.camera}</h2>
       {cards.length === 0 ? (
         <p className="rail-camera-model">{STRINGS.meta.noCameraConnected}</p>
       ) : cards.map((card) => (
         <div className="rail-camera-device" key={card.mount}>
-          <svg className="rail-camera-icon" viewBox="0 0 32 24" aria-hidden="true">
-            <path d="M2 6h7l3-4h8l3 4h7v16H2z" fill="none" stroke="currentColor" strokeWidth="2" />
-            <circle cx="16" cy="14" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M25 9h2" stroke="currentColor" strokeWidth="2" />
-          </svg>
-          <p className="rail-camera-model">{models[card.mount] === undefined
-            ? STRINGS.meta.detectingCamera
-            : models[card.mount] ?? STRINGS.meta.unknownCamera}</p>
+          <img className="rail-camera-icon" key={cameraPicture(models[card.mount])} src={cameraPicture(models[card.mount])} alt="" draggable={false} />
+          <CameraName model={models[card.mount]} />
         </div>
       ))}
     </section>
+  );
+}
+
+/** La marca y el modelo en dos renglones: en uno, el riel lo partía por el
+ * guion. */
+function CameraName({ model }: { model: string | null | undefined }) {
+  if (!model) {
+    return <p className="rail-camera-model">{model === undefined ? STRINGS.meta.detectingCamera : STRINGS.meta.unknownCamera}</p>;
+  }
+  const [make, ...rest] = model.split(" ");
+  if (rest.length === 0) return <p className="rail-camera-model">{model}</p>;
+  return (
+    <>
+      <p className="rail-camera-make">{make}</p>
+      <p className="rail-camera-model">{rest.join(" ")}</p>
+    </>
   );
 }

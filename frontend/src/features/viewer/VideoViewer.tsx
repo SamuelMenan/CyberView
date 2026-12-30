@@ -76,7 +76,7 @@ function CopyNotice({ path }: { path: string }) {
   const fraction = usePlayable((s) => s.fraction);
   return <div className="viewer-notice" role="status">
     <p>{status === "preparing" ? `${S.preparing} ${Math.round(fraction * 100)}%` : S.noPicture}</p>
-    {status === "failed" && <button type="button" className="cv-btn cv-out" onClick={() => {
+    {status === "failed" && <button type="button" className="cv-btn" onClick={() => {
       void openExternally(path).catch(useNotice.getState().report);
     }}>{S.playInWindows}</button>}
   </div>;

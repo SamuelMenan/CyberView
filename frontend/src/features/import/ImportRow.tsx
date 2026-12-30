@@ -71,7 +71,7 @@ function ImportRow({
           {verdict === undefined ? (
             <button
               type="button"
-              className="cv-btn cv-out plan-verify"
+              className="cv-btn plan-verify"
               disabled={disabled || verifying}
               onClick={() => void onVerify(entry.id)}
             >

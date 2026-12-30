@@ -45,14 +45,14 @@ it.each([1.75, 2, 2.75, 3.5])("keeps every slot inside the silhouette at ×%s", 
   const size = { width: Math.round(734 * unit), height: Math.round(442 * unit), unit };
   const shape = flatten(skinSilhouette(size).outline);
   const { slots } = planCasing({ ...size, mode: "min", readout: true, side: true });
-  for (const name of ["tiles", "rail", "stage", "side", "status"] as const) {
+  for (const name of ["tiles", "rail", "stage", "side", "status", "brand"] as const) {
     const { x, y, width, height } = slots[name]!;
     for (const point of [[x, y], [x + width, y], [x, y + height], [x + width, y + height]] as Point[]) {
       expect(inside(point, shape), `${name} ${point}`).toBe(true);
     }
   }
   /* Los redondos, por su círculo y no por su caja. */
-  for (const name of ["orb", "windowButtons"] as const) {
+  for (const name of ["orb", "windowButtons", "search"] as const) {
     const { x, y, width, height } = slots[name]!;
     const r = height / 2;
     for (const cx of [x + r, x + width - r]) for (let a = 0; a < 12; a += 1) {

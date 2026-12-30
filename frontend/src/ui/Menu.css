@@ -24,8 +24,10 @@
 .menu-title {
   display: flex;
   align-items: center;
+  margin-block: calc(2 * var(--cv-u));
   padding: 0 var(--cv-grid-2);
   border: 0;
+  border-radius: var(--cv-radius-round);
   background: none;
   font-family: inherit;
   font-size: var(--cv-fs-ui);
@@ -38,7 +40,7 @@
  * fila de botones. */
 .menu-title[data-highlighted],
 .menu-title[data-state="open"] {
-  background: var(--cv-select);
+  background: var(--cv-drop);
   color: var(--cv-ink-on-select);
 }
 
@@ -48,16 +50,15 @@
 }
 
 /* ── El desplegable ─────────────────────────────────────────────────
- * Flota, así que la sombra blanda está permitida. Cuadrado: no es una de
- * las cinco excepciones al `border-radius: 0`. */
+ * Cristal que flota: deja pasar la foto de detrás, desenfocada. */
 
 .menu-pop {
   min-width: calc(160 * var(--cv-u));
-  padding: calc(2 * var(--cv-u)) 0;
-  background: var(--cv-face);
-  border: var(--cv-hairline) solid;
-  border-color: var(--cv-hilite) var(--cv-dark) var(--cv-dark) var(--cv-hilite);
-  box-shadow: var(--cv-shell-shade);
+  padding: calc(4 * var(--cv-u));
+  background: var(--cv-glass-menu);
+  backdrop-filter: var(--cv-lens);
+  border-radius: calc(10 * var(--cv-u));
+  box-shadow: var(--cv-rim), var(--cv-shell-shade);
   /* Por encima del escenario y del riel. */
   z-index: var(--cv-z-menu);
   /* Crece desde el botón que lo abre, y vuelve a él. */
@@ -91,6 +92,7 @@
   padding: 0 var(--cv-grid-2);
   font-size: var(--cv-fs-ui);
   color: var(--cv-ink);
+  border-radius: calc(6 * var(--cv-u));
   cursor: default;
   /* Radix marca la entrada activa con `data-highlighted`, así que el
    * teclado y el ratón resaltan igual sin duplicar reglas. */
@@ -98,7 +100,7 @@
 }
 
 .menu-item[data-highlighted] {
-  background: var(--cv-select);
+  background: var(--cv-drop);
   color: var(--cv-ink-on-select);
 }
 
@@ -112,15 +114,14 @@
 .menu-sep {
   height: var(--cv-hairline);
   margin: calc(2 * var(--cv-u)) var(--cv-grid);
-  background: var(--cv-shadow);
-  box-shadow: 0 1px 0 var(--cv-hilite);
+  background: var(--cv-rail-line);
 }
 
 /* La entrada que ya está activa, en la lista. Negrita y no un check: una
  * marca pediría una columna de marcas, y estas cuatro entradas son
  * excluyentes, no casillas. */
 .menu-item.is-on {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* El atajo, a la derecha y más callado que la orden. */

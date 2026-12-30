@@ -87,7 +87,7 @@ export default function CameraCard({ drive, model, onOpen }: CameraCardProps) {
           delante los vídeos AVCHD, que viven en `PRIVATE/` — `PLAN.md` §6
           excluye media docena de carpetas del escaneo y deja `PRIVATE`
           dentro precisamente por eso. El escáner ya aplana el árbol. */}
-      <button type="button" className="cv-btn cv-out" onClick={() => onOpen(drive.mount)}>
+      <button type="button" className="cv-btn is-main" onClick={() => onOpen(drive.mount)}>
         {STRINGS.card.open}
       </button>
     </section>

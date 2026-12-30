@@ -4,9 +4,9 @@
  * componente. El español se añade más adelante *desde aquí*, no
  * buscándolas por el árbol.
  *
- * El registro es el de una cámara: mayúsculas, corto, técnico. `SCAN
- * COMPLETE`, no "¡Listo!". Nada de signos de exclamación ni de tono
- * conversacional — esto es un aparato, no una aplicación que te saluda.
+ * El registro es corto y técnico, en minúscula con iniciales, como los
+ * rótulos de WMP: `Scan Complete`, no "¡Listo!". Nada de exclamaciones ni
+ * de tono conversacional — esto es un aparato.
  *
  * Los mensajes de error NO están aquí. Vienen de Rust, que garantiza que
  * son frases humanas (`error.rs`), y se muestran tal cual. Cuando llegue
@@ -16,7 +16,7 @@
 export const STRINGS = {
   common: { dismiss: "DISMISS", unexpected: "Something went wrong inside CyberView. Try again." },
   app: {
-    name: "CYBERVIEW",
+    name: "CyberView",
   },
 
   /* La barra de menús, como en la referencia WMP9. Vive DENTRO de la
@@ -112,89 +112,89 @@ export const STRINGS = {
   },
 
   osd: {
-    undone: "UNDONE",
-    cardRemoved: "CARD REMOVED",
-    stillCopying: "STILL COPYING — CLOSE AGAIN TO STOP",
-    copied: "COPIED",
-    pathCopied: "PATH COPIED",
-    frameSaved: "FRAME SAVED",
-    resumed: "RESUMED AT",
-    files: "FILES",
-    file: "FILE",
-    shuffleOn: "SHUFFLE ON",
-    shuffleOff: "SHUFFLE OFF",
-    repeatOn: "REPEAT ON",
-    repeatOff: "REPEAT OFF",
-    volume: "VOLUME",
-    muted: "MUTED",
-    notRated: "NOT RATED",
+    undone: "Undone",
+    cardRemoved: "Card Removed",
+    stillCopying: "Still copying — close again to stop",
+    copied: "Copied",
+    pathCopied: "Path Copied",
+    frameSaved: "Frame Saved",
+    resumed: "Resumed at",
+    files: "Files",
+    file: "File",
+    shuffleOn: "Shuffle On",
+    shuffleOff: "Shuffle Off",
+    repeatOn: "Repeat On",
+    repeatOff: "Repeat Off",
+    volume: "Volume",
+    muted: "Muted",
+    notRated: "Not Rated",
   },
 
   gallery: {
-    selected: "SELECTED",
-    showing: "SHOWING",
-    of: "OF",
-    importSelected: "IMPORT SELECTED",
-    clearSelection: "CLEAR",
-    showAll: "SHOW ALL",
-    onlyNew: "NOT IMPORTED YET",
-    imported: "ALREADY IMPORTED",
-    unknownDay: "NO DATE",
-    noFilterMatch: "NOTHING HERE",
+    selected: "Selected",
+    showing: "Showing",
+    of: "of",
+    importSelected: "Import Selected",
+    clearSelection: "Clear",
+    showAll: "Show All",
+    onlyNew: "Not Imported Yet",
+    imported: "Already Imported",
+    unknownDay: "No Date",
+    noFilterMatch: "Nothing Here",
     noFilterMatchHint: "No file passes this filter. Show all to see everything again.",
-    selectDay: "SELECT THIS DAY",
+    selectDay: "Select This Day",
   },
 
   rating: {
-    label: "RATING",
-    star: "STAR",
-    stars: "STARS",
+    label: "Rating",
+    star: "Star",
+    stars: "Stars",
   },
 
   picture: {
-    title: "PICTURE SETTINGS",
-    brightness: "BRIGHTNESS",
-    contrast: "CONTRAST",
-    saturation: "SATURATION",
-    hue: "HUE",
-    reset: "RESET",
-    close: "CLOSE",
+    title: "Picture Settings",
+    brightness: "Brightness",
+    contrast: "Contrast",
+    saturation: "Saturation",
+    hue: "Hue",
+    reset: "Reset",
+    close: "Close",
     hint: "Only on screen. The file does not change.",
   },
 
   compare: {
-    title: "COMPARE",
-    back: "BACK",
-    keep: "KEEP RIGHT",
+    title: "Compare",
+    back: "Back",
+    keep: "Keep Right",
     hint: "Wheel to zoom. Arrows change the right photo; up keeps it.",
     missing: "Choose two photos in the gallery to compare them.",
   },
 
   summary: {
-    title: "CARD SUMMARY",
+    title: "Card Summary",
     show: "Show in the gallery",
-    photos: "PHOTOS",
-    videos: "VIDEOS",
-    size: "TOTAL SIZE",
-    playing: "VIDEO TIME",
-    first: "FIRST",
-    latest: "LATEST",
-    rated: "RATED",
-    imported: "ALREADY IMPORTED",
-    days: "BY DAY",
-    types: "BY TYPE",
-    cameras: "BY CAMERA",
-    unknownCamera: "UNKNOWN",
-    reading: "READING DATES…",
+    photos: "Photos",
+    videos: "Videos",
+    size: "Total Size",
+    playing: "Video Time",
+    first: "First",
+    latest: "Latest",
+    rated: "Rated",
+    imported: "Already Imported",
+    days: "By Day",
+    types: "By Type",
+    cameras: "By Camera",
+    unknownCamera: "Unknown",
+    reading: "Reading Dates…",
   },
 
   shortcuts: {
-    title: "KEYBOARD SHORTCUTS",
-    files: "FILES",
-    play: "PLAYBACK",
-    rate: "RATING",
-    viewer: "MOVING AROUND",
-    help: "HELP",
+    title: "Keyboard Shortcuts",
+    files: "Files",
+    play: "Playback",
+    rate: "Rating",
+    viewer: "Moving Around",
+    help: "Help",
     keys: [
       ["← → ↑ ↓", "Move"],
       ["Shift + arrows", "Select several"],
@@ -217,9 +217,9 @@ export const STRINGS = {
    * de sistema, así que estos nombres son lo único que un lector de
    * pantalla va a encontrar. */
   window: {
-    minimize: "MINIMIZE",
-    maximize: "MAXIMIZE",
-    close: "CLOSE",
+    minimize: "Minimize",
+    maximize: "Maximize",
+    close: "Close",
   },
 
   /* La primera vez que se abre, y ninguna más. */
@@ -227,15 +227,15 @@ export const STRINGS = {
     title: "Welcome to CyberView",
     purpose: "Connect your camera or its memory card to see your photos and videos, and copy them to this computer.",
     promise: "Your card is never touched: CyberView only reads from it.",
-    start: "GET STARTED",
+    start: "Get Started",
   },
 
   home: {
     /* La pantalla vacía del SPEC §27: sin tarjeta, se ofrece elegir
      * carpeta a mano. No se finge detección de hardware. */
-    title: "NO SOURCE SELECTED",
+    title: "No Source Selected",
     hint: "Choose a folder or drive to scan.",
-    choose: "CHOOSE FOLDER",
+    choose: "Choose Folder",
   },
 
   /* La tarjeta detectada, SPEC §27.
@@ -245,42 +245,42 @@ export const STRINGS = {
    * el SPEC manda decir `SD CARD` y no inventarse un fabricante.
    */
   card: {
-    title: "CAMERA STORAGE",
-    unknown: "SD CARD",
-    open: "OPEN",
+    title: "Camera Storage",
+    unknown: "SD Card",
+    open: "Open",
     /* El medidor. `of` separa los dos números: "1.42 GB / 3.80 GB". */
-    space: "SPACE",
+    space: "Space",
     of: "/",
-    free: "FREE",
+    free: "Free",
   },
 
   scan: {
-    scanning: "SCANNING",
-    complete: "SCAN COMPLETE",
-    cancelled: "SCAN CANCELLED",
-    cancel: "CANCEL",
-    empty: "NO MEDIA FOUND",
+    scanning: "Scanning",
+    complete: "Scan Complete",
+    cancelled: "Scan Cancelled",
+    cancel: "Cancel",
+    empty: "No Media Found",
     /* El "3 folders skipped" de `PLAN.md` §6. Va detrás del número, así
      * que es plural siempre: con uno solo diría "1 folders", y arreglarlo
      * pide una regla de plural que el español y el inglés no comparten.
      * Cuando llegue la traducción, ahí se decide. */
-    skipped: "FOLDERS SKIPPED",
+    skipped: "Folders Skipped",
   },
 
   library: {
-    view: "VIEW MEDIA",
-    back: "BACK",
+    view: "View Media",
+    back: "Back",
     /* Las dos líneas de los estados vacíos. Dicen qué hacer, que es la
      * mitad que le falta a un título solo. */
     emptyHint: "This folder has no photos or videos CyberView can read.",
     /* Nada escaneado todavia: es distinto de "esta carpeta esta vacia",
      * y decir lo segundo manda a buscar un fallo donde no lo hay. */
-    noSource: "NO SOURCE",
+    noSource: "No Source",
     noSourceHint: "Open a memory card or a folder to see what is on it.",
     noMatchHint: "No file matches that name, date or camera. Clear the search to see everything.",
-    clearSearch: "CLEAR SEARCH",
-    recent: "RECENT",
-    chooseSource: "CHOOSE A SOURCE",
+    clearSearch: "Clear Search",
+    recent: "Recent",
+    chooseSource: "Choose a Source",
   },
 
   /* La barra de la banda del orbe. Ninguna de las dos referencias tiene
@@ -289,76 +289,72 @@ export const STRINGS = {
    * porque el hueco disponible es el de la banda del orbe de WMP9, no el
    * de una tira propia. */
   toolbar: {
-    size: "THUMBNAIL SIZE",
+    size: "Thumbnail Size",
     small: "S",
     medium: "M",
     large: "L",
-    search: "Search media…",
-    noMatches: "NO MATCHES",
-    /* El desplegable de la derecha de la banda. El rótulo visible es
-     * siempre la vista activa, así que esto solo lo lee un lector de
-     * pantalla y el `title`. */
-    view: "CHANGE VIEW",
+    search: "Search",
+    noMatches: "No Matches",
   },
 
   /* El visor. `SPEC.md` §12 los pide en mayúsculas, como el resto de
    * rótulos de control del aparato. */
   viewer: {
-    loading: "LOADING PHOTO…",
+    loading: "Loading Photo…",
     imageError: "CyberView couldn't display this photo. Try again or move to the next photo.",
-    retry: "TRY AGAIN",
-    zoom: "PHOTO ZOOM",
-    zoomIn: "ZOOM IN (+)",
-    zoomOut: "ZOOM OUT (−)",
-    actualSize: "ACTUAL PIXELS (1)",
-    fit: "FIT",
-    fitHint: "FIT ENTIRE PHOTO (0)",
-    rotate: "ROTATE VIEW — DOES NOT CHANGE THE FILE",
-    navigator: "VISIBLE AREA OF THE PHOTO",
-    thumbnails: "THUMBNAILS",
-    showStatus: "SHOW STATUS STRIP",
-    hideStatus: "HIDE STATUS STRIP",
-    tools: "VIEWER OPTIONS",
-    keepZoom: "KEEP ZOOM BETWEEN PHOTOS",
-    picture: "PICTURE SETTINGS",
-    slideshow: "START SLIDESHOW",
-    pauseSlideshow: "PAUSE SLIDESHOW",
-    interval: "SLIDESHOW INTERVAL",
-    seconds: "SECONDS",
-    info: "PHOTO INFORMATION",
-    controls: "VIEWER CONTROLS",
-    previous: "PREVIOUS",
-    next: "NEXT",
-    close: "CLOSE",
+    retry: "Try Again",
+    zoom: "Photo Zoom",
+    zoomIn: "Zoom In (+)",
+    zoomOut: "Zoom Out (−)",
+    actualSize: "Actual Pixels (1)",
+    fit: "Fit",
+    fitHint: "Fit Entire Photo (0)",
+    rotate: "Rotate view — does not change the file",
+    navigator: "Visible area of the photo",
+    thumbnails: "Thumbnails",
+    showStatus: "Show Status Strip",
+    hideStatus: "Hide Status Strip",
+    tools: "Viewer Options",
+    keepZoom: "Keep Zoom Between Photos",
+    picture: "Picture Settings",
+    slideshow: "Start Slideshow",
+    pauseSlideshow: "Pause Slideshow",
+    interval: "Slideshow Interval",
+    seconds: "Seconds",
+    info: "Photo Information",
+    controls: "Viewer Controls",
+    previous: "Previous",
+    next: "Next",
+    close: "Close",
     /* Cuando el archivo suena pero no se ve. Lo que NO puede decir es
      * "codec" ni un número: es una frase, como manda `AGENTS.md` con los
      * errores. Lo que sí dice es que el archivo está bien y que lo que
      * falta es el descodificador de Windows, porque eso es accionable —
      * el usuario puede importarlo y verlo en otro reproductor. */
-    noPicture: "WINDOWS CAN'T SHOW THIS VIDEO'S PICTURE — AUDIO ONLY",
+    noPicture: "Windows can't show this video's picture — audio only",
     /* Mientras Windows prepara la copia que sí se puede reproducir. Dice
      * "picture" y no "converting" ni "transcoding": lo que le importa a
      * quien mira es que la imagen está en camino, no con qué se hace. */
-    preparing: "PREPARING PICTURE…",
+    preparing: "Preparing Picture…",
     /* La tarjeta tarda en contestar. No es un fallo. */
-    reading: "READING VIDEO…",
+    reading: "Reading Video…",
     /* La única salida que queda cuando pasa lo de arriba: el archivo está
      * bien y Windows sí sabe reproducirlo. Solo sale en ese caso. */
-    playInWindows: "PLAY IN WINDOWS",
+    playInWindows: "Play in Windows",
     /* Dos rótulos y no uno con estado: el botón dice a dónde lleva. */
-    fullscreen: "FULL SCREEN",
-    exitFullscreen: "EXIT FULL SCREEN",
+    fullscreen: "Full Screen",
+    exitFullscreen: "Exit Full Screen",
   },
 
   /* Las pestañas del riel. Solo las que hacen algo: una pestaña inerte
    * es la misma mentira que un botón inerte, y ya se aplicó ese criterio
    * al orbe. Son cinco, como en las dos referencias. */
   rail: {
-    all: "ALL MEDIA",
-    photos: "PHOTOS",
-    videos: "VIDEOS",
-    import: "IMPORT",
-    settings: "SETTINGS",
+    all: "All Media",
+    photos: "Photos",
+    videos: "Videos",
+    import: "Import",
+    settings: "Settings",
   },
 
   /* Ajustes. `SPEC.md` §29 pide cinco; aquí van los tres que el programa
@@ -366,179 +362,180 @@ export const STRINGS = {
    * cambia nada es peor que no tenerlo— y la organización de carpetas,
    * cuando `plan_import` acepte plantilla desde la interfaz. */
   settings: {
-    title: "SETTINGS",
-    theme: "THEME",
-    themeSystem: "SYSTEM",
-    themeLight: "LIGHT",
-    themeDark: "DARK",
-    thumbs: "THUMBNAIL SIZE",
-    destination: "IMPORT DESTINATION",
-    destinationHint: "Where COPY writes. The card is never touched.",
-    choose: "CHOOSE FOLDER",
-    unset: "NOT SET — CYBERVIEW WILL SUGGEST ONE",
+    title: "Settings",
+    theme: "Theme",
+    themeSystem: "System",
+    themeLight: "Light",
+    themeDark: "Dark",
+    thumbs: "Thumbnail Size",
+    destination: "Import Destination",
+    destinationHint: "Where Copy writes. The card is never touched.",
+    choose: "Choose Folder",
+    unset: "Not set — CyberView will suggest one",
     /* Accesibilidad, `PLAN.md` §5.2. Se llama "texto grande" y crece el
      * aparato entero, así que la pista lo dice: un texto grande dentro de
      * controles pequeños no se lee mejor, se lee apretado. */
-    largeText: "LARGE TEXT",
-    largeTextOn: "ON",
-    largeTextOff: "OFF",
-    sounds: "SOUNDS",
+    largeText: "Large Text",
+    largeTextOn: "On",
+    largeTextOff: "Off",
+    sounds: "Sounds",
     soundsHint: "When a card connects or a copy ends.",
     largeTextHint: "Scales the whole device, not just the type.",
-    cards: "WHEN A CAMERA CARD CONNECTS",
-    cardsAsk: "SHOW IT",
-    cardsOpen: "OPEN IT",
+    cards: "When a camera card connects",
+    cardsAsk: "Show It",
+    cardsOpen: "Open It",
   },
 
   /* La ficha del archivo. Dos títulos: con datos de cámara es
    * CAMERA INFORMATION, sin ellos es FILE INFORMATION. `PLAN.md` §9 —
    * no se rompe nada por no haber EXIF, solo cambia el título. */
   meta: {
-    duration: "DURATION",
-    frameRate: "FRAME RATE",
-    bitrate: "BITRATE",
-    codec: "FORMAT",
-    video: "VIDEO",
-    histogram: "HISTOGRAM",
-    noCameraConnected: "NO CAMERA CARD",
-    detectingCamera: "DETECTING CAMERA",
-    unknownCamera: "UNKNOWN CAMERA",
-    exposure: "EXPOSURE",
-    path: "PATH",
-    format: "FORMAT",
-    modified: "MODIFIED",
+    duration: "Duration",
+    frameRate: "Frame Rate",
+    bitrate: "Bitrate",
+    codec: "Format",
+    video: "Video",
+    histogram: "Histogram",
+    noCameraConnected: "No Camera Card",
+    detectingCamera: "Detecting Camera",
+    unknownCamera: "Unknown Camera",
+    exposure: "Exposure",
+    path: "Path",
+    format: "Format",
+    modified: "Modified",
     /* El panel esta siempre, asi que tiene que saber decir que todavia
      * no hay nada elegido. */
-    noSelection: "NO FILE SELECTED",
+    noSelection: "No File Selected",
     /* Serigrafiado en el chasis sobre el panel, como en la referencia. */
-    card: "CARD INFO",
-    hideCardInfo: "HIDE CARD INFO",
-    showCardInfo: "SHOW CARD INFO",
-    camera: "CAMERA:",
-    capture: "CAPTURE",
-    lens: "LENS",
-    compensation: "EXPOSURE COMP.",
-    whiteBalance: "WHITE BALANCE",
-    metering: "METERING",
-    flash: "FLASH",
-    focalEquivalent: "35 MM EQUIV.",
-    file: "FILE INFORMATION",
-    empty: "NO FILE SELECTED",
+    card: "Card Info",
+    hideCardInfo: "Hide Card Info",
+    showCardInfo: "Show Card Info",
+    camera: "Camera",
+    capture: "Capture",
+    lens: "Lens",
+    compensation: "Exposure Comp.",
+    whiteBalance: "White Balance",
+    metering: "Metering",
+    flash: "Flash",
+    focalEquivalent: "35 mm Equiv.",
+    file: "File Information",
+    empty: "No File Selected",
     iso: "ISO",
-    shutter: "SHUTTER",
-    aperture: "APERTURE",
-    focal: "FOCAL",
-    resolution: "RESOLUTION",
-    size: "SIZE",
-    date: "DATE",
-    time: "TIME",
+    shutter: "Shutter",
+    aperture: "Aperture",
+    focal: "Focal",
+    resolution: "Resolution",
+    size: "Size",
+    date: "Date",
+    time: "Time",
   },
 
   /* Tools → Diagnostics. `SPEC.md` §28 lo llama "technical diagnostics
    * may exist separately": es el sitio donde vive el detalle que el
    * mensaje amable esconde, no un segundo mensaje de error. */
   diagnostics: {
-    title: "DIAGNOSTICS",
-    source: "SOURCE",
-    scanned: "FILES SCANNED",
-    skipped: "ENTRIES SKIPPED",
-    camera: "CAMERA",
-    none: "NOTHING TO REPORT",
+    title: "Diagnostics",
+    source: "Source",
+    scanned: "Files Scanned",
+    skipped: "Entries Skipped",
+    camera: "Camera",
+    none: "Nothing to Report",
     noneHint: "Diagnostics fill in after a scan.",
     /* Los códigos que llegan por `scan:error`. La frase humana se queda
      * en Rust; aquí va el código, que es lo que sirve para buscar. */
-    entries: "SKIPPED ENTRIES",
+    entries: "Skipped Entries",
   },
 
   /* Help → About. */
   about: {
-    title: "ABOUT",
+    title: "About",
     name: "CyberView",
-    version: "VERSION",
+    version: "Version",
     purpose: "View and import photos and videos from a camera card.",
     guarantee: "The card is read-only. CyberView copies from it and never writes to it.",
     copyright: "© 2026 Samuel Mena",
+    icons: "Icons: Fluent by Microsoft (MIT). Cameras: Oxygen by KDE and Crystal by Everaldo Coelho (LGPL), MATE (CC BY-SA 3.0).",
   },
 
   /* Tools → Cache. `SPEC.md` §21 y §26. */
   cache: {
-    title: "CACHE",
-    thumbs: "THUMBNAILS",
-    budget: "BUDGET",
-    clear: "EMPTY CACHE",
-    clearing: "EMPTYING…",
+    title: "Cache",
+    thumbs: "Thumbnails",
+    budget: "Budget",
+    clear: "Empty Cache",
+    clearing: "Emptying…",
     hint: "Thumbnails are regenerated as needed. Emptying frees space and costs nothing but time.",
   },
 
   /* La importación. Fase 1: se enseña lo que VA a pasar, y solo
    * después se escribe. `PLAN.md` §10. */
   import: {
-    planning: "PREPARING IMPORT PLAN…",
-    chosen: "SELECTED",
-    folders: "FOLDERS",
+    planning: "Preparing Import Plan…",
+    chosen: "Selected",
+    folders: "Folders",
     layouts: {
-      "{year}/{month}/{type}": "YEAR / MONTH / TYPE",
-      "{year}/{date}": "YEAR / DAY",
-      "{date}": "DAY",
-      "{camera}/{date}": "CAMERA / DAY",
-      "{type}": "PHOTOS AND VIDEOS",
+      "{year}/{month}/{type}": "Year / Month / Type",
+      "{year}/{date}": "Year / Day",
+      "{date}": "Day",
+      "{camera}/{date}": "Camera / Day",
+      "{type}": "Photos and Videos",
     },
-    check: "CHECK EVERY COPY",
-    dated: "DATE IN FILE NAMES",
+    check: "Check Every Copy",
+    dated: "Date in File Names",
     datedHint: "2012-09-13 DSC00003.JPG",
-    checked: "EVERY COPY WAS COMPARED WITH THE CARD",
-    openFolder: "OPEN FOLDER",
-    reading: "READING",
-    omitted: "SKIPPED",
-    noSpace: "NOT ENOUGH SPACE ON THIS DRIVE",
-    needed: "NEEDED",
-    free: "FREE",
-    title: "IMPORT PLAN",
-    destination: "DESTINATION",
-    change: "CHANGE",
-    back: "BACK",
+    checked: "Every copy was compared with the card",
+    openFolder: "Open Folder",
+    reading: "Reading",
+    omitted: "Skipped",
+    noSpace: "Not enough space on this drive",
+    needed: "Needed",
+    free: "Free",
+    title: "Import Plan",
+    destination: "Destination",
+    change: "Change",
+    back: "Back",
     /* No dice "IMPORT NOW" porque todavía no se puede: el comando que
      * escribe no existe. Mentir en un botón de esta operación sería
      * especialmente feo. */
-    start: "COPY",
-    cancel: "CANCEL",
-    copying: "COPYING",
-    left: "LEFT",
-    done: "IMPORT COMPLETE",
-    stopped: "IMPORT CANCELLED",
+    start: "Copy",
+    cancel: "Cancel",
+    copying: "Copying",
+    left: "Left",
+    done: "Import Complete",
+    stopped: "Import Cancelled",
     /* El final feliz: la cifra va encima, en grande. */
-    safe: "PHOTOS AND VIDEOS ARE SAFE ON THIS COMPUTER",
-    safeOne: "FILE IS SAFE ON THIS COMPUTER",
-    finish: "DONE",
+    safe: "Photos and videos are safe on this computer",
+    safeOne: "File is safe on this computer",
+    finish: "Done",
     /* Las tres resoluciones de `PLAN.md` §10. Se resuelven EN la fila,
      * no en un modal: con 40 conflictos esto es una tabla de trabajo, y
      * un modal taparía justo lo que hay que juzgar. */
-    skip: "SKIP",
-    replace: "REPLACE",
-    keepBoth: "KEEP BOTH",
+    skip: "Skip",
+    replace: "Replace",
+    keepBoth: "Keep Both",
     /* El nivel 3 de duplicados, `PLAN.md` §11.
      *
      * `sameQuick` es el que más cuidado pide: para un vídeo grande solo
      * se leen las dos puntas, y llamarlo "idéntico" a secas sería
      * prometer lo que no se ha mirado. */
-    verify: "VERIFY",
-    verifying: "CHECKING…",
-    same: "SAME FILE",
-    sameQuick: "SAME (QUICK CHECK)",
-    different: "DIFFERENT",
-    applyAll: "APPLY TO ALL CONFLICTS",
-    copied: "COPIED",
-    failed: "FAILED",
-    unresolved: "UNRESOLVED CONFLICTS ARE SKIPPED",
-    newFiles: "NEW",
-    conflicts: "CONFLICTS",
-    duplicates: "ALREADY IMPORTED",
-    skipped: "UNREADABLE",
-    toCopy: "TO COPY",
-    empty: "NOTHING TO IMPORT",
-    statusNew: "NEW",
-    statusConflict: "CONFLICT",
-    statusDuplicate: "ALREADY THERE",
+    verify: "Verify",
+    verifying: "Checking…",
+    same: "Same File",
+    sameQuick: "Same (Quick Check)",
+    different: "Different",
+    applyAll: "Apply to All Conflicts",
+    copied: "Copied",
+    failed: "Failed",
+    unresolved: "Unresolved Conflicts Are Skipped",
+    newFiles: "New",
+    conflicts: "Conflicts",
+    duplicates: "Already Imported",
+    skipped: "Unreadable",
+    toCopy: "To Copy",
+    empty: "Nothing to Import",
+    statusNew: "New",
+    statusConflict: "Conflict",
+    statusDuplicate: "Already There",
   },
 
   /* La franja de estado y el transporte, al pie del chasis. En la
@@ -548,45 +545,45 @@ export const STRINGS = {
     /* El botón redondo del pie. Con un vídeo abierto en el visor manda
      * sobre él; sin nada que reproducir va deshabilitado, con su nombre
      * puesto. */
-    play: "PLAY",
-    pause: "PAUSE",
-    seek: "SEEK",
+    play: "Play",
+    pause: "Pause",
+    seek: "Seek",
     /* Paro, que no es pausa: vuelve al principio. Dos rótulos para dos
      * botones, porque son dos cosas distintas. */
-    stop: "STOP",
+    stop: "Stop",
     /* Anterior y siguiente son de ARCHIVO, no de pista: no hay lista de
      * reproducción, hay una tarjeta. El rótulo lo dice para que no se
      * confundan con los saltos de aquí abajo, que sí son dentro del
      * vídeo — son lo único que un lector de pantalla va a encontrar. */
-    previousFile: "PREVIOUS FILE",
-    nextFile: "NEXT FILE",
-    rewind: "BACK 10 SECONDS",
-    forward: "FORWARD 10 SECONDS",
+    previousFile: "Previous File",
+    nextFile: "Next File",
+    rewind: "Back 10 Seconds",
+    forward: "Forward 10 Seconds",
     /* El mando del volumen. El del altavoz dice lo que VA a hacer, no en
      * qué estado está: un botón rotulado PAUSE mientras está en pausa es
      * el error clásico de esta fila. */
-    volume: "VOLUME",
-    mute: "MUTE",
-    unmute: "UNMUTE",
-    playing: "PLAYING",
-    paused: "PAUSED",
+    volume: "Volume",
+    mute: "Mute",
+    unmute: "Unmute",
+    playing: "Playing",
+    paused: "Paused",
     /* Mientras Windows prepara la copia reproducible de un vídeo que el
      * navegador no sabe decodificar. Va por delante de PLAYING en el pie
      * porque es lo que el aparato está haciendo AHORA. */
-    preparing: "PREPARING PICTURE",
-    idle: "NO SOURCE",
-    photos: "PHOTOS",
-    videos: "VIDEOS",
-    total: "TOTAL",
+    preparing: "Preparing Picture",
+    idle: "No Source",
+    photos: "Photos",
+    videos: "Videos",
+    total: "Total",
   },
 
   /* Rótulos de lectura. Van en un pozo, en monoespaciada, alineados a la
    * derecha — son valores técnicos, no prosa. */
   readout: {
-    files: "FILES",
-    folders: "FOLDERS",
-    size: "SIZE",
-    skipped: "SKIPPED",
+    files: "Files",
+    folders: "Folders",
+    size: "Size",
+    skipped: "Skipped",
   },
 } as const;
 

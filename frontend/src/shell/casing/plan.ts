@@ -6,7 +6,7 @@
  * cambiar qué depende de qué, este archivo. */
 
 import type { WindowMode } from "../../types/window";
-import { FULL, MIN, SHARED, SILHOUETTE } from "./measures";
+import { FULL, MIN, PLATES, PROFILE, SHARED, SILHOUETTE } from "./measures";
 import { transportBounds, type CasingSize } from "./silhouette";
 
 export interface Rect {
@@ -23,6 +23,7 @@ export const SLOTS = [
   "menu",
   "orb",
   "toolbar",
+  "search",
   "tiles",
   "rail",
   "stage",
@@ -34,15 +35,23 @@ export const SLOTS = [
 
 export type SlotName = (typeof SLOTS)[number];
 
+/** `radius` es el de sus esquinas derechas: redondas con el panel, y
+ * cuadradas cuando el centro llega hasta ellas. */
+export type Screen = Rect & { radius: number };
+
 export interface CasingPlan {
   /** Un hueco que no existe en este modo, o que está cerrado, no sale. */
   slots: Partial<Record<SlotName, Rect>>;
+  /** El marco negro que rodea centro, panel y estado; solo a tamaño completo. */
+  screen?: Screen;
   /** Cuánto baja la primera pestaña del riel para quedar junto a su icono. */
   railInset: number;
   /** Alto de la fila de controles de la barra, y cuánto baja en ella el
    *  grupo del pomo: en la ventana pequeña la barra es más honda ahí. */
   transportRow: number;
   transportDrop: number;
+  /** Alto de la fila del tiempo si va aparte, encima de los mandos. */
+  seekRow: number;
 }
 
 export interface CasingRequest extends CasingSize {
@@ -73,30 +82,38 @@ export function planCasing(request: CasingRequest): CasingPlan {
   return request.mode === "min" ? planMin(request) : planFull(request);
 }
 
-/** Riel, centro, panel y estado: igual en los dos modos salvo las medidas. */
+/** Riel, centro, panel y estado: igual en los dos modos salvo las medidas.
+ * Con `joined` los tres últimos comparten marco y acaban a la vez. */
 function planBody(
   request: CasingRequest,
-  at: { left: number; top: number; rail: number; lip: number; transport: number; statusTuck: number },
+  at: { left: number; right: number; top: number; rail: number; lip: number; transport: number; joined: boolean },
 ) {
   const place = pinned(request);
-  const { side, edge, readout, bodyGap } = SHARED;
-  const stageLeft = at.left + SHARED.railLeft + at.rail + SHARED.stageGap;
-  const bar = at.lip + at.transport;
-  const foot = bar + bodyGap;
+  const { side, gap } = SHARED;
+  /* Con marco común, lo de dentro va a `pad` de él y a 2 entre sí. */
+  const pad = at.joined ? FULL.screen.pad : 0;
+  const between = at.joined ? 2 : gap;
+  const right = at.right + pad;
+  const stageLeft = at.left + at.rail + gap + pad;
+  const foot = at.lip + at.transport + gap + pad;
+  const raised = foot + SHARED.readout + (at.joined ? 0 : gap);
 
   return {
-    rail: place({ left: at.left + SHARED.railLeft, width: at.rail, top: at.top, bottom: foot + readout }),
+    rail: place({ left: at.left, width: at.rail, top: at.top - pad, bottom: raised }),
     stage: place({
       left: stageLeft,
-      right: request.side ? side.width + side.right + side.gap : edge,
+      right: request.side ? right + side + between : right,
       top: at.top,
-      bottom: request.readout ? foot + readout : foot,
+      bottom: request.readout ? raised : foot,
     }),
     ...(request.side && {
-      side: place({ right: side.right, width: side.width, top: at.top + side.top, bottom: foot + readout }),
+      side: place({
+        right, width: side, top: at.top,
+        bottom: request.readout ? raised : foot,
+      }),
     }),
     ...(request.readout && {
-      status: place({ left: stageLeft, right: edge, bottom: bar - at.statusTuck, height: readout }),
+      status: place({ left: stageLeft, right, bottom: foot, height: SHARED.readout - (at.joined ? 2 : 0) }),
     }),
   };
 }
@@ -113,7 +130,7 @@ function planMin(request: CasingRequest): CasingPlan {
   return {
     slots: {
       windowButtons: place({ ...MIN.windowButtons, ...SHARED.windowButtons }),
-      orb: place({ left: wing + SHARED.orb.left, top: MIN.orbTop, width: SHARED.orb.size, height: SHARED.orb.size }),
+      orb: place({ left: wing + SHARED.orb.ring, top: MIN.orbTop, width: SHARED.orb.size, height: SHARED.orb.size }),
       tiles: place({
         left: wing - tiles.size,
         top: tilesTop,
@@ -121,30 +138,48 @@ function planMin(request: CasingRequest): CasingPlan {
         height: tiles.count * SHARED.tabPitch - (SHARED.tabPitch - tiles.size),
       }),
       ...planBody(request, {
-        left: wing,
+        left: wing + SHARED.gap,
+        right: SHARED.gap,
         top: MIN.bodyTop,
         rail: MIN.rail,
         lip: MIN.lip,
         transport: MIN.transport,
-        statusTuck: MIN.statusTuck,
+        joined: false,
       }),
       transport: { x: bar.x, y: bar.y, width: bar.width, height: bar.height },
+      search: place(MIN.search),
       brand: place({
-        left: wing + SHARED.railLeft + (MIN.rail - brand.width) / 2,
         ...brand,
+        left: wing + (PROFILE.sweepOffsetX + PROFILE.plateFootX - brand.width) / 2,
+        top: (PROFILE.sweepTopY + SILHOUETTE.plateY - PROFILE.sweepOffsetY - brand.height) / 2,
       }),
     },
     railInset: (tilesTop - MIN.bodyTop - (SHARED.tabPitch - tiles.size) / 2) * unit,
     transportRow: bar.thinHeight,
     transportDrop: (bar.height - bar.thinHeight) / 2,
+    seekRow: 0,
   };
 }
 
 function planFull(request: CasingRequest): CasingPlan {
   const place = pinned(request);
-  const { orb, toolbar } = SHARED;
+  const { orb, toolbar, gap } = SHARED;
   const bands = FULL.title + FULL.menu;
   const buttons = SHARED.windowButtons;
+  const { pad } = FULL.screen;
+  /* La placa asoma un poco dentro de la ventana: el aire se cuenta desde ella. */
+  const outer = PLATES.margin + gap;
+  const body = planBody(request, {
+    left: outer,
+    right: outer,
+    top: bands + FULL.orbRow,
+    rail: FULL.rail,
+    lip: FULL.lip,
+    transport: FULL.transport,
+    joined: true,
+  });
+  const screenLeft = outer + FULL.rail + gap;
+  const railFoot = FULL.lip + FULL.transport + gap + pad + SHARED.readout;
 
   return {
     slots: {
@@ -155,25 +190,34 @@ function planFull(request: CasingRequest): CasingPlan {
         top: (FULL.title - buttons.height) / 2,
       }),
       menu: place({ left: 0, right: 0, top: FULL.title, height: FULL.menu }),
-      orb: place({ left: orb.left, top: bands + FULL.orbTop, width: orb.size, height: orb.size }),
+      orb: place({ left: outer, top: bands + FULL.orbTop, width: orb.size, height: orb.size }),
       toolbar: place({
-        left: orb.left + orb.size + toolbar.gap,
-        right: SHARED.edge,
-        top: bands + toolbar.top,
+        left: outer + orb.size + toolbar.gap,
+        right: PLATES.shoulderFrom,
+        top: bands + FULL.toolbarTop,
         height: toolbar.height,
       }),
-      ...planBody(request, {
-        left: 0,
-        top: bands + SHARED.orbRow,
-        rail: FULL.rail,
-        lip: FULL.lip,
-        transport: FULL.transport,
-        statusTuck: 0,
+      search: place({ ...FULL.search, top: bands + FULL.search.top }),
+      ...body,
+      transport: place({ left: screenLeft, right: outer, bottom: FULL.lip, height: FULL.transport }),
+      brand: place({
+        ...FULL.brand,
+        left: (screenLeft - PLATES.footGap + PLATES.margin - FULL.brand.width) / 2,
+        bottom: (railFoot - PLATES.sweepGap + PLATES.margin - FULL.brand.height) / 2,
       }),
-      transport: place({ left: 0, right: 0, bottom: FULL.lip, height: FULL.transport }),
+    },
+    screen: {
+      ...place({
+        left: screenLeft,
+        right: outer,
+        top: bands + FULL.orbRow - pad,
+        bottom: FULL.lip + FULL.transport + gap,
+      }),
+      radius: request.side ? FULL.screen.radius * request.unit : 0,
     },
     railInset: 0,
-    transportRow: FULL.transport * request.unit,
-    transportDrop: 0,
+    transportRow: PLATES.thin * request.unit,
+    transportDrop: (FULL.transport - PLATES.thin + PLATES.seekRow - 6) / 2 * request.unit,
+    seekRow: PLATES.seekRow * request.unit,
   };
 }

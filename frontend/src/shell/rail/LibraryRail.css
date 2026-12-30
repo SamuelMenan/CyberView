@@ -9,8 +9,11 @@
    * icono; a tamaño completo, nada. */
   padding-top: var(--slot-inset);
   background: var(--cv-rail-grad);
-  /* Excepción al `border-radius: 0`: redondeado solo por la izquierda. */
+  box-shadow: inset 0 1px 1px var(--cv-spec), inset 1px 0 1px var(--cv-spec);
+  /* Redondo por fuera, siguiendo a la carcasa; cuadrado junto al centro. */
   border-radius: var(--cv-radius-chrome) 0 0 var(--cv-radius-chrome);
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .rail-tab {
@@ -22,11 +25,12 @@
   gap: calc(6 * var(--cv-u));
   width: 100%;
   height: var(--casing-pitch);
-  padding-left: calc(8 * var(--cv-u));
+  padding-left: calc(7 * var(--cv-u));
   border: 0;
   background: none;
   font-family: inherit;
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-rail);
+  font-weight: 600;
   text-align: left;
   color: var(--cv-ink);
   cursor: default;
@@ -35,11 +39,26 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color var(--cv-move), background-color 160ms ease-out;
+  transition: color var(--cv-move);
 }
 
-/* Al pasar por la pestaña o por su icono se ilumina la fila entera. */
-.rail-tab[data-over]:not(:disabled, [aria-current]) {
+/* Sin iconos dentro, el rótulo va centrado en su gota. */
+.rail-tab:not(:has(.rail-icon)) {
+  justify-content: center;
+  padding: 0;
+}
+
+/* Al pasar por la pestaña o por su icono se ilumina la fila: la misma gota
+ * que marca la elegida, en claro. */
+.rail-tab::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(1.5 * var(--cv-u)) calc(2 * var(--cv-u));
+  border-radius: calc(6 * var(--cv-u));
+  transition: background-color 160ms ease-out;
+}
+.rail-tab[data-over]:not(:disabled, [aria-current])::before {
   background-color: color-mix(in srgb, var(--cv-panel) 16%, transparent);
 }
 
@@ -53,7 +72,15 @@
   inset-inline: 0;
   top: var(--rail-top);
   bottom: calc(100% - var(--rail-top) - var(--casing-pitch));
-  background: var(--cv-panel);
+  background: var(--cv-drop);
+  box-shadow: var(--cv-rim);
+  border-radius: calc(6 * var(--cv-u));
+}
+
+/* Una gota dentro de la fila, no la fila entera. */
+.rail > .rail-mark {
+  inset-inline: calc(2 * var(--cv-u));
+  margin-block: calc(1.5 * var(--cv-u));
 }
 
 /* El borde de delante llega antes que el de atrás. */
@@ -78,7 +105,6 @@
  * y en VIDEOS o en SETTINGS parecían elegidas dos pestañas. */
 .rail-tab.is-active {
   color: var(--cv-ink-on-select);
-  font-weight: 700;
 }
 
 .rail-tab:focus-visible {
@@ -86,97 +112,76 @@
   outline-offset: calc(-3 * var(--cv-u));
 }
 
-/* El icono dentro de la fila. Es la misma pieza que la de la columna, en
- * otro sitio: carcasa, no interior. */
+/* El icono dentro de la fila. */
 .rail-icon {
   flex: 0 0 auto;
-  width: calc(14 * var(--cv-u));
-  height: calc(14 * var(--cv-u));
-  border-radius: calc(2 * var(--cv-u));
-  border: var(--cv-hairline) solid var(--cv-shell-edge);
-  background: var(--cv-gloss), var(--cv-tile-grad);
-  display: grid;
-  place-items: center;
-  color: var(--cv-tile-ink);
+  width: calc(18 * var(--cv-u));
+  height: calc(18 * var(--cv-u));
 }
 
-.rail-icon > svg {
-  display: block;
-  width: 70%;
-  height: 70%;
-}
-
+/* La cámara: el pie del riel, con su cabecera y su fondo hasta la esquina.
+ * Así pertenece a la caja y no queda suelta sobre ella. */
 .rail-camera {
   flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
-  margin: auto 0 var(--cv-grid);
+  margin-top: auto;
+  padding-bottom: calc(8 * var(--cv-u));
+  background: var(--cv-rail-foot);
 }
 
-.rail-camera-title,
-.rail-camera-model {
-  color: var(--cv-ink);
-  overflow-wrap: anywhere;
-  white-space: normal;
-  text-align: center;
-  font-size: var(--cv-fs-tech);
-  line-height: var(--cv-lh-tech);
-}
 .rail-camera-title {
-  display: flex;
-  align-items: center;
+  display: grid;
+  place-items: center;
+  height: calc(20 * var(--cv-u));
   margin-bottom: calc(8 * var(--cv-u));
-  text-align: left;
+  border-block: var(--cv-hairline) solid var(--cv-rail-line);
+  background: var(--cv-rail-foot);
+  color: var(--cv-ink);
   font-size: var(--cv-fs-ui);
-  letter-spacing: 0;
+  font-weight: 600;
 }
+
 .rail-camera-device {
   display: grid;
   justify-items: center;
-  gap: var(--cv-grid);
   margin-bottom: var(--cv-grid-2);
   padding: 0 var(--cv-grid);
 }
-.rail-camera-icon {
-  width: calc(32 * var(--cv-u));
-  height: var(--casing-pitch);
-  color: var(--cv-tile-ink);
-}
-
 .rail-camera-device:last-child {
   margin-bottom: 0;
 }
 
-.rail .rail-section-title {
-  width: 100%;
-  height: var(--casing-pitch);
-  flex-shrink: 0;
-  background: var(--cv-panel);
-  color: var(--cv-ink-on-select);
-  font-weight: 700;
-  padding: 0 0 0 calc(8 * var(--cv-u));
+.rail-camera-icon {
+  /* Al saberse el modelo, la suya entra en el sitio de la otra. */
+  animation: settle var(--cv-press);
+  width: calc(46 * var(--cv-u));
+  height: calc(46 * var(--cv-u));
 }
 
-/* Apagada: texto GRABADO, no gris con opacidad.
- *
- * Es la misma receta que `.cv-engraved` y `.cv-field:disabled` de
- * chrome.css, y se repite aquí en vez de componer la clase porque la
- * pestaña la construye el riel y no el kit. El grabado funciona porque el
- * riel es casi blanco: sombra un píxel abajo-derecha en el highlight, y
- * el texto se hunde en la superficie en vez de desteñirse.
- *
- * `VISUAL.md` §6: deshabilitado da 1.97:1 y es correcto — WCAG 1.4.3
- * exceptúa los controles deshabilitados. Lo que no vale es usar esto para
- * texto secundario vivo.
- *
- * Y el icono se apaga con él: una teja a todo color junto a un rótulo
- * grabado se lee como que la fila está a medias, no apagada. */
+.rail-camera-make,
+.rail-camera-model {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+  line-height: var(--cv-lh-ui);
+}
+.rail-camera-make {
+  color: var(--cv-ink-dim);
+  font-size: var(--cv-fs-tech);
+}
+.rail-camera-model {
+  color: var(--cv-ink);
+  font-size: var(--cv-fs-ui);
+  font-weight: 600;
+}
+
+/* Apagada: la tinta de siempre, más floja. Grabada no se leía sobre el
+ * cristal en oscuro. */
 .rail-tab:disabled {
-  color: var(--cv-shadow);
-  text-shadow: 1px 1px 0 var(--cv-hilite);
+  color: color-mix(in srgb, var(--cv-ink) 48%, transparent);
 }
 
 .rail-tab:disabled .rail-icon {
-  filter: grayscale(1);
   opacity: 0.55;
 }

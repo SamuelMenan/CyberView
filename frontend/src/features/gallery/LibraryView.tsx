@@ -72,7 +72,11 @@ export default function LibraryView() {
     }
     restored.current = true;
     if (previous?.key === contextKey) {
-      const frame = requestAnimationFrame(() => virtualizer.scrollElement?.querySelector<HTMLElement>('.cell[aria-pressed="true"]')?.focus({ preventScroll: true }));
+      const frame = requestAnimationFrame(() => {
+        /* Quien viene escribiendo en el buscador sigue escribiendo. */
+        if (document.activeElement instanceof HTMLInputElement) return;
+        virtualizer.scrollElement?.querySelector<HTMLElement>('.cell[aria-pressed="true"]')?.focus({ preventScroll: true });
+      });
       return () => cancelAnimationFrame(frame);
     }
   }, [virtualizer, columns, rows, width, contextKey, items, selectedId]);
@@ -162,7 +166,7 @@ export default function LibraryView() {
           {root === null && <SourceArt />}
           <p className="cv-empty-title">{empty.title}</p>
           <p className="cv-empty-sub">{empty.hint}</p>
-          {empty.action && <button type="button" className="cv-btn cv-out" onClick={empty.action.run}>{empty.action.label}</button>}
+          {empty.action && <button type="button" className="cv-btn" onClick={empty.action.run}>{empty.action.label}</button>}
         </div>
       </div>
     );

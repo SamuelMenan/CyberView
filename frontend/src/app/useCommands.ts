@@ -57,11 +57,7 @@ function useProgramCommands(): Commands {
       viewAll: { run: () => setFilter("all") },
       viewPhotos: { run: () => setFilter("image") },
       viewVideos: { run: () => setFilter("video") },
-      find: when(hasMedia, () => {
-        const field = document.querySelector<HTMLInputElement>('input[type="search"]');
-        if (field) field.focus();
-        else useUi.getState().setFinding(true);
-      }),
+      find: when(hasMedia, () => document.querySelector<HTMLInputElement>('input[type="search"]')?.select()),
       fullSize: { run: useWindow.getState().enterFull },
       alwaysOnTop: { checked: alwaysOnTop, run: () => useSettings.getState().change({ alwaysOnTop: !alwaysOnTop }) },
       settings: { run: () => setView("settings") },
