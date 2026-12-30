@@ -20,7 +20,7 @@
 }
 
 .import-title {
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   color: var(--cv-osd);
 }
 
@@ -41,7 +41,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }
 
@@ -107,7 +107,7 @@
 
 .import-safe {
   font-family: var(--cv-font-tech);
-  font-size: calc(30 * var(--cv-u));
+  font-size: var(--cv-fs-count);
   line-height: 1;
   color: var(--cv-phosphor);
   animation: settle var(--cv-press) 260ms backwards;
@@ -135,12 +135,12 @@
  * ser largo y por tanto el que cede. */
 .plan-row {
   display: grid;
-  grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 10em) minmax(0, 1fr) auto auto;
   gap: var(--cv-grid-3);
   align-items: baseline;
   padding: var(--cv-grid) var(--cv-grid-2);
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-ink-stage);
 }
 
@@ -206,9 +206,10 @@
 /* La barra se lleva el sitio que sobra; el botón y la lectura, el suyo.
  * `.cv-progress` ya trae `flex: 1 1 auto`, así que aquí solo se fijan
  * los que NO crecen — sin esto la lectura de bytes se encoge al cambiar
- * de "1.2 MB" a "340.5 MB" y el texto baila mientras copia. */
+ * de "1.2 MB" a "340.5 MB" y el texto baila mientras copia. El resultado
+ * final sí cede: si no cabe, pasa a dos líneas en vez de cortarse. */
 .import-foot > button,
-.import-foot > .import-status {
+.import-foot > .import-status.is-running {
   flex: 0 0 auto;
 }
 
@@ -220,7 +221,7 @@
 .import-note,
 .import-status {
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }
 
@@ -230,6 +231,7 @@
 
 /* El resultado se asienta: es la confirmación. */
 .import-status {
+  text-wrap: balance;
   animation: settle var(--cv-press);
 }
 
@@ -297,7 +299,7 @@
 
 /* La fila en conflicto necesita más sitio para los tres controles. */
 .plan-row.is-conflict {
-  grid-template-columns: minmax(0, 12em) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 10em) minmax(0, 1fr) auto auto;
 }
 
 .plan-opt {
@@ -306,7 +308,7 @@
 
 /* En la pequeña no caben al lado del nombre: van debajo. */
 [data-mode="min"] .plan-row.is-conflict {
-  grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 10em) minmax(0, 1fr) auto;
 }
 
 [data-mode="min"] .plan-row.is-conflict > .plan-choice {
@@ -326,7 +328,7 @@
 
 .plan-verdict {
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }
 
@@ -357,7 +359,7 @@
   height: calc(17 * var(--cv-u));
   padding: 0 var(--cv-grid);
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   background: var(--cv-well);
   color: var(--cv-osd);
 }
@@ -395,6 +397,6 @@
 }
 
 .import-checked {
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-phosphor);
 }

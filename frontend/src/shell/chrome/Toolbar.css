@@ -36,7 +36,7 @@
   width: var(--seg-step);
   padding: 0;
   border-radius: var(--cv-radius-round);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-ink);
   transition: color var(--cv-press), scale var(--cv-press);
 }

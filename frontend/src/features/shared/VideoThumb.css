@@ -54,6 +54,6 @@
  * tira parecería un fallo en vez de una respuesta. */
 .video-strip-ext {
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-small);
   letter-spacing: 0.06em;
 }

@@ -89,14 +89,14 @@
   background: var(--cv-stage);
   color: var(--cv-osd);
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   text-align: right;
 }
 .photo-resolution {
   margin-left: auto;
   color: var(--cv-osd);
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   text-align: right;
   white-space: nowrap;
 }
@@ -117,7 +117,7 @@
   box-shadow: var(--cv-rim);
 }
 .viewer-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cv-osd); font-size: var(--cv-fs-ui); }
-.viewer-count { flex: 0 0 auto; color: var(--cv-osd); font-family: var(--cv-font-tech); font-size: var(--cv-fs-tech); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.viewer-count { flex: 0 0 auto; color: var(--cv-osd); font-family: var(--cv-font-tech); font-size: var(--cv-fs-ui); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .viewer-controls .viewer-name { min-width: calc(100 * var(--cv-u)); max-width: calc(170 * var(--cv-u)); padding-left: var(--cv-grid-2); }
 .viewer-stage-key { flex: 0 0 auto; width: calc(16 * var(--cv-u)); height: calc(16 * var(--cv-u)); display: grid; place-items: center; padding: 0; cursor: default; }
 .viewer-controls .viewer-stage-key:last-child { margin-right: calc(2 * var(--cv-u)); }
@@ -143,9 +143,9 @@
 .viewer.is-quiet .photo-viewport { cursor: none; }
 .viewer:focus { outline: none; }
 .viewer-menu { max-width: calc(100vw - 8 * var(--cv-u)); }
-.viewer-menu-label { padding: var(--cv-grid) var(--cv-grid-2); font-size: var(--cv-fs-tech); color: var(--cv-ink-dim); }
+.viewer-menu-label { padding: var(--cv-grid) var(--cv-grid-2); font-size: var(--cv-fs-ui); color: var(--cv-ink-dim); }
 .viewer-menu [data-disabled] { opacity: 0.5; }
-.viewer-info { position: absolute; z-index: var(--cv-z-readout); top: var(--cv-grid-2); right: var(--cv-grid-2); max-width: 75%; padding: var(--cv-grid-2); background: transparent; color: var(--cv-osd); font-family: var(--cv-font-tech); font-size: var(--cv-fs-tech); text-align: right; pointer-events: none; }
+.viewer-info { position: absolute; z-index: var(--cv-z-readout); top: var(--cv-grid-2); right: var(--cv-grid-2); max-width: 75%; padding: var(--cv-grid-2); background: transparent; color: var(--cv-osd); font-family: var(--cv-font-tech); font-size: var(--cv-fs-ui); text-align: right; pointer-events: none; }
 .photo-message, .viewer-notice { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: var(--cv-grid-3); color: var(--cv-osd); font-size: var(--cv-fs-ui); text-align: center; }
 .viewer-notice { inset: var(--cv-grid-2) auto auto 50%; transform: translateX(-50%); width: max-content; max-width: 85%; background: var(--cv-band); }
 .photo-map { position: absolute; bottom: calc(24 * var(--cv-u)); right: var(--cv-grid-2); width: calc(36 * var(--cv-u)); max-height: calc(40 * var(--cv-u)); background: var(--cv-stage); pointer-events: none; }
@@ -159,7 +159,7 @@
 .viewer-thumb { position: absolute; top: calc(2 * var(--cv-u)); height: calc(100% - 4 * var(--cv-u)); padding: var(--cv-u); background: var(--cv-stage); color: var(--cv-osd); overflow: hidden; }
 button.viewer-thumb:active { padding: var(--cv-u); }
 .viewer-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.viewer-thumb span { position: absolute; bottom: 1px; right: 1px; min-width: calc(10 * var(--cv-u)); padding: var(--cv-u); background: var(--cv-stage); font-family: var(--cv-font-tech); font-size: max(10px, var(--cv-fs-tech)); text-align: right; }
+.viewer-thumb span { position: absolute; bottom: 1px; right: 1px; min-width: calc(10 * var(--cv-u)); padding: var(--cv-u); background: var(--cv-stage); font-family: var(--cv-font-tech); font-size: var(--cv-fs-small); text-align: right; }
 .viewer-thumb.is-selected span { color: var(--cv-active); }
 .viewer-thumb.is-selected { outline: 1px solid var(--cv-active); outline-offset: -3px; }
 /* Los dos cortes van en píxeles: una consulta de contenedor no admite

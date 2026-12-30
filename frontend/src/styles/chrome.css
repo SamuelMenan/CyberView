@@ -152,13 +152,13 @@
 }
 
 .cv-well-key {
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-ink-stage);
 }
 
 .cv-well-val {
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--cv-osd);
@@ -260,7 +260,7 @@
 
 .cv-empty-title {
   margin: 0;
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   font-weight: 600;
   color: var(--cv-osd);
 }

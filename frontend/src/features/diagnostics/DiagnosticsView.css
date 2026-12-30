@@ -14,13 +14,13 @@
   background: var(--cv-stage);
 }
 
-.diag-title,
-.diag-sub {
-  font-size: var(--cv-fs-ui);
+.diag-title {
+  font-size: var(--cv-fs-title);
   color: var(--cv-osd);
 }
 
 .diag-sub {
+  font-size: var(--cv-fs-ui);
   margin-top: var(--cv-grid-2);
   color: var(--cv-osd-dim);
 }
@@ -55,7 +55,7 @@
   grid-template-columns: calc(120 * var(--cv-u)) 1fr;
   gap: var(--cv-grid-2);
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
 }
 
 /* El código, en rojo de escenario. Es un fallo, y sobre el pozo negro

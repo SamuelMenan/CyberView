@@ -24,7 +24,7 @@
 }
 
 .home-title {
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   color: var(--cv-osd);
 }
 
@@ -48,7 +48,7 @@
 .home-status {
   animation: settle var(--cv-press);
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd);
 }
 
@@ -67,7 +67,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }
 
@@ -93,7 +93,7 @@
 }
 
 .home-recent-title {
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }
 
@@ -103,7 +103,7 @@
   border: 0;
   background: none;
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-ink-stage);
   overflow: hidden;
   text-overflow: ellipsis;

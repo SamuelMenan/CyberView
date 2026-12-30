@@ -8,18 +8,18 @@
 }
 
 .summary-title {
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   color: var(--cv-osd);
 }
 
 .summary-key {
   margin-bottom: var(--cv-grid);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }
 
 .summary-note {
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-active);
 }
 
@@ -61,7 +61,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-ink-stage);
 }
 

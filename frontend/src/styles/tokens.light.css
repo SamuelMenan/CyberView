@@ -340,12 +340,18 @@
   --cv-z-menu: 100;
 
   /* ─── Tipo (§5.1, §5.2) — nada por debajo de 10px ───────────────── */
+  /* Un tamaño por papel, no por componente. Dentro de un cuadro todo el texto
+   * mide lo mismo; lo que distingue una etiqueta de su dato es el color. */
   --cv-fs-ui: calc(11 * var(--cv-u));
-  /* Los rótulos del riel: lo primero que se busca. */
-  --cv-fs-rail: calc(12.5 * var(--cv-u));
-  --cv-fs-tech: calc(10 * var(--cv-u));
+  /* El menú y el título de cada pantalla o panel. */
+  --cv-fs-title: calc(12.5 * var(--cv-u));
+  /* Solo lo que va pegado a una miniatura. */
+  --cv-fs-small: calc(10 * var(--cv-u));
+  /* El nombre de la app, y la cifra de lo copiado. */
+  --cv-fs-hero: calc(18 * var(--cv-u));
+  --cv-fs-count: calc(30 * var(--cv-u));
   --cv-lh-ui: calc(14 * var(--cv-u));
-  --cv-lh-tech: calc(12 * var(--cv-u));
+  --cv-lh-small: calc(12 * var(--cv-u));
 
   /* ─── Geometría (§5.4) ──────────────────────────────────────────
    * border-radius: 0 en todos los controles interiores: botones,

@@ -20,7 +20,7 @@
 }
 
 .welcome-title {
-  font-size: calc(18 * var(--cv-u));
+  font-size: var(--cv-fs-hero);
 }
 
 .welcome-text {

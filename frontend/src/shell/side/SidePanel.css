@@ -18,7 +18,7 @@
   padding: 0 calc(4 * var(--cv-u)) 0 calc(8 * var(--cv-u));
   background: var(--cv-panel);
   color: var(--cv-ink-on-select);
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   font-weight: 600;
   text-align: left;
 }

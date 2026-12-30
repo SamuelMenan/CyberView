@@ -93,6 +93,6 @@
 
 .library-day-count {
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }

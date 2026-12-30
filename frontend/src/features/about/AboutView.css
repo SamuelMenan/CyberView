@@ -43,13 +43,13 @@
 }
 
 .about-name {
-  font-size: calc(18 * var(--cv-u));
+  font-size: var(--cv-fs-hero);
   color: var(--cv-osd);
 }
 
 .about-version {
-  min-height: var(--cv-lh-tech);
-  font: var(--cv-fs-tech) var(--cv-font-tech);
+  min-height: var(--cv-lh-ui);
+  font: var(--cv-fs-ui) var(--cv-font-tech);
   color: var(--cv-osd);
 }
 

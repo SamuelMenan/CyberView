@@ -32,6 +32,6 @@
 .seek-peek-time {
   padding: calc(1 * var(--cv-u)) var(--cv-grid);
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-small);
   color: var(--cv-osd);
 }

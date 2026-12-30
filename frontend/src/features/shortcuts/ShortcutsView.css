@@ -6,7 +6,7 @@
 
 .shortcuts-title {
   margin-bottom: var(--cv-grid-2);
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   color: var(--cv-osd);
 }
 
@@ -22,7 +22,7 @@
 
 .shortcuts-key {
   margin-bottom: var(--cv-grid);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
 }
 
@@ -35,7 +35,7 @@
   display: flex;
   justify-content: space-between;
   gap: var(--cv-grid-2);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-ink-stage);
 }
 

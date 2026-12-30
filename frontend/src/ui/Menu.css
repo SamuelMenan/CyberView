@@ -126,7 +126,7 @@
 
 /* El atajo, a la derecha y más callado que la orden. */
 .menu-keys {
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   opacity: 0.7;
 }
 

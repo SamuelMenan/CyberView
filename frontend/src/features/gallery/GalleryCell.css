@@ -103,7 +103,7 @@
 
 .cell-dur {
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-small);
   font-variant-numeric: tabular-nums;
   color: var(--cv-osd);
 }
@@ -115,7 +115,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--cv-grid);
-  height: var(--cv-lh-tech);
+  height: var(--cv-lh-small);
   min-width: 0;
 }
 
@@ -124,8 +124,8 @@
 .cell-name {
   display: flex;
   min-width: 0;
-  font-size: var(--cv-fs-tech);
-  line-height: var(--cv-lh-tech);
+  font-size: var(--cv-fs-small);
+  line-height: var(--cv-lh-small);
   color: var(--cv-ink-stage);
 }
 
@@ -143,8 +143,8 @@
 .cell-meta {
   flex: 0 0 auto;
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
-  line-height: var(--cv-lh-tech);
+  font-size: var(--cv-fs-small);
+  line-height: var(--cv-lh-small);
   font-variant-numeric: tabular-nums;
   color: var(--cv-osd-dim);
 }

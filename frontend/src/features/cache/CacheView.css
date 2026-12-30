@@ -16,7 +16,7 @@
 }
 
 .cache-title {
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   color: var(--cv-osd);
 }
 

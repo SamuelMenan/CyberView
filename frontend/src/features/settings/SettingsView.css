@@ -21,7 +21,7 @@
  * chasis: --cv-ink es casi negro y aquí el fondo es negro. */
 .settings-title {
   margin: 0;
-  font-size: var(--cv-fs-ui);
+  font-size: var(--cv-fs-title);
   font-weight: 600;
   color: var(--cv-osd);
 }
@@ -49,7 +49,7 @@
 .settings-key {
   margin: 0;
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   font-weight: 400;
   /* Rótulo, no valor: --cv-osd-dim es exactamente para esto. */
   color: var(--cv-osd-dim);
@@ -96,7 +96,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   /* Pozo, luego OSD. Mismo motivo que los rótulos de arriba. */
   color: var(--cv-osd);
 }

@@ -48,7 +48,7 @@
 .camcard-mount,
 .camcard-space {
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   text-align: right;
   color: var(--cv-osd-dim);
 }

@@ -4,7 +4,7 @@
   align-items: center;
   gap: var(--cv-grid-2);
   padding: 0 var(--cv-grid-3) var(--cv-grid);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   white-space: nowrap;
 }
 

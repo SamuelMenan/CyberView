@@ -28,7 +28,7 @@
   gap: var(--cv-grid);
   height: calc(15 * var(--cv-u));
   font-family: var(--cv-font-tech);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
 }
 
 .status-key {

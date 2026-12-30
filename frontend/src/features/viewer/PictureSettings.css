@@ -9,7 +9,7 @@
   gap: var(--cv-grid);
   padding: var(--cv-grid-2);
   background: var(--cv-well);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
 }
 
 .picture-row {

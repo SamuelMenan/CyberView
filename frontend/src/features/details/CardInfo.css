@@ -59,7 +59,7 @@
   display: grid;
   gap: var(--cv-grid);
   padding: var(--cv-grid);
-  font: var(--cv-fs-tech) var(--cv-font-tech);
+  font: var(--cv-fs-ui) var(--cv-font-tech);
   color: var(--cv-osd);
   font-variant-numeric: tabular-nums;
 }
@@ -77,7 +77,7 @@
 .photo-detail-list dt,
 .photo-detail-list dd { overflow-wrap: anywhere; white-space: normal; }
 .photo-detail-title {
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-osd-dim);
   margin: var(--cv-grid) 0;
 }
@@ -91,7 +91,7 @@
   gap: var(--cv-grid);
   height: calc(17 * var(--cv-u));
   padding: 0 var(--cv-grid);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   background: var(--cv-select);
   color: var(--cv-ink-on-select);
 }
@@ -157,6 +157,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
   color: var(--cv-phosphor);
 }

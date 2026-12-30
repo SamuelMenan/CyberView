@@ -29,7 +29,7 @@
   border: 0;
   background: none;
   font-family: inherit;
-  font-size: var(--cv-fs-rail);
+  font-size: var(--cv-fs-title);
   font-weight: 600;
   text-align: left;
   color: var(--cv-ink);
@@ -168,7 +168,7 @@
 }
 .rail-camera-make {
   color: var(--cv-ink-dim);
-  font-size: var(--cv-fs-tech);
+  font-size: var(--cv-fs-ui);
 }
 .rail-camera-model {
   color: var(--cv-ink);
