@@ -1,37 +1,34 @@
-/* La cámara y su tarjeta. Trazo fino de pantalla de cámara, sin relleno. */
+/* La cámara y, asomando por debajo, su tarjeta. */
 .source-art {
+  position: relative;
   flex: 0 0 auto;
-  width: calc(92 * var(--cv-u));
-  height: calc(74 * var(--cv-u));
-  fill: var(--cv-stage);
-  stroke: var(--cv-osd-dim);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+  width: calc(96 * var(--cv-u));
+  height: calc(92 * var(--cv-u));
+}
+
+.source-art-camera {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
 }
 
 .source-art-card {
-  stroke: var(--cv-osd);
-  transition: transform var(--cv-wide-time) var(--cv-wide-curve);
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(36 * var(--cv-u));
+  margin-left: calc(-18 * var(--cv-u));
+  transition: transform var(--cv-wide-time) var(--cv-wide-curve), opacity 200ms ease-out;
   /* Al aparecer hace el gesto una vez: esto va aquí dentro. */
   animation: source-hint 1100ms ease-in-out 300ms;
 }
 
 .source-art[data-in] > .source-art-card {
-  transform: translateY(-19px);
+  transform: translateY(-80%);
+  opacity: 0;
   animation: none;
 }
 
-.source-art-lamp {
-  fill: var(--cv-osd-dim);
-  stroke: none;
-  transition: fill 200ms ease-out 260ms;
-}
-
-.source-art[data-in] > .source-art-lamp {
-  fill: var(--cv-phosphor);
-}
-
 @keyframes source-hint {
-  45%, 60% { transform: translateY(-9px); }
+  45%, 60% { transform: translateY(-28%); }
 }
