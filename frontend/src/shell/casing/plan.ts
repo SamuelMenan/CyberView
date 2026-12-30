@@ -50,7 +50,9 @@ export interface CasingPlan {
    *  grupo del pomo: en la ventana pequeña la barra es más honda ahí. */
   transportRow: number;
   transportDrop: number;
-  /** Alto de la fila del tiempo si va aparte, encima de los mandos. */
+  /** Lo mismo cuando encima va la fila del tiempo. */
+  playDrop: number;
+  /** Alto de la fila del tiempo, encima de los mandos. */
   seekRow: number;
 }
 
@@ -157,7 +159,8 @@ function planMin(request: CasingRequest): CasingPlan {
     railInset: (tilesTop - MIN.bodyTop - (SHARED.tabPitch - tiles.size) / 2) * unit,
     transportRow: bar.thinHeight,
     transportDrop: (bar.height - bar.thinHeight) / 2,
-    seekRow: 0,
+    playDrop: (bar.height + (MIN.seekRow - 1) * unit - bar.thinHeight) / 2,
+    seekRow: MIN.seekRow * unit,
   };
 }
 
@@ -179,6 +182,7 @@ function planFull(request: CasingRequest): CasingPlan {
     joined: true,
   });
   const screenLeft = outer + FULL.rail + gap;
+  const playDrop = (FULL.transport - PLATES.thin + PLATES.seekRow - 6) / 2 * request.unit;
   const railFoot = FULL.lip + FULL.transport + gap + pad + SHARED.readout;
 
   return {
@@ -217,7 +221,8 @@ function planFull(request: CasingRequest): CasingPlan {
     },
     railInset: 0,
     transportRow: PLATES.thin * request.unit,
-    transportDrop: (FULL.transport - PLATES.thin + PLATES.seekRow - 6) / 2 * request.unit,
+    transportDrop: playDrop,
+    playDrop,
     seekRow: PLATES.seekRow * request.unit,
   };
 }

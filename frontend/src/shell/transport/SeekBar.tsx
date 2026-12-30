@@ -21,7 +21,7 @@ export default function SeekBar({ progress, seek, film }: { progress: number; se
   const bar = useRef<HTMLDivElement>(null);
   return (
     <div className="transport-seek" ref={bar}>
-      <Slider value={progress} label={STRINGS.foot.seek} onChange={seek} onHover={setAt} />
+      <Slider lever="groove" value={progress} label={STRINGS.foot.seek} onChange={seek} onHover={setAt} />
       {film && at !== null && bar.current &&
         createPortal(<Peek film={film} at={at} bar={bar.current.getBoundingClientRect()} />, document.body)}
     </div>

@@ -18,7 +18,7 @@ export default function VolumeControl({ volume, muted, setVolume, toggleMute }: 
    * botón o la barra a cero. El valor se recuerda para volver a él. */
   const silent = muted || volume === 0;
   return (
-    <div className="volume" data-lead
+    <div className="volume"
       onWheel={({ deltaY }) => { if (deltaY !== 0) setVolume(volume + (deltaY < 0 ? VOLUME_STEP : -VOLUME_STEP)); }}>
       <RoundKey
         glyph={silent ? "muted" : "speaker"}
@@ -32,6 +32,7 @@ export default function VolumeControl({ volume, muted, setVolume, toggleMute }: 
         label={STRINGS.foot.volume}
         step={VOLUME_STEP}
         vertical
+        lever="wedge"
         className="volume-bar"
         onChange={setVolume}
       />

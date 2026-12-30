@@ -5,6 +5,7 @@ import "../../ui/Menu.css";
 import Led from "../../ui/Led";
 import MediaGlyph, { type MediaGlyphName } from "../../ui/MediaGlyph";
 import { Fill } from "../../ui/Outlet";
+import KeyPair from "../../ui/KeyPair";
 import RoundKey from "../../ui/RoundKey";
 import { useUi } from "../../store/ui";
 import { useWindow } from "../../store/window";
@@ -115,13 +116,15 @@ function Dock({ file, slideshow, step, quiet, fullscreen, photoToolsRef }: {
     data-photo={isPhoto || undefined} data-docked={!fullscreen || undefined}
     data-replaces-standard={(!fullscreen && isPhoto) || undefined}>
     {(isPhoto || fullscreen) && <div className="transport-group" data-lead={isPhoto || undefined}>
-      {isPhoto && <>
+      {isPhoto && <KeyPair>
         <RoundKey big glyph={slideshow.on ? "pause" : "play"} label={slideshow.on ? S.pauseSlideshow : S.slideshow}
           onPress={several ? slideshow.toggle : undefined} />
         <RoundKey className="viewer-dial" glyph="stop" label={STRINGS.foot.stop} onPress={slideshow.on ? slideshow.stop : undefined} />
-      </>}
-      <RoundKey className="viewer-dial" glyph="previous" label={S.previous} onPress={several ? () => step(-1) : undefined} />
-      <RoundKey className="viewer-dial" glyph="next" label={S.next} onPress={several ? () => step(1) : undefined} />
+      </KeyPair>}
+      <KeyPair>
+        <RoundKey className="viewer-dial" glyph="previous" label={S.previous} onPress={several ? () => step(-1) : undefined} />
+        <RoundKey className="viewer-dial" glyph="next" label={S.next} onPress={several ? () => step(1) : undefined} />
+      </KeyPair>
     </div>}
     {isPhoto && <div className="photo-tools-slot" ref={photoToolsRef} />}
   </div>;

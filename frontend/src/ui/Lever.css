@@ -1,0 +1,74 @@
+/* Los mandos deslizantes de la barra: el tiempo y el volumen.
+ *
+ * Un canal labrado en el metal, lo recorrido en azul y un tirador de cristal
+ * con las puntas de color, como en WMP. Lo que se mide es la caja entera; el
+ * tirador se queda dentro de ella en los dos extremos. */
+
+.cv-lever {
+  --grip: calc(13 * var(--cv-u));
+  position: relative;
+  flex: 1 1 auto;
+  height: calc(9 * var(--cv-u));
+  touch-action: none;
+  cursor: default;
+}
+
+.cv-lever-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--cv-radius-round);
+  background: var(--cv-groove);
+  box-shadow: inset 0 1px 2px var(--cv-groove-shade), 0 1px 0 var(--cv-spec);
+}
+
+.cv-lever-fill {
+  width: calc(var(--at) * (100% - var(--grip)) + var(--grip) / 2);
+  height: 100%;
+  background: var(--cv-lever-fill);
+  transition: width 250ms linear;
+}
+
+.cv-lever-grip {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) * (100% - var(--grip)));
+  width: var(--grip);
+  height: calc(100% + 1 * var(--cv-u));
+  translate: 0 -50%;
+  border-radius: calc(3 * var(--cv-u));
+  background: var(--cv-gloss), linear-gradient(90deg,
+    var(--cv-lever-tip) 24%, var(--cv-lever-face) 24% 76%, var(--cv-lever-tip) 76%);
+  box-shadow: var(--cv-rim);
+  transition: left 250ms linear, filter 100ms ease-out;
+}
+
+/* Arrastrando va pegado al ratón. */
+.cv-lever:active > .cv-lever-grip,
+.cv-lever:active .cv-lever-fill { transition: none; }
+.cv-lever[role="slider"]:hover > .cv-lever-grip { filter: brightness(1.08); }
+
+/* Sin nada que mover: el tirador sigue en su sitio, apagado. */
+.cv-lever:not([role]) > .cv-lever-grip {
+  background: var(--cv-gloss), var(--cv-knob-grad);
+}
+
+/* El volumen: la cuña recorta el canal, y el tirador va por encima, entero. */
+.cv-lever.is-wedge { --grip: calc(7 * var(--cv-u)); }
+
+.cv-lever.is-wedge > .cv-lever-track {
+  inset-block: calc(2 * var(--cv-u));
+  border-radius: 0;
+  clip-path: polygon(0 78%, 100% 0, 100% 100%, 0 100%);
+}
+
+.cv-lever.is-wedge > .cv-lever-grip {
+  border-radius: calc(2.5 * var(--cv-u));
+  background: var(--cv-gloss), linear-gradient(
+    var(--cv-lever-tip) 24%, var(--cv-lever-face) 24% 76%, var(--cv-lever-tip) 76%);
+}
+
+.cv-lever:focus-visible {
+  outline: 1px dotted var(--cv-focus);
+  outline-offset: 1px;
+}

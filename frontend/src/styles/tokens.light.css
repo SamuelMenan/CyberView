@@ -142,6 +142,18 @@
    * inexistente; este describe las dos que sí existen. */
   --cv-knob-grad: linear-gradient(#EEF4FF, #B7C8EC);
   --cv-knob-ink: #2A4FA6;
+  /* Lo labrado en la barra: el hueco de cada pareja de teclas, el canal de
+   * los mandos deslizantes y su tirador, con las puntas de color. */
+  --cv-seat: #B4C4E6;
+  --cv-seat-edge: #7E93C4;
+  --cv-groove: linear-gradient(#8FA3CF, #C9D6F0 55%, #E4ECFA);
+  --cv-groove-shade: rgb(24 44 102 / 45%);
+  --cv-lever-fill: linear-gradient(#7FA2EC, #3F6FD6 52%, #6E96E8);
+  --cv-lever-face: #EEF4FF;
+  --cv-lever-tip: #3566CC;
+  --cv-seek-a: rgb(255 255 255 / 55%);
+  --cv-seek-b: rgb(120 146 205 / 30%);
+  --cv-seek-line: rgb(70 96 160 / 45%);
 
   /* El orbe de arriba a la izquierda va más oscuro que el marco, no más
    * claro: en la referencia se lee como un disco embutido EN la carcasa,

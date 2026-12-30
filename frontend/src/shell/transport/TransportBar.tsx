@@ -1,5 +1,6 @@
-/* La barra al pie: pomo, paro, anterior y siguiente a la izquierda; los
- * dos saltos flanquean la barra de progreso, como en la referencia.
+/* La barra al pie. Arriba, de lado a lado, el tiempo entre sus dos saltos;
+ * debajo, por parejas, el pomo y el paro, anterior y siguiente, y el volumen.
+ * Es el reparto de WMP 8 y 9.
  *
  * No lleva fondo: la barra la dibuja la carcasa, porque su canto inferior
  * es el del marco. Aquí solo van los mandos.
@@ -8,8 +9,9 @@
  * compacto») no están a propósito: no hay máscaras, y del modo se encarga
  * la franja de título. */
 
+import KeyPair from "../../ui/KeyPair";
 import RoundKey from "../../ui/RoundKey";
-import { STRINGS } from "../../strings";
+import { formatDuration, STRINGS } from "../../strings";
 import SeekBar, { type Film } from "./SeekBar";
 import VolumeControl, { type Sound } from "./VolumeControl";
 
@@ -29,7 +31,7 @@ export interface TransportControls {
     seek: (fraction: number) => void;
     film: Film;
   };
-  sound?: Sound;
+  sound: Sound;
 }
 
 export default function TransportBar({ progress, files, playback, sound }: TransportControls & {
@@ -40,18 +42,25 @@ export default function TransportBar({ progress, files, playback, sound }: Trans
   return (
     <>
       <div className="transport-group" data-lead>
-        <RoundKey big glyph={playing ? "pause" : "play"} label={playing ? S.pause : S.play} onPress={playback?.toggle} />
-        <RoundKey glyph="stop" label={S.stop} onPress={playback?.stop} />
-        <RoundKey glyph="previous" label={S.previousFile} onPress={files?.previous} />
-        <RoundKey glyph="next" label={S.nextFile} onPress={files?.next} />
+        <KeyPair>
+          <RoundKey big glyph={playing ? "pause" : "play"} label={playing ? S.pause : S.play} onPress={playback?.toggle} />
+          <RoundKey glyph="stop" label={S.stop} onPress={playback?.stop} />
+        </KeyPair>
+        <KeyPair>
+          <RoundKey glyph="previous" label={S.previousFile} onPress={files?.previous} />
+          <RoundKey glyph="next" label={S.nextFile} onPress={files?.next} />
+        </KeyPair>
+        <VolumeControl {...sound} />
       </div>
 
-      {sound && <VolumeControl {...sound} />}
+      {playback && playback.film.duration > 0 && <span className="transport-time">
+        {formatDuration((progress ?? 0) * playback.film.duration)} / {formatDuration(playback.film.duration)}
+      </span>}
 
       <div className="transport-context">
-        <RoundKey glyph="rewind" label={S.rewind} onPress={playback?.rewind} />
+        <RoundKey className="seek-cap" glyph="rewind" label={S.rewind} onPress={playback?.rewind} />
         <SeekBar progress={progress ?? 0} seek={playback?.seek} film={playback?.film} />
-        <RoundKey glyph="forward" label={S.forward} onPress={playback?.forward} />
+        <RoundKey className="seek-cap" glyph="forward" label={S.forward} onPress={playback?.forward} />
       </div>
     </>
   );

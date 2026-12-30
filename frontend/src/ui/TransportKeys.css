@@ -1,32 +1,45 @@
-/* Shared appliance controls for startup, photo and video transport.
- * The shell owns the curved surface; wells retain the square cv-in bevel. */
+/* Las teclas redondas de la barra. La superficie curva la dibuja la carcasa. */
 .transport-group {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: calc(4 * var(--cv-u));
+  gap: calc(10 * var(--cv-u));
 }
+[data-mode="min"] > [data-slot="transport"] .transport-group { gap: calc(8 * var(--cv-u)); }
 
-.transport-context {
-  flex: 0 1 calc(435 * var(--cv-u));
-  margin-left: auto;
-  min-width: 0;
+/* Dos teclas en un mismo hueco: un cerco alrededor de cada una y un puente
+ * entre las dos. El filtro perfila el conjunto, no cada pieza. */
+.key-pair {
   display: flex;
   align-items: center;
   gap: calc(4 * var(--cv-u));
+  background: linear-gradient(var(--cv-seat), var(--cv-seat)) center / 50% calc(9 * var(--cv-u)) no-repeat;
+  filter: drop-shadow(0 1px 0 var(--cv-spec)) drop-shadow(0 -1px 0 var(--cv-seat-edge));
+}
+
+.key-pair > button {
+  box-shadow: var(--cv-rim), 0 0 0 calc(2 * var(--cv-u)) var(--cv-seat);
+}
+
+/* El tiempo, de lado a lado encima de los mandos. El surco que lo separa es
+ * un filete oscuro y otro claro. */
+.transport-context {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--slot-seek);
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--cv-u));
+  padding: 0 calc(7 * var(--cv-u));
+  /* Las esquinas de la barra: a tamaño completo nadie la recorta. */
+  border-radius: calc(14 * var(--cv-u)) calc(14 * var(--cv-u)) 0 0;
+  background: linear-gradient(var(--cv-seek-a), var(--cv-seek-b) calc(100% - 2px),
+    var(--cv-seek-line) calc(100% - 2px) calc(100% - 1px), var(--cv-spec) calc(100% - 1px));
 }
 
 .transport-context > .transport-seek {
   flex: 1 1 0;
   min-width: 0;
-}
-
-/* Con fila propia para el tiempo —a tamaño completo—, sube encima de los
- * mandos y va de lado a lado, como en WMP 9. */
-[data-mode="full"] [data-slot="transport"] .transport-context {
-  position: absolute;
-  inset: 0 calc(8 * var(--cv-u)) auto;
-  height: var(--slot-seek);
 }
 
 .transport-btn, .transport-key {
@@ -54,8 +67,26 @@
   height: calc(18 * var(--cv-u));
 }
 
+/* En la ventana pequeña van bajo la fila del tiempo, y hay menos alto. */
+[data-mode="min"] > [data-slot="transport"] .transport-btn {
+  width: calc(23 * var(--cv-u));
+  height: calc(23 * var(--cv-u));
+}
+[data-mode="min"] > [data-slot="transport"] .transport-key:not(.seek-cap) {
+  width: calc(16 * var(--cv-u));
+  height: calc(16 * var(--cv-u));
+}
+
+/* Los dos saltos son las puntas de la línea del tiempo. */
+.transport-key.seek-cap {
+  width: calc(24 * var(--cv-u));
+  height: calc(10 * var(--cv-u));
+  border-radius: var(--cv-radius-round);
+}
+
 .transport-btn svg { width: 40%; height: 40%; display: block; }
 .transport-key svg { width: calc(10 * var(--cv-u)); height: calc(10 * var(--cv-u)); display: block; }
+.transport-key.seek-cap svg { width: calc(8 * var(--cv-u)); height: calc(8 * var(--cv-u)); }
 
 :is(.transport-btn, .transport-key):hover:not(:disabled) { filter: brightness(1.08); }
 :is(.transport-btn, .transport-key):active:not(:disabled) { filter: brightness(0.94); scale: 0.9; transition-duration: 80ms; }

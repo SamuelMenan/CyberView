@@ -53,6 +53,8 @@ export const MIN = {
   transport: 22,
   /** Márgenes de la fila de mandos y hueco entre ellos. */
   transportRow: { left: 6, right: 8, gap: 8 },
+  /** La línea del tiempo, de lado a lado encima de los mandos. */
+  seekRow: 12,
   /** Del fondo de la ventana al canto fino de la barra. */
   lip: 26,
   /** Iconos sobre el saliente. `lip` los baja hasta que la curva termina. */

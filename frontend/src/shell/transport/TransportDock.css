@@ -14,7 +14,22 @@
   transform: var(--slot-shift);
 }
 
+/* Los de siempre dejan sitio arriba a la fila del tiempo. */
 .transport-standard { display: contents; }
+.transport-standard [data-lead] { transform: var(--slot-play-shift); }
+
+.transport-time {
+  position: absolute;
+  top: var(--slot-seek);
+  right: calc(12 * var(--cv-u));
+  height: calc(var(--slot-row) - var(--slot-seek));
+  display: flex;
+  align-items: center;
+  color: var(--cv-ink);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 /* Una vista puede traer sus propios mandos en lugar de los de siempre. */
 .transport-row:has([data-replaces-standard]) .transport-standard { display: none; }

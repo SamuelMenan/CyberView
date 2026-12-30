@@ -2,10 +2,12 @@
  * Sin `onChange` no se enfoca — un control que no controla nada en el
  * camino del tabulador es un callejón sin salida. */
 
-import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
+
+import "./Lever.css";
 import { fractionAt } from "../utils/track";
 
-export default function Slider({ value, shown = value, label, step = 0.02, vertical = false, className = "", onHover, onChange }: {
+export default function Slider({ value, shown = value, label, step = 0.02, vertical = false, lever, className = "", onHover, onChange }: {
   /** 0–1. */
   value: number;
   /** Lo que se pinta, si no es el valor: callado es la barra a cero. */
@@ -15,6 +17,8 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
   step?: number;
   /** Si arriba y abajo también valen. */
   vertical?: boolean;
+  /** Un mando de la carcasa: canal en el metal, o cuña que sube, y un tirador. */
+  lever?: "groove" | "wedge";
   className?: string;
   /** Por dónde pasa el ratón, 0–1; `null` al salir. */
   onHover?: (value: number | null) => void;
@@ -50,6 +54,12 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
       onChange(value + (up ? step : -step));
     },
   };
+  if (lever) return (
+    <div className={`cv-lever${lever === "wedge" ? " is-wedge" : ""} ${className}`.trim()} style={{ "--at": percentOf(shown) / 100 } as CSSProperties} {...control}>
+      <div className="cv-lever-track"><div className="cv-lever-fill" /></div>
+      <div className="cv-lever-grip" />
+    </div>
+  );
   return (
     <div className={`cv-progress cv-in ${className}`.trim()} {...control}>
       <div className="cv-progress-fill" style={{ width: `${percentOf(shown)}%` }} />

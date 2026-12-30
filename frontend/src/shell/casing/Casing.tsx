@@ -28,6 +28,7 @@ function hints(name: SlotName, plan: CasingPlan, mode: WindowMode, unit: number)
     return {
       "--slot-row": `${plan.transportRow}px`,
       "--slot-shift": plan.transportDrop ? `translateY(${plan.transportDrop}px)` : "none",
+      "--slot-play-shift": `translateY(${plan.playDrop}px)`,
       "--slot-pad": `0 ${right * unit}px 0 ${left * unit}px`,
       "--slot-gap": `${gap * unit}px`,
       "--slot-seek": `${plan.seekRow}px`,

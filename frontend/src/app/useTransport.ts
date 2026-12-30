@@ -27,9 +27,10 @@ export function useTransport(): TransportControls {
       : undefined),
     [duration, live, playing, seekTo, skip, source, stop, toggle, turns],
   );
+  /* El volumen es del aparato, no del vídeo: se puede dejar puesto antes. */
   const sound = useMemo(
-    () => (live ? { volume, muted, setVolume, toggleMute } : undefined),
-    [live, muted, setVolume, toggleMute, volume],
+    () => ({ volume, muted, setVolume, toggleMute }),
+    [muted, setVolume, toggleMute, volume],
   );
   return { files, playback, sound };
 }

@@ -127,8 +127,10 @@
 .viewer-stage-options [aria-pressed="true"] { background: var(--cv-drop); }
 .viewer-dock[data-docked]:not([data-photo]) { flex: 0 0 auto; margin-left: auto; }
 .photo-tools-slot { flex: 1 1 auto; min-width: 0; }
+/* Acoplados, en un mismo hueco labrado, como las parejas de teclas. */
+.viewer-dock[data-docked] .photo-tools { width: fit-content; margin-inline: auto; padding: calc(1.5 * var(--cv-u)) calc(2 * var(--cv-u)); border-radius: var(--cv-radius-round); background: var(--cv-seat); box-shadow: 0 -1px 0 var(--cv-seat-edge), 0 1px 0 var(--cv-spec); }
 .viewer-dock .photo-tools { min-height: 0; height: auto; flex-wrap: nowrap; justify-content: center; padding: 0; gap: calc(4 * var(--cv-u)); background: transparent; }
-.viewer-dock .photo-zoom { border-radius: calc(5 * var(--cv-u)); width: calc(45 * var(--cv-u)); height: calc(18 * var(--cv-u)); padding: 0 calc(3 * var(--cv-u)); text-align: center; }
+.viewer-dock .photo-zoom { border-radius: var(--cv-radius-round); width: calc(45 * var(--cv-u)); height: calc(16 * var(--cv-u)); padding: 0 calc(3 * var(--cv-u)); text-align: center; }
 .viewer-dock .photo-resolution { color: var(--cv-ink); margin: 0; padding: 0 calc(4 * var(--cv-u)); }
 .viewer-fullscreen-dock[hidden] { display: none; }
 .viewer-fullscreen-dock:not([hidden]) { position: fixed; z-index: var(--cv-z-dock); right: 0; bottom: 0; left: 0; min-height: calc(44 * var(--cv-u)); display: flex; align-items: center; padding: 0 calc(12 * var(--cv-u)); background: var(--cv-chrome-grad); border-top: var(--cv-hairline) solid var(--cv-shell-edge); box-shadow: var(--cv-chrome-lift); transition: transform 200ms ease-out, opacity 200ms ease-out; }

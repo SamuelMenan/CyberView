@@ -81,6 +81,16 @@
 
   --cv-knob-grad: linear-gradient(#5C70A6, #313F6C);
   --cv-knob-ink: #DCE8FF;
+  --cv-seat: #2C3964;
+  --cv-seat-edge: #182040;
+  --cv-groove: linear-gradient(#161D3A, #26325A 55%, #34426F);
+  --cv-groove-shade: rgb(4 8 24 / 70%);
+  --cv-lever-fill: linear-gradient(#6E93E6, #3563CC 52%, #5C85DE);
+  --cv-lever-face: #C6D4F4;
+  --cv-lever-tip: #3F6FD6;
+  --cv-seek-a: rgb(255 255 255 / 10%);
+  --cv-seek-b: rgb(10 16 40 / 22%);
+  --cv-seek-line: rgb(8 14 36 / 60%);
   --cv-orb-grad: linear-gradient(#22315A, #3D4E7E);
   /* El mismo brillo que en claro, cinco paradas, fundido en navy: el
    * metal sigue teniendo canto oscuro, pico y caída, solo que el

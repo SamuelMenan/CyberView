@@ -24,7 +24,8 @@ describe("casing plan", () => {
       railInset: 1.5,
       transportRow: 22,
       transportDrop: 8.5,
-      seekRow: 0,
+      playDrop: 14,
+      seekRow: 12,
     });
   });
 
@@ -48,6 +49,7 @@ describe("casing plan", () => {
       railInset: 0,
       transportRow: 45,
       transportDrop: 13.5,
+      playDrop: 13.5,
       seekRow: 21,
     });
   });
