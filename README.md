@@ -22,7 +22,19 @@ No es una galería. Es **un puente de un solo sentido entre una tarjeta y
 el disco duro**: se abre justo después de sacar la tarjeta de la cámara y
 se cierra cuando los archivos ya están en el PC.
 
-**Contenido:** [Pantallas](#pantallas) · [La garantía](#la-garantía) · [Qué hace](#qué-hace) · [Rust por dentro](#rust-por-dentro) · [Fuera de alcance](#fuera-de-alcance) · [Desarrollo](#desarrollo) · [Autores y créditos](#autores-y-créditos) · [Licencia](#licencia)
+**Contenido:** [Descargar](#descargar) · [Pantallas](#pantallas) · [La garantía](#la-garantía) · [Qué hace](#qué-hace) · [Rust por dentro](#rust-por-dentro) · [Fuera de alcance](#fuera-de-alcance) · [Desarrollo](#desarrollo) · [Autores y créditos](#autores-y-créditos) · [Licencia](#licencia)
+
+---
+
+## Descargar
+
+El instalador está en [Releases](https://github.com/SamuelMenan/CyberView/releases/latest):
+`CyberView_1.0.0_x64-setup.exe`, para Windows 10 y 11 de 64 bits. No pide
+permisos de administrador.
+
+No está firmado, así que Windows puede avisar de que no conoce al autor. Para
+seguir: **Más información** y **Ejecutar de todas formas**. En cada versión se
+publica la huella SHA-256 del archivo, por si quieres comprobarlo.
 
 ---
 
@@ -483,4 +495,6 @@ conservar el aviso de autoría.
 
 El [material de otros](#material-de-otros) mantiene su propia licencia. Si
 reutilizas las cámaras, sigue la de cada una. Los avisos completos están
-en [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt).
+en [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt), y los de cada librería en
+[`THIRD-PARTY-LICENSES.txt`](src-tauri/THIRD-PARTY-LICENSES.txt), que el instalador
+deja junto al programa.
