@@ -9,7 +9,7 @@ export default function WelcomeView() {
   const setView = useUi((s) => s.setView);
   return (
     <section className="welcome" aria-label={S.title}>
-      <img className="welcome-logo" src="/icon.png" alt="" />
+      <img className="welcome-logo" src="/metal/mark.webp" alt="" />
       <h1 className="welcome-title">{S.title}</h1>
       <p className="welcome-text">{S.purpose}</p>
       <p className="welcome-text">{S.promise}</p>

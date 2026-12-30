@@ -7,7 +7,7 @@ import { useLeave } from "./useLeave";
 const HIDDEN: Keyframe = { transform: "translateY(100%)", clipPath: "inset(0 0 100% 0)" };
 const SHOWN: Keyframe = { transform: "translateY(0)", clipPath: "inset(0 0 0% 0)" };
 
-const shell = (element: HTMLElement) => element.closest<HTMLElement>(".shell");
+const shell = (element: HTMLElement) => element.closest<HTMLElement>(".casing-body");
 
 /** Una franja que sube desde el borde de abajo de su hueco y vuelve a él. */
 export function useSlide(ref: RefObject<HTMLElement | null>): void {

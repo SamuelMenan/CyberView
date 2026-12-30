@@ -14,7 +14,6 @@
 
 /* Solo el emblema, como en About. */
 .welcome-logo {
-  object-view-box: inset(42px 95px 90px 103px);
   width: calc(96 * var(--cv-u));
   height: auto;
 }

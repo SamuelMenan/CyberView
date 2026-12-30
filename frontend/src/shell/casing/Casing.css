@@ -10,6 +10,29 @@
   height: 100%;
 }
 
+.casing-region {
+  display: none;
+}
+
+.casing-body {
+  position: absolute;
+  top: 0;
+}
+
+/* Por encima de los huecos, y sin estorbar a lo que haya debajo. */
+.casing-metal {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+.casing-metal.is-shadow {
+  /* Sobre el riel y por debajo del logo. */
+  z-index: 1;
+  filter: brightness(0) blur(calc(3 * var(--cv-u)));
+  opacity: 0.55;
+  translate: 0 calc(2.5 * var(--cv-u));
+}
+
 /* El dibujo no recibe clics. La sombra es solo suya. */
 .shell-frame {
   position: absolute;

@@ -4,11 +4,8 @@
  * donde puede aparecer un valor hex. En cualquier otro archivo, un hex
  * literal es un bug.
  *
- * La paleta sale de un muestreo de píxeles de referencias/windows-media-
- * player.webp (WMP8). El reparto de la referencia es: carcasa exterior
- * azul aciano, paneles interiores azul pálido casi blanco, paneles
- * profundos navy, escenario negro puro. NO es un chasis plateado: eso
- * era un cuadro de diálogo de Windows 2000, que es otro artefacto.
+ * Plata y cromo, sin ningún color: el único que hay en pantalla es el de las
+ * fotos, y el rojo de los errores.
  */
 
 :root {
@@ -51,59 +48,53 @@
    * Aerografiada: degradados largos, sombreado suave, esquinas
    * redondeadas. Es la mitad "cibernética" del programa y la única que
    * puede saltarse el límite de recorrido de los degradados (§5.4).
-   * Muestra de referencia: #5586EE .. #95B6FF, brillo #B0C6F7. */
+   * Plata satinada. */
 
-  /* PLACA SUPERIOR. El aciano de WMP8: claro arriba, saturado en el centro
+  /* PLACA SUPERIOR. Claro arriba, oscuro en el centro
    * y un rebote abajo. Ese recorrido es lo que la hace parecer cristal con
    * luz dentro y no una franja de color. */
-  --cv-shell-a: #B4C8F6;
-  --cv-shell-b: #7C9AE2;
-  --cv-shell-c: #98B2F0;
+  --cv-shell-a: #D8D8D8;
+  --cv-shell-b: #9A9A9A;
+  --cv-shell-c: #C2C2C2;
 
   /* PLACA BASE: la capa que asoma por debajo y se ensancha en la esquina
-   * inferior izquierda. Muestreada en la misma columna, y 700→760. */
-  --cv-base-a: #5B78C4;
-  --cv-base-b: #86A2E6;
+   * inferior izquierda. */
+  --cv-base-a: #5A5A5A;
+  --cv-base-b: #8C8C8C;
 
-  /* La sombra que la placa superior proyecta sobre la base. Es el fondo
-   * del surco medido entre las dos (#20345f … #263668). Sin ella las dos
-   * placas se leen como dos rectángulos de distinto azul, no como una
+  /* La sombra que la placa superior proyecta sobre la base. Sin ella las dos
+   * placas se leen como dos rectángulos de distinto gris, no como una
    * pieza con profundidad. */
-  --cv-plate-shadow: #1B2B54;
+  --cv-plate-shadow: #0A0A0A;
 
-  --cv-shell-edge: #122452;
+  --cv-shell-edge: #0C0C0C;
   /** La línea fina entre una pieza de la carcasa y otra. */
-  --cv-shell-line: rgb(24 44 102 / 55%);
+  --cv-shell-line: rgb(14 14 14 / 60%);
 
   /* ─── Cristal ─────────────────────────────────────────────────────
-   * La luz de la carcasa. Todo es blanco o azul translúcido, para que
+   * La luz de la carcasa. Todo es blanco translúcido, para que
    * debajo se siga viendo la placa: el canto (`rim`), el reflejo ancho
    * (`sheen`) y el brillo de las piezas que se pulsan (`spec`). */
   --cv-clear: rgb(255 255 255 / 0);
-  --cv-rim-top: rgb(255 255 255 / 92%);
+  --cv-rim-top: #FFFFFF;
   --cv-rim-mid: rgb(255 255 255 / 34%);
   --cv-rim-low: rgb(255 255 255 / 62%);
-  --cv-sheen: rgb(255 255 255 / 48%);
+  --cv-sheen: rgb(255 255 255 / 42%);
   --cv-spec: rgb(255 255 255 / 90%);
   --cv-spec-low: rgb(255 255 255 / 45%);
-  --cv-cast: rgb(14 28 74 / 42%);
-  --cv-glass: linear-gradient(
-    rgb(255 255 255 / 82%),
-    rgb(255 255 255 / 46%) 48%,
-    rgb(255 255 255 / 34%) 52%,
-    rgb(255 255 255 / 58%)
-  );
+  --cv-cast: rgb(0 0 0 / 50%);
+  --cv-glass: linear-gradient(#FEFEFE, #DADADA 46%, #B0B0B0 54%, #E4E4E4);
   --cv-glass-dark: linear-gradient(
     rgb(255 255 255 / 30%),
     rgb(255 255 255 / 6%) 50%,
     rgb(255 255 255 / 14%)
-  ), rgb(18 26 52 / 62%);
+  ), rgb(20 20 20 / 62%);
   --cv-glass-menu: linear-gradient(
-    rgb(250 252 255 / 88%),
-    rgb(232 240 253 / 78%)
+    rgb(252 252 252 / 88%),
+    rgb(239 239 239 / 78%)
   );
-  /* Lo elegido: una gota de color. Blanco encima, 4.9:1 en el peor punto. */
-  --cv-drop: linear-gradient(#4470CC, #2F5BB8 52%, #3F6BC8);
+  /* Lo elegido: acero negro pulido, con la letra en blanco. */
+  --cv-drop: linear-gradient(#6A6A6A, #2C2C2C 46%, #111111 54%, #444444);
   /* El canto de las piezas de cristal y el de una pantalla empotrada. */
   --cv-rim: inset 0 1px 1px var(--cv-spec), inset 0 -1px 1px var(--cv-spec-low),
     0 0 0 1px var(--cv-shell-line), 0 1px 3px var(--cv-cast);
@@ -120,7 +111,7 @@
   /* El brillo de las piezas redondas de la carcasa: orbe, botones de
    * ventana, tejas y botón de transporte. Es una capa que se superpone al
    * color de cada pieza, por eso es blanco translúcido y no un color
-   * propio — así el mismo token vale sobre ámbar, rojo y azul. Va aquí y
+   * propio — así el mismo token vale sobre cualquier pieza. Va aquí y
    * no en los componentes porque lleva literales de color. */
   --cv-gloss: radial-gradient(
       ellipse 64% 40% at 50% 20%,
@@ -134,49 +125,45 @@
     );
 
   /* Los pomos redondos de la carcasa: el orbe de arriba a la izquierda y
-   * el botón de transporte. Chrome pálido, curvo.
-   * Muestra de referencia: #BECBE9.
+   * el botón de transporte. Cromo claro, curvo.
    *
    * Se llamaba --cv-crown, por una "corona" superior que la referencia no
    * tiene y que se ha eliminado. El nombre viejo describía una pieza
    * inexistente; este describe las dos que sí existen. */
-  --cv-knob-grad: linear-gradient(#EEF4FF, #B7C8EC);
-  --cv-knob-ink: #2A4FA6;
+  --cv-knob-grad: linear-gradient(#FFFFFF, #D6D6D6 46%, #9A9A9A 54%, #E0E0E0);
+  --cv-knob-ink: #1C1C1C;
   /* Lo labrado en la barra: el hueco de cada pareja de teclas, el canal de
    * los mandos deslizantes y su tirador, con las puntas de color. */
-  --cv-seat: #B4C4E6;
-  --cv-seat-edge: #7E93C4;
-  --cv-groove: linear-gradient(#8FA3CF, #C9D6F0 55%, #E4ECFA);
-  --cv-groove-shade: rgb(24 44 102 / 45%);
-  --cv-lever-fill: linear-gradient(#7FA2EC, #3F6FD6 52%, #6E96E8);
-  --cv-lever-face: #EEF4FF;
-  --cv-lever-tip: #3566CC;
+  --cv-seat: #8E8E8E;
+  --cv-seat-edge: #505050;
+  --cv-groove: linear-gradient(#2A2A2A, #5C5C5C);
+  --cv-groove-shade: rgb(0 0 0 / 60%);
+  --cv-lever-fill: linear-gradient(#EEEEEE, #8A8A8A 52%, #6A6A6A);
+  --cv-lever-face: #F6F6F6;
+  --cv-lever-tip: #3A3A3A;
   --cv-seek-a: rgb(255 255 255 / 55%);
-  --cv-seek-b: rgb(120 146 205 / 30%);
-  --cv-seek-line: rgb(70 96 160 / 45%);
+  --cv-seek-b: rgb(145 145 145 / 30%);
+  --cv-seek-line: rgb(95 95 95 / 45%);
 
   /* El orbe de arriba a la izquierda va más oscuro que el marco, no más
    * claro: en la referencia se lee como un disco embutido EN la carcasa,
    * mientras que el botón de transporte es una pieza de chrome puesta
    * ENCIMA. Con --cv-knob-grad los dos salían iguales y el orbe se
    * convertía en un foco blanco en la esquina. */
-  --cv-orb-grad: linear-gradient(#5577C8, #86A6F0);
+  --cv-orb-grad: linear-gradient(#646464, #C6C6C6);
 
 
   /* Las dos paradas sueltas del mismo degradado. Hacen falta porque la
    * barra ya no se pinta con un background de CSS: la dibuja la carcasa
-   * como <path>, y un <stop> de SVG quiere un color, no un gradiente.
-   * Muestreadas en la barra de referenciafinal (#d9e4f0 arriba,
-   * #8a9db2 abajo): recorrido del 31.8%, que AGENTS.md autoriza
-   * expresamente para chrome — ese recorrido ES el gesto. */
-  --cv-chrome-a: #FBFDFF;
-  --cv-chrome-b: #D3DFF3;
-  --cv-chrome-c: #C2D1EC;
-  --cv-chrome-d: #E6EEFB;
+   * como <path>, y un <stop> de SVG quiere un color, no un gradiente. */
+  --cv-chrome-a: #FAFAFA;
+  --cv-chrome-b: #CFCFCF;
+  --cv-chrome-c: #ADADAD;
+  --cv-chrome-d: #DEDEDE;
 
-  --cv-rail-grad: linear-gradient(rgb(255 255 255 / 94%), rgb(236 243 255 / 76%));
-  --cv-rail-line: rgb(24 44 102 / 22%);
-  --cv-rail-foot: rgb(86 124 214 / 14%);
+  --cv-rail-grad: linear-gradient(rgb(255 255 255 / 94%), rgb(242 242 242 / 76%));
+  --cv-rail-line: rgb(44 44 44 / 22%);
+  --cv-rail-foot: rgb(122 122 122 / 14%);
 
   /* ─── Las bandas del modo completo ───────────────────────────────
    * A tamaño completo la carcasa es un rectángulo y sus bandas son
@@ -184,87 +171,61 @@
    * del modo mínimo, que es lo único que no se puede expresar de otra
    * forma.
    *
-   * El orden y las proporciones salen de Windows-Media-Player-9.png. El
-   * COLOR no: muestreada, su franja de título es el azul Luna de Windows
-   * XP (#0055E2 en el tramo plano) y su barra de menús el beige #EDE8D8.
-   * Copiarlos habría metido el chrome de XP dentro de un aparato que es
-   * aciano — y AGENTS.md dice que la paleta la fija WMP8 en LOS DOS
-   * modos. De la referencia se toma el gesto: banda profunda arriba,
-   * banda muy pálida justo debajo, cuerpo medio, chrome claro al pie. */
-  --cv-title-a: #3A62B4;
-  --cv-title-b: #24427F;
+   * El orden y las proporciones salen de Windows-Media-Player-9.png: banda
+   * profunda arriba, banda muy pálida justo debajo, cuerpo medio, cromo claro
+   * al pie. */
+  --cv-title-a: #4A4A4A;
+  --cv-title-b: #1E1E1E;
   /* El filo claro a dos píxeles del canto. En la referencia es lo que
    * hace que la franja se lea abombada en vez de plana; sin él, un
    * degradado de dos paradas parece papel pintado. */
-  --cv-title-glint: #A9C2F8;
+  --cv-title-glint: #C1C1C1;
   --cv-title-sheen: rgb(255 255 255 / 20%);
-  /* 5.86:1 en el caso PEOR, que es arriba del todo contra --cv-title-a;
-   * contra --cv-title-b, al pie de la franja, son 9.72:1. Medido en la
-   * página, no estimado: la primera versión de este comentario decía 9.9
-   * porque miré la parada equivocada. */
   --cv-title-ink: #FFFFFF;
 
-  --cv-menuband-grad: linear-gradient(#F2F6FD, #DCE5F3);
-  /* El filete con el que la banda de menús termina contra el cuerpo. En
-   * la referencia es una línea de 1px casi blanca (#FEFEFF) y es lo que
-   * separa la banda del azul sin dibujar un borde. */
-  --cv-menuband-line: #FDFEFF;
+  --cv-menuband-grad: linear-gradient(#F6F6F6, #E4E4E4);
+  /* El filete con el que la banda de menús termina contra el cuerpo. */
+  --cv-menuband-line: #FEFEFE;
 
   /* ═══ SUPERFICIES ═════════════════════════════════════════════════
    * El fondo de un menú cuando Windows tiene apagada la transparencia. */
-  --cv-face: #EFF4FB;
+  --cv-face: #F3F3F3;
 
   /* Panel profundo: el de información a la derecha en la referencia. */
-  --cv-panel: #313C66;
+  --cv-panel: #1B1B1B;
 
   /* ─── Escenario ──────────────────────────────────────────────────
    * Negro puro, como el panel derecho de WMP7 y el marco del vídeo en
-   * WMP8. Contra el interior pálido da 19.0:1 — el escenario se lee
-   * como pantalla empotrada mejor que con el chasis plateado (12.6:1). */
+   * WMP8. */
   --cv-stage: #000000;
-  --cv-well: #12161F;
+  --cv-well: #161616;
 
   /* ─── Acento ──────────────────────────────────────────────────────
-   * Era una rampa de cuatro —deep, medio, lit, select— de las que se
-   * declaran por si acaso. No la usó nadie salvo en el último escalón:
-   * el azul de selección es lo único que el programa señala con un
-   * color de acento, y para eso basta uno. */
-  --cv-select: #2F5BB8;
+   * La selección, en acero oscuro. */
+  --cv-select: #3C3C3C;
 
   /* ─── Lecturas — SOLO sobre pozo o escenario ─────────────────────
    * Ningún hex consigue pasar AA sobre chasis Y sobre escenario a la
-   * vez: el ámbar da 12.30:1 en escenario y 1.55:1 en chasis. No es un
+   * vez: el blanco se lee en escenario y no en chasis. No es un
    * valor mal elegido, es que son dos problemas distintos. Estos son
    * colores de lectura y viven en el pozo. Para texto de error sobre
    * chasis está --cv-red-ink. */
   /* ─── OSD ────────────────────────────────────────────────────────
-   * El lenguaje de señal sale de la PANTALLA DE UNA CÁMARA, no de una
-   * paleta futurista.
-   *
-   * Aquí hubo un cian neón (#3FE0FF) con halo, y era un error de fondo:
-   * el "cyber" de Cyber-shot nunca fue cian neón — era el diseño
-   * industrial plata y azul, y su pantalla usaba blanco, ámbar y verde.
-   * Cian sobre negro con resplandor es la firma más manoseada del
-   * género y hace que cualquier interfaz parezca generada, no diseñada.
-   *
-   * El reparto de una cámara, que es específico y por eso no se parece
-   * a nada de stock:
-   *   BLANCO  los datos. La mayoría de lo que hay en pantalla.
-   *   ÁMBAR   lo ACTIVO: el modo elegido, lo que está en marcha.
-   *   VERDE   confirmación: enfoque bloqueado, operación terminada.
-   *   ROJO    grabando, o error. */
+   * Blanco para los datos y para lo que está activo, gris para los rótulos y
+   * rojo para grabar o para un error. El ámbar y el verde se fueron con el
+   * azul: la app es plata y cromo. Los nombres dicen el papel, no el tono. */
   /* El filete de pozos y miniaturas, y el cristal de los botones, sobre el
    * negro. Valen en los dos temas: el negro es el mismo. */
-  --cv-seam: rgb(200 214 255 / 20%);
-  --cv-key: rgb(200 214 255 / 17%);
-  --cv-key-over: rgb(200 214 255 / 27%);
-  --cv-osd: #F0F4FA;
-  --cv-osd-dim: #A7B2C6; /* rótulos y unidades, no valores; AA sobre panel */
-  --cv-active: #FF9E2C;
+  --cv-seam: rgb(214 214 214 / 20%);
+  --cv-key: rgb(214 214 214 / 17%);
+  --cv-key-over: rgb(214 214 214 / 27%);
+  --cv-osd: #F4F4F4;
+  --cv-osd-dim: #B1B1B1; /* rótulos y unidades, no valores; AA sobre panel */
+  --cv-active: #FFFFFF;
 
-  --cv-phosphor: #6FE08A;
-  --cv-phosphor-dim: #4A8F5C;
-  --cv-amber: #E8C25A;
+  --cv-phosphor: #E2E2E2;
+  --cv-phosphor-dim: #7D7D7D;
+  --cv-amber: #C3C3C3;
   --cv-red: #C9524A;
 
   /* ─── Emisión ────────────────────────────────────────────────────
@@ -280,20 +241,20 @@
    * (retícula técnica). Borrados: el barrido caía sobre miniaturas —un
    * CRT encima de una foto no tiene sentido— y la retícula era relleno
    * de plantilla. */
-  --cv-glow-lock: 0 0 calc(4 * var(--cv-u)) rgb(111 224 138 / 55%);
+  --cv-glow-lock: 0 0 calc(4 * var(--cv-u)) rgb(194 194 194 / 55%);
 
   /* ─── Tinta ─────────────────────────────────────────────────────── */
-  --cv-ink: #121620;
-  --cv-ink-dim: #4E5670;
-  --cv-ink-stage: #C8D0E0;
+  --cv-ink: #161616;
+  --cv-ink-dim: #4A4A4A;
+  --cv-ink-stage: #CFCFCF;
   --cv-red-ink: #B02F26; /* error sobre chasis; se redefine en oscuro */
 
   /* Texto sobre superficies de acento. Nunca --cv-hilite: en oscuro
-   * hilite es un azul medio y el contraste se hunde. */
+   * el contraste se hunde. */
   --cv-ink-on-select: #FFFFFF;
 
   /* Foco: el rectángulo punteado de Windows 2000 (§5.4). */
-  --cv-focus: #121620;
+  --cv-focus: #161616;
 
   /* Aquí vivían --cv-tooltip, --cv-tooltip-ink y --cv-overlay. Los tres
    * describían piezas que no existen: el programa usa el globo de ayuda
@@ -370,9 +331,9 @@
   /* Sombreado blando: exclusivo de la carcasa, el chrome y los
    * elementos flotantes (menús, modales). Prohibido en el interior. */
   --cv-shell-shade: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
-    rgb(18 22 32 / 28%);
+    rgb(22 22 22 / 28%);
 
   --cv-shell-drop: drop-shadow(0 calc(3 * var(--cv-u)) calc(7 * var(--cv-u))
-    rgb(10 16 34 / 45%));
+    rgb(16 16 16 / 45%));
 
 }

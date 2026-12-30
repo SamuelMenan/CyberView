@@ -85,7 +85,7 @@ export const FULL = {
   /* Su curva es la del panel que lleva dentro (`--cv-radius-chrome`, 11) más
    * lo que lo separa de él. */
   screen: { pad: SCREEN_PAD, radius: 11 + SCREEN_PAD },
-  brand: { width: 64, height: 46 },
+  brand: { width: 52, height: 36 },
 } as const;
 
 /** Las curvas del tamaño completo, de `Windows-Media-Player-9.png`. */

@@ -132,7 +132,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Devuelve `false` mientras el SVG no esté listo, para reintentar. */
 function measure(): boolean {
-  const shell = document.querySelector<HTMLElement>(".shell");
+  const shell = document.querySelector<HTMLElement>(".casing-body");
   const svg = document.querySelector<SVGSVGElement>(".shell-frame");
   if (!shell || !svg) return false;
 
@@ -265,7 +265,7 @@ function setEdge(on: boolean): void {
   document.body.style.backgroundColor = EDGE_MAGENTA;
   document.documentElement.style.backgroundColor = EDGE_MAGENTA;
 
-  const shell = document.querySelector(".shell");
+  const shell = document.querySelector(".casing-body");
   if (shell && typeof ResizeObserver !== "undefined") {
     edgeObserver = new ResizeObserver(() => refresh());
     edgeObserver.observe(shell);

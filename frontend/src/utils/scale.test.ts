@@ -5,14 +5,14 @@
 
 import { describe, expect, it } from "vitest";
 
-import { CHASSIS_DU, chassisSize, scaleForScreen } from "./scale";
+import { bodySize, CHASSIS_DU, chassisSize, scaleForScreen } from "./scale";
 
 describe("scaleForScreen", () => {
   /* La escala de diseño de la sesión 4 sigue siendo el suelo, así que el
    * chasis nunca se dibuja más pequeño de aquello para lo que se midió. */
   it("la escala de diseño es el suelo, y da el chasis original", () => {
     expect(scaleForScreen(1024, 768)).toBe(1.75);
-    expect(chassisSize(1.75)).toEqual({ width: 1285, height: 774 });
+    expect(chassisSize(1.75)).toEqual({ width: 1320, height: 823 });
   });
 
   /* Lo que se pidió: en un monitor grande el aparato tiene que ocupar, no
@@ -42,6 +42,14 @@ describe("scaleForScreen", () => {
   it("crece en pantallas más grandes", () => {
     expect(scaleForScreen(2560, 1440)).toBeGreaterThan(1.75);
     expect(scaleForScreen(3840, 2160)).toBeGreaterThan(scaleForScreen(2560, 1440));
+  });
+
+  it("la ventana entera, con el metal, cabe sin texto grande", () => {
+    for (const [w, h] of [[1920, 1080], [2560, 1440], [3840, 2160]] as const) {
+      const { width, height } = chassisSize(scaleForScreen(w, h));
+      expect(width).toBeLessThan(w);
+      expect(height).toBeLessThan(h);
+    }
   });
 
   /* Manda la dimensión apretada: de nada sirve encajar a lo ancho si el
@@ -78,7 +86,7 @@ describe("scaleForScreen", () => {
 
   /* El aparato convive con otras ventanas: no se apodera del escritorio. */
   it("deja sitio alrededor", () => {
-    const { width, height } = chassisSize(scaleForScreen(2560, 1440));
+    const { width, height } = bodySize(scaleForScreen(2560, 1440));
     expect(width).toBeLessThan(2560 * 0.85);
     expect(height).toBeLessThan(1440 * 0.9);
   });

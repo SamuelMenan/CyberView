@@ -43,7 +43,7 @@ describe("casing plan", () => {
         side: box(731, 87, 216, 321),
         status: box(113, 410, 834, 29),
         transport: box(110, 449, 840, 57),
-        brand: box(21, 441, 64, 46),
+        brand: box(27, 446, 52, 36),
       },
       screen: { ...box(110, 84, 840, 358), radius: 14 },
       railInset: 0,

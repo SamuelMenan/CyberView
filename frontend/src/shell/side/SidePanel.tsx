@@ -41,7 +41,7 @@ export default function SidePanel({ label, onClose, children }: {
     if (drawer.current) play(drawer.current, [AWAY, HOME], "move");
   }, []);
   /* El centro ya ha crecido por debajo cuando el panel se retira. */
-  useLeave(drawer, { host: (element) => element.closest(".shell"), frames: [HOME, AWAY], spring: "move" });
+  useLeave(drawer, { host: (element) => element.closest(".casing-body"), frames: [HOME, AWAY], spring: "move" });
   return (
     <div className="side-drawer" ref={drawer}>
       <div className="side-label">

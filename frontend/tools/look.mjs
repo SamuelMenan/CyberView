@@ -196,7 +196,7 @@ async function look(send, url, item) {
     return result.value;
   };
   const full = item.mode === "full";
-  const size = full ? { width: 1920, height: 1032 } : { width: Math.round(734 * item.scale), height: Math.round(442 * item.scale) };
+  const size = full ? { width: 1920, height: 1032 } : { width: Math.round(734 * item.scale) + 20 * item.scale, height: Math.round(442 * item.scale) + 28 * item.scale };
   await cdp("Page.enable");
   await cdp("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: item.dpr ?? 1, mobile: false, screenWidth: 1920, screenHeight: 1080 });
   await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-color-scheme", value: "light" }] });

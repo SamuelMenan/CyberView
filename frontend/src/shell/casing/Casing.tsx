@@ -3,8 +3,9 @@ import type { WindowMode } from "../../types/window";
 import CasingSurface from "./CasingSurface";
 import { FULL, MIN, SHARED } from "./measures";
 import { warmPath } from "../../services/shape";
-import { chassisSize } from "../../utils/scale";
-import { planCasing, SLOTS, type CasingPlan, type SlotName } from "./plan";
+import { bodySize, HALO } from "../../utils/scale";
+import { metalRect, windowOutline } from "./metal";
+import { planCasing, SLOTS, type CasingPlan, type Rect, type SlotName } from "./plan";
 import { platedSilhouette } from "./plates";
 import { skinSilhouette } from "./silhouette";
 import { useCasingSize } from "./useCasingSize";
@@ -60,9 +61,13 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onTo
   const container = useRef<HTMLDivElement>(null);
   const outline = useRef<SVGPathElement>(null);
   const transportClip = `cv-transport-${useId().replace(/:/g, "")}`;
-  const size = useCasingSize(container);
-  const { width, height, unit, dpr } = size;
+  const outer = useCasingSize(container);
+  const { unit, dpr } = outer;
   const shaped = mode === "min";
+  /* La carcasa; en la pequeña, la ventana es algo mayor, para el metal. */
+  const left = shaped ? HALO.left * unit : 0;
+  const width = Math.max(0, outer.width - left);
+  const height = Math.max(0, outer.height - (shaped ? HALO.bottom * unit : 0));
 
   const plan = useMemo(
     () => planCasing({ mode, width, height, unit, readout, side }),
@@ -73,13 +78,15 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onTo
     [shaped, width, height, unit, plan],
   );
   const cut = shaped && !fullscreen ? parts.outline : "";
-  useWindowRegion(outline, cut, dpr);
+  const region = useMemo(() => windowOutline(cut, unit), [cut, unit]);
+  useWindowRegion(outline, region, dpr);
+  const metal = fullscreen ? null : metalRect(shaped, unit, plan.slots.brand);
 
   /* A tamaño completo se deja listo el recorte de la pequeña, para que
    * volver a ella sea inmediato. */
   useEffect(() => {
     if (shaped) return;
-    return warmPath(skinSilhouette({ ...chassisSize(unit), unit }).outline, dpr);
+    return warmPath(windowOutline(skinSilhouette({ ...bodySize(unit), unit }).outline, unit), dpr);
   }, [shaped, unit, dpr]);
 
   /* La zona de arrastre de Tauri trae su propio doble clic, que cambia la
@@ -94,10 +101,14 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onTo
   };
 
   return (
-    <div ref={container} className="shell" onMouseDown={onMouseDown}
-      style={{ clipPath: cut ? `path('${cut}')` : undefined, "--casing-pitch": `${SHARED.tabPitch * unit}px` } as CSSProperties}
-      data-mode={mode} data-fullscreen={fullscreen ? "" : undefined}>
-      <CasingSurface size={size} parts={parts} shaped={shaped} screen={plan.screen} outlineRef={outline} transportClipId={transportClip} />
+    <div ref={container} className="shell" onMouseDown={onMouseDown} data-mode={mode} data-fullscreen={fullscreen ? "" : undefined}
+      style={{ "--casing-pitch": `${SHARED.tabPitch * unit}px` } as CSSProperties}>
+      {/* El trazo del recorte; no se pinta. Lo que asoma de la carcasa también la arrastra. */}
+      <svg className="casing-region"><path ref={outline} d={region} /></svg>
+      <div className="casing-drag" data-tauri-drag-region />
+      <div className="casing-body" data-mode={mode} data-fullscreen={fullscreen ? "" : undefined}
+        style={{ left, width, height, clipPath: cut ? `path('${cut}')` : undefined }}>
+      <CasingSurface size={{ width, height, unit }} parts={parts} shaped={shaped} screen={plan.screen} transportClipId={transportClip} />
       <div className="casing-drag" data-tauri-drag-region />
       {SLOTS.map((name) => {
         const at = plan.slots[name];
@@ -118,6 +129,16 @@ export default function Casing({ mode, fullscreen, readout, side, contents, onTo
           </div>
         );
       })}
+      {metal && <Metal shaped={shaped} at={metal} shadow />}
+      </div>
+      {metal && <Metal shaped={shaped} at={{ ...metal, x: metal.x + left }} />}
     </div>
   );
+}
+
+/** El metal, o la sombra que echa: esa va dentro de la carcasa, que la recorta. */
+function Metal({ shaped, at, shadow = false }: { shaped: boolean; at: Rect; shadow?: boolean }) {
+  return <img className={`casing-metal${shadow ? " is-shadow" : ""}`} alt="" draggable={false}
+    src={shaped ? "/metal/garras.webp" : "/metal/nudo.webp"}
+    style={{ left: at.x, top: at.y, width: at.width, height: at.height }} />;
 }

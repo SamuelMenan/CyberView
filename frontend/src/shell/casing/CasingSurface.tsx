@@ -1,4 +1,4 @@
-import { useId, type RefObject } from "react";
+import { useId } from "react";
 import { FULL } from "./measures";
 import type { Screen } from "./plan";
 import { arc, n, transportBounds, type CasingSize, type Silhouette } from "./silhouette";
@@ -21,13 +21,12 @@ function screenPath({ x, y, width, height, radius: r }: Screen): string {
 }
 
 /** El dibujo de la carcasa. El orden de pintura está en `docs/CARCASA.md`. */
-export default function CasingSurface({ size, parts, shaped, screen, outlineRef, transportClipId }: {
+export default function CasingSurface({ size, parts, shaped, screen, transportClipId }: {
   size: CasingSize;
   parts: Silhouette;
   shaped: boolean;
   /** El marco negro del tamaño completo. */
   screen?: Screen;
-  outlineRef: RefObject<SVGPathElement | null>;
   transportClipId: string;
 }) {
   const u = size.unit;
@@ -95,7 +94,6 @@ export default function CasingSurface({ size, parts, shaped, screen, outlineRef,
       <g transform={shaped ? undefined : "translate(0.5 0.5)"}>
         <path
           className="shell-frame__base"
-          ref={outlineRef}
           data-shell-outline="true"
           d={parts.outline}
           fill={url("base")}

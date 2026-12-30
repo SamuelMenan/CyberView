@@ -23,7 +23,7 @@ export default function AboutView() {
   const light = usePointerLight();
   return (
     <section className="about" {...light} aria-label={STRINGS.about.title}>
-      <img className="about-logo" src="/icon.png" alt="" />
+      <img className="about-logo" src="/metal/mark.webp" alt="" />
       <h1 className="about-name">{STRINGS.about.name}</h1>
       {/* La línea está siempre: sin su alto, todo salta al llegar el número. */}
       <p className="about-version">{version !== null && `${STRINGS.about.version} ${version}`}</p>

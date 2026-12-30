@@ -37,6 +37,11 @@
 /** Las medidas del chasis, de `referenciafinal copy.jpg`. */
 export const CHASSIS_DU = { width: 734, height: 442 } as const;
 
+/** Lo que la ventana pequeña deja alrededor para el metal que sale de la
+ * silueta. Múltiplos de 4: a cualquier escala da píxeles enteros, y la
+ * silueta no se mueve de donde estaba. */
+export const HALO = { left: 20, bottom: 28 } as const;
+
 /* Qué parte de la pantalla ocupa.
  *
  * Cuatro quintos del ancho. Pasó por dos tercios y por tres cuartos, y en
@@ -103,7 +108,8 @@ export function scaleForScreen(
   /* Lo que llega a caber. Con el texto a tamaño normal esto no ata nunca
    * —0.8 siempre es menos que 0.95— así que la fórmula de siempre sigue
    * dando lo de siempre. Solo aparece cuando el texto grande pide más
-   * espacio del que hay. */
+   * espacio del que hay. Cuenta la carcasa y no el metal: si no cabe todo,
+   * son las puntas las que quedan fuera. */
   const ceiling = Math.min(
     (screenWidth * CEILING_FRACTION) / CHASSIS_DU.width,
     (screenHeight * CEILING_FRACTION) / CHASSIS_DU.height,
@@ -114,20 +120,27 @@ export function scaleForScreen(
 }
 
 /**
- * El tamaño de la ventana para una escala. Una unidad vale `scale` px.
+ * El tamaño de la ventana para una escala: la carcasa y el sitio del metal.
+ * Una unidad vale `scale` px.
  *
- * `tauri.conf.json` trae 1285×774 escritos a mano, que es esto mismo a
+ * `tauri.conf.json` trae 1320×823 escritos a mano, que es esto mismo a
  * escala 1.75 — el SUELO. No es un duplicado que se pueda borrar: la
  * ventana tiene que existir con ALGÚN tamaño antes de que corra una línea
  * de JavaScript, y el formato no admite comentarios donde decirlo.
  *
  * Lo que sí importa es que ese número es solo el arranque. En un monitor
- * de 2560 la escala sale 2.75 y el chasis pide 2019×1216, así que
+ * de 2560 la escala sale 2.75 y la ventana pide 2074×1293, así que
  * `startup.ts` ajusta la ventana ANTES de enseñarla. Se vio al revés: la
- * ventana nacía visible a 1285×774 con el aparato pintado a 2.75 dentro,
+ * ventana nacía visible con ese tamaño y el aparato pintado a 2.75 dentro,
  * o sea desbordado, y así se quedaba hasta que algo disparaba un resize.
  */
 export function chassisSize(scale: number): { width: number; height: number } {
+  const body = bodySize(scale);
+  return { width: body.width + HALO.left * scale, height: body.height + HALO.bottom * scale };
+}
+
+/** Solo la carcasa, que es lo que mide la silueta. */
+export function bodySize(scale: number): { width: number; height: number } {
   return {
     width: Math.round(CHASSIS_DU.width * scale),
     height: Math.round(CHASSIS_DU.height * scale),
