@@ -51,6 +51,10 @@ pub fn run() {
             if let Ok(folder) = app::local_data_dir(app.handle()) {
                 log::install(folder.join("logs"));
             }
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                window::bare::install(&window);
+            }
             app::drives::watch(app.handle().clone());
             app::cache::sweep_on_startup(app.handle().clone());
             Ok(())

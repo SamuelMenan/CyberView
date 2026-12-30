@@ -1,21 +1,16 @@
 //! Recortar la ventana a la silueta.
 //!
-//! # Por qué Win32 y no transparencia
+//! # Recorte y transparencia, cada uno a lo suyo
 //!
-//! Con `transparent: true` la ventana **sigue siendo un rectángulo**: el
-//! compositor deja ver el escritorio por los píxeles alfa, pero la caja
-//! está ahí. Los clics sobre la zona "vacía" los captura la aplicación en
-//! vez de pasar al escritorio, y al arrastrar se nota que hay un
-//! rectángulo detrás.
+//! Solo con `transparent: true` la ventana **sigue siendo un rectángulo**:
+//! los clics sobre la zona vacía los captura la aplicación en vez de pasar
+//! al escritorio. Solo con `SetWindowRgn` no hay caja, pero el canto queda
+//! dentado: GDI corta por píxeles enteros.
 //!
-//! `SetWindowRgn` es otra cosa: recorta la ventana de verdad. Fuera de la
-//! región no hay ventana, así que no hay nada que dibujar, nada que
-//! capturar clics y nada que asome al moverla.
-//!
-//! Es exactamente como lo hacían las skins de Windows Media Player en
-//! 2002, y el canto queda **dentado**, sin suavizado — GDI no interpola
-//! una región. Eso no es un defecto que haya que disimular: es el aspecto
-//! de la época que el proyecto reproduce.
+//! Van los dos. La página es transparente fuera de la silueta y su canto se
+//! funde con el escritorio; la región recorta un píxel MÁS AFUERA
+//! (`grow`), para no comerse los píxeles a medias, y se queda con lo que
+//! sabe hacer: que fuera no haya ventana.
 //!
 //! # De dónde salen los puntos
 //!
@@ -45,9 +40,14 @@
 //! eran defectos reales y ninguno era éste.
 
 #[cfg(windows)]
-use windows::Win32::Foundation::{HWND, POINT};
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 #[cfg(windows)]
-use windows::Win32::Graphics::Gdi::{CreatePolygonRgn, DeleteObject, SetWindowRgn, WINDING};
+use windows::Win32::Graphics::Gdi::{
+    ClientToScreen, CombineRgn, CreatePolygonRgn, CreateRectRgn, DeleteObject, OffsetRgn,
+    SetWindowRgn, HRGN, RGN_AND, RGN_COPY, RGN_OR, WINDING,
+};
+#[cfg(windows)]
+use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect};
 
 use crate::error::{CvError, CvResult};
 
@@ -67,6 +67,51 @@ const MAX_POINTS: usize = 20_000;
 /// desaparecer la ventana**. Es el fallo más caro posible aquí, así que
 /// se rechaza antes de llegar a Win32.
 const MIN_POINTS: usize = 3;
+
+/// Ensancha la región un píxel por cada lado.
+///
+/// Sumándola consigo misma desplazada en cruz y luego en la otra: así
+/// también crecen las diagonales. Si GDI falla se queda como estaba, que es
+/// un canto dentado y no un error.
+#[cfg(windows)]
+fn grow(region: HRGN) {
+    // SAFETY: `region` es válida y las dos auxiliares se liberan aquí.
+    unsafe {
+        let original = CreateRectRgn(0, 0, 0, 0);
+        let moved = CreateRectRgn(0, 0, 0, 0);
+        CombineRgn(Some(original), Some(region), None, RGN_COPY);
+        for (x, y) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+            CombineRgn(Some(moved), Some(original), None, RGN_COPY);
+            let _ = OffsetRgn(moved, x, y);
+            CombineRgn(Some(region), Some(region), Some(moved), RGN_OR);
+        }
+        let _ = DeleteObject(original.into());
+        let _ = DeleteObject(moved.into());
+    }
+}
+
+/// Deja la región dentro de lo que pintamos.
+///
+/// Windows guarda un marco alrededor aunque la ventana no lleve adornos, y al
+/// ensanchar la región ese marco asomaba: una línea blanca a la izquierda.
+#[cfg(windows)]
+fn keep_inside(hwnd: HWND, region: HRGN) {
+    let (mut window, mut client, mut corner) = (RECT::default(), RECT::default(), POINT::default());
+    // SAFETY: las consultas escriben en variables locales; la región auxiliar
+    // se libera aquí.
+    unsafe {
+        if GetWindowRect(hwnd, &mut window).is_err()
+            || GetClientRect(hwnd, &mut client).is_err()
+            || !ClientToScreen(hwnd, &mut corner).as_bool()
+        {
+            return;
+        }
+        let (x, y) = (corner.x - window.left, corner.y - window.top);
+        let painted = CreateRectRgn(x, y, x + client.right, y + client.bottom);
+        CombineRgn(Some(region), Some(region), Some(painted), RGN_AND);
+        let _ = DeleteObject(painted.into());
+    }
+}
 
 #[cfg(windows)]
 pub fn apply(window: &tauri::WebviewWindow, points: &[ShapePoint]) -> CvResult<()> {
@@ -90,6 +135,9 @@ pub fn apply(window: &tauri::WebviewWindow, points: &[ShapePoint]) -> CvResult<(
             detail: Some("CreatePolygonRgn devolvió una región inválida".into()),
         });
     }
+
+    grow(region);
+    keep_inside(HWND(hwnd.0), region);
 
     /* SAFETY: la región es válida. Con `true` el sistema **se queda con
      * la propiedad** de la región y la libera él, así que no se borra
@@ -174,6 +222,22 @@ mod tests {
 
     fn pts(n: usize) -> Vec<ShapePoint> {
         (0..n).map(|i| ShapePoint { x: i as f64, y: i as f64 }).collect()
+    }
+
+    /// Un píxel justo, para que quepa el canto suavizado.
+    #[cfg(windows)]
+    #[test]
+    fn the_region_grows_one_pixel_all_around() {
+        use windows::Win32::Graphics::Gdi::PtInRegion;
+        // SAFETY: región propia, liberada al final.
+        unsafe {
+            let region = CreateRectRgn(10, 10, 20, 20);
+            grow(region);
+            let inside = |x, y| PtInRegion(region, x, y).as_bool();
+            assert!(inside(9, 9) && inside(20, 20) && inside(9, 15) && inside(15, 20));
+            assert!(!inside(8, 15) && !inside(21, 15) && !inside(15, 8) && !inside(15, 21));
+            let _ = DeleteObject(region.into());
+        }
     }
 
     /// El fallo más caro: una región vacía hace desaparecer la ventana.

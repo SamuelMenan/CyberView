@@ -20,9 +20,8 @@
         "minWidth": 880,
         "minHeight": 560,
         "decorations": false,
-        "transparent": false,
-        "resizable": false,
-        "backgroundColor": "#122452"
+        "transparent": true,
+        "resizable": false
       }
     ],
     "security": {
