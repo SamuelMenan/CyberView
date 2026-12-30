@@ -1,0 +1,80 @@
+.full-bar {
+  position: absolute;
+  z-index: var(--cv-z-dock);
+  bottom: calc(12 * var(--cv-u));
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  height: calc(22 * var(--cv-u));
+  padding: 0 calc(3 * var(--cv-u));
+  /* Oscurece lo de detrás: sobre una foto blanca también se tiene que leer. */
+  backdrop-filter: var(--cv-lens) brightness(0.6);
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
+}
+
+/* Se va hacia abajo, y vuelve por donde se fue. */
+[data-quiet] > .full-bar { transform: translateY(calc(8 * var(--cv-u))) scale(0.98); }
+
+/* El cristal se aclara bajo una tecla, no la cápsula entera. */
+.full-bar:hover:not(:disabled) { filter: none; }
+
+.full-bar-part {
+  display: flex;
+  align-items: center;
+  gap: calc(1 * var(--cv-u));
+}
+
+.full-bar-part + .full-bar-part {
+  margin-left: calc(4 * var(--cv-u));
+  padding-left: calc(4 * var(--cv-u));
+  background: linear-gradient(var(--cv-key-over), var(--cv-key-over)) left / var(--cv-hairline) calc(10 * var(--cv-u)) no-repeat;
+}
+
+.full-bar-key {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: calc(17 * var(--cv-u));
+  height: calc(17 * var(--cv-u));
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cv-ink-on-select);
+  cursor: default;
+  transition: background-color 140ms ease-out, scale var(--cv-press);
+}
+
+.full-bar-key svg { width: calc(9 * var(--cv-u)); height: calc(9 * var(--cv-u)); display: block; }
+.full-bar-key:is(:hover, [data-state="open"]):not(:disabled) { background: var(--cv-key-over); }
+.full-bar-key:active:not(:disabled) { scale: 0.9; }
+.full-bar-key[aria-pressed="true"] { background: var(--cv-drop); }
+.full-bar-key:disabled { opacity: 0.4; }
+
+.full-bar-text {
+  padding: 0 calc(4 * var(--cv-u));
+  color: var(--cv-ink-on-select);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.full-bar-zoom {
+  width: calc(36 * var(--cv-u));
+  height: calc(17 * var(--cv-u));
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: var(--cv-radius-round);
+  background: transparent;
+  color: var(--cv-ink-on-select);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-align-last: center;
+}
+.full-bar-zoom:hover { background: var(--cv-key-over); }
+/* La lista la pinta Windows: que no salga blanco sobre blanco. */
+.full-bar-zoom > option { background: var(--cv-panel); color: var(--cv-ink-on-select); }
+
+.full-bar-seek { width: calc(190 * var(--cv-u)); }
+.full-bar-volume { width: calc(40 * var(--cv-u)); margin-right: calc(4 * var(--cv-u)); }

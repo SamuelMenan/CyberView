@@ -1,5 +1,4 @@
 import type { Ref } from "react";
-import { createPortal } from "react-dom";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import "../../ui/Menu.css";
 import Led from "../../ui/Led";
@@ -10,6 +9,8 @@ import RoundKey from "../../ui/RoundKey";
 import { useUi } from "../../store/ui";
 import { useWindow } from "../../store/window";
 import { STRINGS } from "../../strings";
+import BarKey from "./BarKey";
+import FullscreenBar from "./FullscreenBar";
 import { INTERVALS, type useSlideshow } from "./useSlideshow";
 
 const S = STRINGS.viewer;
@@ -22,22 +23,22 @@ interface Options {
 }
 
 /** Los mandos del visor: qué archivo es, qué se enseña y cómo pasar. */
-export default function ViewerControls({ file, slideshow, options, step, close, quiet, onMenuOpen, dockHost, photoToolsRef }: {
+export default function ViewerControls({ file, slideshow, options, step, close, onMenuOpen, photoToolsRef }: {
   file: File; slideshow: Slideshow; options: Options;
   step: (delta: number) => void; close: () => void;
-  quiet: boolean; onMenuOpen: (open: boolean) => void;
-  /** Dónde van los mandos a pantalla completa; acoplado, a la barra. */
-  dockHost: HTMLElement | null; photoToolsRef: Ref<HTMLDivElement>;
+  onMenuOpen: (open: boolean) => void;
+  photoToolsRef: Ref<HTMLDivElement>;
 }) {
   const fullscreen = useWindow((s) => s.fullscreen);
-  const dock = <Dock file={file} slideshow={slideshow} step={step} quiet={quiet} fullscreen={fullscreen} photoToolsRef={photoToolsRef} />;
+  const menu = <OptionsMenu file={file} slideshow={slideshow} options={options} fullscreen={fullscreen} onOpenChange={onMenuOpen} />;
+  if (fullscreen) return <FullscreenBar file={file} slideshow={slideshow} step={step} options={menu} photoToolsRef={photoToolsRef} />;
   return <>
-    <FileBar file={file} fullscreen={fullscreen} close={close} />
+    <FileBar file={file} close={close} />
     <div className="viewer-stage-options viewer-chrome" role="group" aria-label={S.controls}>
       <StripToggles />
-      <OptionsMenu file={file} slideshow={slideshow} options={options} onOpenChange={onMenuOpen} />
+      {menu}
     </div>
-    {!fullscreen ? <Fill name="transport">{dock}</Fill> : dockHost && createPortal(dock, dockHost)}
+    {file.isPhoto && <Fill name="transport"><Dock file={file} slideshow={slideshow} step={step} photoToolsRef={photoToolsRef} /></Fill>}
   </>;
 }
 
@@ -49,13 +50,12 @@ function StageKey({ glyph, label, onPress, pressed }: {
     aria-pressed={pressed} onClick={onPress}><MediaGlyph name={glyph} /></button>;
 }
 
-function FileBar({ file, fullscreen, close }: { file: File; fullscreen: boolean; close: () => void }) {
+function FileBar({ file, close }: { file: File; close: () => void }) {
   const setFullscreen = useWindow((s) => s.setFullscreen);
   return <div className="viewer-controls viewer-chrome" role="group" aria-label={S.controls}>
     <span className="viewer-name" title={file.name}>{file.name}</span>
     <span className="viewer-count">{file.position} / {file.count}</span>
-    <StageKey glyph={fullscreen ? "restore" : "fullscreen"} label={fullscreen ? S.exitFullscreen : S.fullscreen}
-      pressed={fullscreen} onPress={() => setFullscreen(!fullscreen)} />
+    <StageKey glyph="fullscreen" label={S.fullscreen} onPress={() => setFullscreen(true)} />
     <StageKey glyph="close" label={S.close} onPress={close} />
   </div>;
 }
@@ -75,15 +75,16 @@ function StripToggles() {
   </>;
 }
 
-function OptionsMenu({ file, slideshow, options, onOpenChange }: {
-  file: File; slideshow: Slideshow; options: Options; onOpenChange: (open: boolean) => void;
+function OptionsMenu({ file, slideshow, options, fullscreen, onOpenChange }: {
+  file: File; slideshow: Slideshow; options: Options; fullscreen: boolean; onOpenChange: (open: boolean) => void;
 }) {
   const picture = useUi((s) => s.pictureVisible);
   const setPicture = useUi((s) => s.setPictureVisible);
   const tick = <Dropdown.ItemIndicator>✓</Dropdown.ItemIndicator>;
   return <Dropdown.Root onOpenChange={onOpenChange}>
     <Dropdown.Trigger asChild>
-      <button type="button" className="viewer-stage-key cv-glass-dark" title={S.tools} aria-label={S.tools}><MediaGlyph name="options" /></button>
+      {fullscreen ? <BarKey glyph="options" label={S.tools} />
+        : <button type="button" className="viewer-stage-key cv-glass-dark" title={S.tools} aria-label={S.tools}><MediaGlyph name="options" /></button>}
     </Dropdown.Trigger>
     <Dropdown.Portal>
       <Dropdown.Content className="menu-pop viewer-menu" side="top" align="start" sideOffset={8}>
@@ -104,28 +105,24 @@ function OptionsMenu({ file, slideshow, options, onOpenChange }: {
   </Dropdown.Root>;
 }
 
-/** Los redondos. Acoplado, una foto pone los suyos en lugar de los de la
- * barra, y un vídeo usa los de la barra. */
-function Dock({ file, slideshow, step, quiet, fullscreen, photoToolsRef }: {
-  file: File; slideshow: Slideshow; step: (delta: number) => void;
-  quiet: boolean; fullscreen: boolean; photoToolsRef: Ref<HTMLDivElement>;
+/** Los redondos de una foto, en lugar de los de siempre en la barra. Un
+ * vídeo usa los de la barra. */
+function Dock({ file, slideshow, step, photoToolsRef }: {
+  file: File; slideshow: Slideshow; step: (delta: number) => void; photoToolsRef: Ref<HTMLDivElement>;
 }) {
-  const { isPhoto } = file;
   const several = file.count > 1;
-  return <div className={`viewer-dock viewer-chrome${quiet ? " is-quiet" : ""}`} role="group" aria-label={S.controls}
-    data-photo={isPhoto || undefined} data-docked={!fullscreen || undefined}
-    data-replaces-standard={(!fullscreen && isPhoto) || undefined}>
-    {(isPhoto || fullscreen) && <div className="transport-group" data-lead={isPhoto || undefined}>
-      {isPhoto && <KeyPair>
+  return <div className="viewer-dock viewer-chrome" role="group" aria-label={S.controls} data-replaces-standard>
+    <div className="transport-group" data-lead>
+      <KeyPair>
         <RoundKey big glyph={slideshow.on ? "pause" : "play"} label={slideshow.on ? S.pauseSlideshow : S.slideshow}
           onPress={several ? slideshow.toggle : undefined} />
-        <RoundKey className="viewer-dial" glyph="stop" label={STRINGS.foot.stop} onPress={slideshow.on ? slideshow.stop : undefined} />
-      </KeyPair>}
-      <KeyPair>
-        <RoundKey className="viewer-dial" glyph="previous" label={S.previous} onPress={several ? () => step(-1) : undefined} />
-        <RoundKey className="viewer-dial" glyph="next" label={S.next} onPress={several ? () => step(1) : undefined} />
+        <RoundKey glyph="stop" label={STRINGS.foot.stop} onPress={slideshow.on ? slideshow.stop : undefined} />
       </KeyPair>
-    </div>}
-    {isPhoto && <div className="photo-tools-slot" ref={photoToolsRef} />}
+      <KeyPair>
+        <RoundKey glyph="previous" label={S.previous} onPress={several ? () => step(-1) : undefined} />
+        <RoundKey glyph="next" label={S.next} onPress={several ? () => step(1) : undefined} />
+      </KeyPair>
+    </div>
+    <div className="photo-tools-slot" ref={photoToolsRef} />
   </div>;
 }

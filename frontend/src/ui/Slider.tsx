@@ -17,8 +17,9 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
   step?: number;
   /** Si arriba y abajo también valen. */
   vertical?: boolean;
-  /** Un mando de la carcasa: canal en el metal, o cuña que sube, y un tirador. */
-  lever?: "groove" | "wedge";
+  /** Un mando de la carcasa: canal en el metal, o cuña que sube, y un tirador.
+   * Sobre la imagen, una línea fina. */
+  lever?: "groove" | "wedge" | "line";
   className?: string;
   /** Por dónde pasa el ratón, 0–1; `null` al salir. */
   onHover?: (value: number | null) => void;
@@ -55,7 +56,7 @@ export default function Slider({ value, shown = value, label, step = 0.02, verti
     },
   };
   if (lever) return (
-    <div className={`cv-lever${lever === "wedge" ? " is-wedge" : ""} ${className}`.trim()} style={{ "--at": percentOf(shown) / 100 } as CSSProperties} {...control}>
+    <div className={`cv-lever${lever === "wedge" ? " is-wedge" : lever === "line" ? " is-line" : ""} ${className}`.trim()} style={{ "--at": percentOf(shown) / 100 } as CSSProperties} {...control}>
       <div className="cv-lever-track"><div className="cv-lever-fill" /></div>
       <div className="cv-lever-grip" />
     </div>

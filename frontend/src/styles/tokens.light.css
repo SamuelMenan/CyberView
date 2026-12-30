@@ -162,21 +162,6 @@
    * convertía en un foco blanco en la esquina. */
   --cv-orb-grad: linear-gradient(#5577C8, #86A6F0);
 
-  /* La barra a tamaño COMPLETO, donde es un rectángulo y se pinta en CSS.
-   * Estuvo huérfano desde que el modo mínimo pasó a dibujarla en SVG
-   * (VISUAL §5 lo daba por muerto) y vuelve aquí, que es para lo que
-   * estaba. Ya no son dos paradas planas: en
-   * Windows-Media-Player-9.png el chrome es un BRILLO —canto oscuro,
-   * pico claro al 45%, caída— y esa curvatura es lo que lo hace leerse
-   * como metal y no como una franja de color. Las paradas son las de
-   * --cv-chrome-a/b, o sea nuestro azul, con la forma de la referencia. */
-  --cv-chrome-grad: linear-gradient(
-    #8598B0 0%,
-    #DCE7F2 10%,
-    #EFF5FD 45%,
-    #D4E0F0 75%,
-    #A9BACF 100%
-  );
 
   /* Las dos paradas sueltas del mismo degradado. Hacen falta porque la
    * barra ya no se pinta con un background de CSS: la dibuja la carcasa
@@ -390,8 +375,4 @@
   --cv-shell-drop: drop-shadow(0 calc(3 * var(--cv-u)) calc(7 * var(--cv-u))
     rgb(10 16 34 / 45%));
 
-  /* El relieve de la barra de transporte sobre la carcasa. Sombreado
-   * blando, permitido: la barra es carcasa, no interior (§5.4). */
-  --cv-chrome-lift: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
-    rgb(12 20 44 / 45%);
 }

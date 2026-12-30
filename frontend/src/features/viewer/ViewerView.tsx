@@ -34,9 +34,7 @@ export default function ViewerView() {
   const [menuOpen, setMenuOpen] = useState(false);
   /** La ruta de la foto que ya está en pantalla. */
   const [loaded, setLoaded] = useState<string | null>(null);
-  /* Dónde se dibujan los mandos: a pantalla completa, en una barra propia;
-   * los de la foto, en un hueco dentro de los demás. */
-  const [fullscreenDock, setFullscreenDock] = useState<HTMLDivElement | null>(null);
+  /* Los mandos de la foto se dibujan en un hueco dentro de los demás. */
   const [photoTools, setPhotoTools] = useState<HTMLDivElement | null>(null);
   const memory = useRef<PhotoMemory | null>(null);
   const remember = useCallback((value: PhotoMemory) => { memory.current = value; }, []);
@@ -60,8 +58,9 @@ export default function ViewerView() {
 
   if (!current || !source) return null;
   const strip = <ViewerFilmstrip items={reel} index={index} onNavigate={stop} />;
-  return <div ref={root} tabIndex={-1} data-fullscreen={fullscreen || undefined} {...handlers}
-    className={`viewer${fullscreen && quiet && !menuOpen ? " is-quiet" : ""}`}>
+  const away = fullscreen && quiet && !menuOpen;
+  return <div ref={root} tabIndex={-1} data-fullscreen={fullscreen || undefined} data-quiet={away || undefined} {...handlers}
+    className="viewer">
     <div className="viewer-frame" style={filter ? { "--viewer-picture": filter } as CSSProperties : undefined}>
       <ViewerAmbient src={current.kind === "image" ? wholeThumbUrl(current.path, thumbPixels) : null} />
       {current.kind === "image"
@@ -78,8 +77,6 @@ export default function ViewerView() {
       file={{ name: current.fileName, isPhoto: current.kind === "image", position: index + 1, count: reel.length }}
       slideshow={slideshow}
       options={{ info, setInfo, keepZoom, setKeepZoom }}
-      step={step} close={close} quiet={quiet} onMenuOpen={setMenuOpen}
-      dockHost={fullscreenDock} photoToolsRef={setPhotoTools} />
-    <div className="viewer-fullscreen-dock" hidden={!fullscreen} ref={setFullscreenDock} />
+      step={step} close={close} onMenuOpen={setMenuOpen} photoToolsRef={setPhotoTools} />
   </div>;
 }

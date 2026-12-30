@@ -55,11 +55,6 @@
     rgb(34 45 80 / 82%)
   );
 
-  /* La sombra de la barra de transporte se profundiza: sobre navy, la
-   * del tema claro apenas se separa del fondo y la barra deja de leerse
-   * levantada, que es justo lo que tiene que hacer. */
-  --cv-chrome-lift: 0 calc(2 * var(--cv-u)) calc(6 * var(--cv-u))
-    rgb(0 0 0 / 55%);
   --cv-shell-edge: #070C1C;
 
   --cv-win-close: #B03A32;
@@ -92,19 +87,6 @@
   --cv-seek-b: rgb(10 16 40 / 22%);
   --cv-seek-line: rgb(8 14 36 / 60%);
   --cv-orb-grad: linear-gradient(#22315A, #3D4E7E);
-  /* El mismo brillo que en claro, cinco paradas, fundido en navy: el
-   * metal sigue teniendo canto oscuro, pico y caída, solo que el
-   * recorrido se comprime. Si aquí quedaran dos paradas planas, la barra
-   * del modo completo se leería como una franja de color y no como
-   * chrome, que es exactamente la diferencia que el tema oscuro pierde
-   * con más facilidad. */
-  --cv-chrome-grad: linear-gradient(
-    #1E2639 0%,
-    #4C5C82 10%,
-    #5D6E96 45%,
-    #3E4C70 75%,
-    #29334E 100%
-  );
   --cv-chrome-a: #6478AE;
   --cv-chrome-b: #42527F;
   --cv-chrome-c: #374671;

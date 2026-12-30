@@ -68,6 +68,28 @@
     var(--cv-lever-tip) 24%, var(--cv-lever-face) 24% 76%, var(--cv-lever-tip) 76%);
 }
 
+/* Sobre la imagen: una línea fina y un punto. */
+.cv-lever.is-line {
+  --grip: calc(7 * var(--cv-u));
+  flex: 0 0 auto;
+  height: calc(14 * var(--cv-u));
+}
+
+.cv-lever.is-line > .cv-lever-track {
+  inset-block: calc(5.5 * var(--cv-u));
+  background: var(--cv-key-over);
+  box-shadow: none;
+}
+
+.cv-lever.is-line .cv-lever-fill { background: var(--cv-ink-on-select); }
+
+.cv-lever.is-line > .cv-lever-grip {
+  height: var(--grip);
+  border-radius: 50%;
+  background: var(--cv-ink-on-select);
+  box-shadow: 0 1px 3px var(--cv-cast);
+}
+
 .cv-lever:focus-visible {
   outline: 1px dotted var(--cv-focus);
   outline-offset: 1px;
