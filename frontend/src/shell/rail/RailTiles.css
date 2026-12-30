@@ -8,18 +8,6 @@
   height: 100%;
   justify-content: space-between;
   position: relative;
-  /* La marca es la del riel, que aquí empieza arriba del todo. */
-  --slot-inset: 0px;
-}
-
-/* Sobre la chapa y por debajo del dibujo. */
-.tiles > :last-child {
-  z-index: 1;
-  bottom: auto;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: calc(6 * var(--cv-u));
-  pointer-events: none;
 }
 
 .tile {

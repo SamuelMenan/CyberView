@@ -11,7 +11,6 @@ export default function RailCameraInfo() {
 
   return (
     <section className="rail-camera" aria-label={STRINGS.meta.camera}>
-      <h2 className="rail-camera-title">{STRINGS.meta.camera}</h2>
       {cards.length === 0 ? (
         <p className="rail-camera-model">{STRINGS.meta.noCameraConnected}</p>
       ) : cards.map((card) => (

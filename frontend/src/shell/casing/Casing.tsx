@@ -15,15 +15,16 @@ import "./Casing.css";
 /* Qué hueco pinta por encima de cuál. Solo importa donde dos se tocan y
  * para que los menús queden sobre el centro. */
 const LAYER: Record<SlotName, number> = {
-  tiles: 1, rail: 1, stage: 1, side: 1, status: 1, transport: 1,
-  title: 2, brand: 2, windowButtons: 3, toolbar: 3, search: 3, orb: 4, menu: 5,
+  rail: 1, stage: 1, side: 1, status: 1, transport: 1,
+  /* Los iconos, sobre el botón que sale del riel. */
+  tiles: 2, title: 2, brand: 2, windowButtons: 3, toolbar: 3, search: 3, orb: 4, menu: 5,
 };
 /** Por encima de toda la carcasa. */
 const FULLSCREEN_LAYER = 50;
 
 /** Lo poco que un hueco le cuenta a su contenido, además de su tamaño. */
 function hints(name: SlotName, plan: CasingPlan, mode: WindowMode, unit: number): Record<string, string> {
-  if (name === "rail") return { "--slot-inset": `${plan.railInset}px` };
+  if (name === "rail") return { "--slot-inset": `${plan.railInset}px`, "--slot-x": `${plan.slots.rail?.x ?? 0}px` };
   if (name === "transport") {
     const { left, right, gap } = (mode === "min" ? MIN : FULL).transportRow;
     return {

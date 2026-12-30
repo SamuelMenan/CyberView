@@ -14,9 +14,9 @@
   height: 100%;
 }
 
-/* Sobre la gota azul, en blanco. */
+/* Sobre el botón de cromo, en negro. */
 .rail-glyph[data-on] {
-  color: var(--cv-ink-on-select);
+  color: var(--cv-ink-metal);
 }
 
 [data-over]:not(:disabled) .rail-glyph {

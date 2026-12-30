@@ -161,9 +161,11 @@
   --cv-chrome-c: #ADADAD;
   --cv-chrome-d: #DEDEDE;
 
-  --cv-rail-grad: linear-gradient(rgb(255 255 255 / 94%), rgb(242 242 242 / 76%));
+  --cv-rail-grad: linear-gradient(115deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 3%) 26%, rgb(255 255 255 / 0) 26.5%),
+    linear-gradient(#222222, #050505 45%, #050505 62%, #262626 82%, #0A0A0A);
+  /* La tinta sobre cromo: igual en los dos temas, porque el cromo lo es. */
+  --cv-ink-metal: #0B0B0B;
   --cv-rail-line: rgb(44 44 44 / 22%);
-  --cv-rail-foot: rgb(122 122 122 / 14%);
 
   /* ─── Las bandas del modo completo ───────────────────────────────
    * A tamaño completo la carcasa es un rectángulo y sus bandas son

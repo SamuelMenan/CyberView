@@ -60,9 +60,9 @@
   overflow-clip-margin: 1px;
 }
 
-/* Sin recorte: los discos, por su anillo de foco, que va por fuera; y el
+/* Sin recorte: el riel, por su botón; los discos, por su anillo de foco, que va por fuera; y el
  * estado, porque recortarlo le quita el ClearType a su texto. */
-:is([data-slot="orb"], [data-slot="windowButtons"], [data-slot="toolbar"], [data-slot="search"], [data-slot="status"]) {
+:is([data-slot="rail"], [data-slot="orb"], [data-slot="windowButtons"], [data-slot="toolbar"], [data-slot="search"], [data-slot="status"]) {
   overflow: visible;
 }
 
