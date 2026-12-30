@@ -5,6 +5,7 @@ import { applyTheme, readSettings, watchSystemTheme } from "../services/settings
 import { useWindow } from "../store/window";
 import type { WindowMode } from "../types/window";
 import { crossfade, wakeMotion } from "../utils/motion";
+import { hideBrokenImages } from "../ui/brokenImages";
 import { startSignals } from "./signals";
 
 /** Con tope: si el montaje se atasca, la ventana sale igual. */
@@ -32,4 +33,5 @@ export function prepare(forced: { mode?: WindowMode; scale?: number }): void {
   watchSystemTheme(() => crossfade(() => applyTheme(readSettings().theme)));
   setTimeout(wakeMotion, 600);
   startSignals();
+  hideBrokenImages();
 }
