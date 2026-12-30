@@ -1,16 +1,16 @@
+/* Una silueta de luz al pie, sin caja: el alto está reservado desde el
+ * principio para que nada salte cuando llega. */
 .histogram {
   display: block;
+  flex: 0 0 auto;
   width: 100%;
-  height: calc(52 * var(--cv-u));
-  background: var(--cv-well);
+  height: calc(30 * var(--cv-u));
+  color: var(--cv-osd);
 }
 
-.histogram-curve {
-  mix-blend-mode: screen;
-  fill: var(--cv-osd-dim);
-  fill-opacity: 0.55;
+.histogram > path {
+  transform-origin: bottom;
+  animation: histogram-rise var(--cv-wide-time) var(--cv-wide-curve);
 }
 
-.histogram-curve[data-channel="red"] { fill: var(--cv-red); }
-.histogram-curve[data-channel="green"] { fill: var(--cv-phosphor-dim); }
-.histogram-curve[data-channel="blue"] { fill: var(--cv-select); }
+@keyframes histogram-rise { from { transform: scaleY(0); } }

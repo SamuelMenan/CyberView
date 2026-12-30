@@ -10,7 +10,6 @@ import { Recent } from "../../utils/recent";
 const known = new Recent<Levels>(60);
 /** Pasando fotos deprisa no se lee ninguna de las que no se miran. */
 const DELAY_MS = 350;
-const CHANNELS = ["light", "red", "green", "blue"] as const;
 
 /** La curva de una cámara: de la sombra, a la izquierda, a la luz. */
 export default function Histogram({ path }: { path: string }) {
@@ -28,14 +27,16 @@ export default function Histogram({ path }: { path: string }) {
     return () => { live = false; clearTimeout(timer); };
   }, [path]);
 
-  if (found?.path !== path) return null;
   return (
-    <section>
-      <h3 className="photo-detail-title">{STRINGS.meta.histogram}</h3>
-      <svg className="histogram cv-in" viewBox="0 0 64 100" preserveAspectRatio="none" role="img" aria-label={STRINGS.meta.histogram}>
-        {CHANNELS.map((channel) => <path key={channel} className="histogram-curve" data-channel={channel} d={areaOf(found.levels[channel])} />)}
-      </svg>
-    </section>
+    <svg className="histogram" viewBox="0 0 64 100" preserveAspectRatio="none" role="img" aria-label={STRINGS.meta.histogram}>
+      <defs>
+        <linearGradient id="histogram-light" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity="0.8" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0.08" />
+        </linearGradient>
+      </defs>
+      {found?.path === path && <path key={path} d={areaOf(found.levels.light)} fill="url(#histogram-light)" />}
+    </svg>
   );
 }
 

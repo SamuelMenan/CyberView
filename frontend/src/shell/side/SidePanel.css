@@ -1,10 +1,12 @@
-/* El panel derecho. Llena su hueco: la banda de título arriba y, asomando
- * por debajo de ella, la ficha. */
+/* El panel derecho. Llena su hueco: la banda de título arriba y debajo
+ * la ficha. */
 
 /* Título y ficha entran y salen juntos. */
 .side-drawer {
   position: relative;
   height: 100%;
+  /* El mismo cristal negro que el menú. */
+  background: var(--cv-rail-grad);
 }
 
 .side-label {
@@ -16,8 +18,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 calc(4 * var(--cv-u)) 0 calc(8 * var(--cv-u));
-  background: var(--cv-panel);
-  color: var(--cv-ink-on-select);
+  color: var(--cv-osd);
   font-size: var(--cv-fs-title);
   font-weight: 600;
   text-align: left;
@@ -25,9 +26,8 @@
 
 .side-panel {
   position: absolute;
-  inset: calc(18 * var(--cv-u)) 0 0;
-  overflow: hidden auto;
-  background: var(--cv-panel);
+  inset: var(--casing-pitch) 0 0;
+  overflow: hidden;
 }
 
 .side-toggle {

@@ -113,7 +113,8 @@ function fakeBackend(mode) {
     clear_window_shape: () => { window.__look.shape = "rectangulo"; return null; },
     default_destination: () => "C:\\Users\\Demo\\Pictures\\CyberView",
     cache_report: () => ({ thumbs: 128450000, thumbsBudget: 536870912 }),
-    read_metadata: () => ({ make: "SONY", model: "DSC-H70", width: 4608, height: 3456, iso: 80, exposureTime: "1/250", fNumber: 3.5, focalLength: 4.25, takenAt: "2011-07-14T10:05:00", dateIsFallback: false, fields: [] }),
+    read_metadata: ({ path }) => /\.MP4$/i.test(path) ? { make: null, model: null, width: 1280, height: 720, iso: null, exposureTime: null, fNumber: null, focalLength: null, takenAt: "2011-07-14T10:05:00", dateIsFallback: false, fields: [["Duration", "32.5"], ["FrameRate", "29.97"], ["Bitrate", "7548504"], ["Codec", "MPEG-4"]].map(([tag, value]) => ({ tag, ifd: "Video", value })) } : ({ make: "SONY", model: "DSC-H70", width: 4608, height: 3456, iso: 80, exposureTime: "1/250", fNumber: 3.5, focalLength: 4.25, takenAt: "2011-07-14T10:05:00", dateIsFallback: false, fields: [{ tag: "ExposureBiasValue", ifd: "Exif", value: "0 EV" }, { tag: "Flash", ifd: "Exif", value: "Off" }] }),
+    read_histogram: () => { const curve = Array.from({ length: 64 }, (_, i) => 0.8 * Math.exp(-(((i - 19) / 8) ** 2)) + 0.95 * Math.exp(-(((i - 44) / 7) ** 2)) + 0.03); return { light: curve, red: curve, green: curve, blue: curve }; },
     cancel_plan: () => false,
     plan_import: ({ sources, destination }) => {
       const entries = sources.map((source, i) => {

@@ -73,7 +73,8 @@ export default function VideoThumb({
   thumb: string;
   /** `cvmedia://` — nivel 2, el original del que sacar un fotograma. */
   original: string;
-  /** La extensión, ya en mayúsculas: lo que se escribe en la tira. */
+  /** La extensión, ya en mayúsculas: lo que se escribe en la tira. Sin ella
+   * no hay tira: donde el archivo ya se nombra al lado, sobra. */
   label?: string;
 }) {
   const [step, setStep] = useState<Step>("sidecar");
@@ -84,7 +85,7 @@ export default function VideoThumb({
 
   return (
     <div className="video-thumb" data-picture>
-      <FilmStrip label={label} />
+      {label !== undefined && <FilmStrip label={label} />}
 
       {/* `alt` vacío: el nombre ya lo da el `figcaption` de la celda o la
           fila del panel. Un 404 —lo que devuelve `cvthumb://` cuando el
@@ -174,11 +175,11 @@ function Poster({ src, onFail }: { src: string; onFail: () => void }) {
 
 /* El fondo. Una tira de película: dos bandas de perforaciones y el hueco
  * del fotograma. Hereda el color de donde se monte. */
-function FilmStrip({ label }: { label?: string }) {
+function FilmStrip({ label }: { label: string }) {
   return (
     <div className="video-strip">
       <MediaGlyph name="thumbnails" />
-      {label !== undefined && <span className="video-strip-ext">{label}</span>}
+      <span className="video-strip-ext">{label}</span>
     </div>
   );
 }

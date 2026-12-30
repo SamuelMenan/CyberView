@@ -391,7 +391,7 @@ export const STRINGS = {
    * no se rompe nada por no haber EXIF, solo cambia el título. */
   meta: {
     duration: "Duration",
-    frameRate: "Frame Rate",
+    frameRate: "Frames",
     bitrate: "Bitrate",
     codec: "Format",
     video: "Video",
@@ -631,6 +631,16 @@ export function formatCount(count: number): string {
  * duración de un `<video>` es `NaN` hasta que llegan los metadatos, y el
  * pie no puede enseñar "NaN:NaN" en ese hueco.
  */
+/** `29.97` -> `29.97 fps`. */
+export function formatFrameRate(rate: number): string {
+  return `${Number(rate.toFixed(2))} fps`;
+}
+
+/** `7548504` -> `7.5 Mbps`. */
+export function formatBitrate(bits: number): string {
+  return bits >= 1e6 ? `${(bits / 1e6).toFixed(1)} Mbps` : `${Math.round(bits / 1000)} kbps`;
+}
+
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
 

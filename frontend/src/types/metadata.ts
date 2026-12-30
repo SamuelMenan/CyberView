@@ -60,6 +60,8 @@ export type MediaMeta = {
   iso?: string;
   shutter?: string;
   aperture?: string;
+  /** El número de la apertura, para abrir el diafragma. */
+  fNumber?: number;
   focal?: string;
   /* Captura */
   date?: string;

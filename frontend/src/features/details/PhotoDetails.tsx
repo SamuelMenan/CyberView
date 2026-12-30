@@ -1,22 +1,40 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { play } from "../../utils/motion";
+import type { ReactNode } from "react";
 import type { ExifData, MediaMeta, MetaLabels } from "../../types/metadata";
-import { STRINGS } from "../../strings";
+import { formatBitrate, formatDuration, formatFrameRate, STRINGS } from "../../strings";
 
-function Pair({ label, value }: { label: string; value?: string | null }) {
+export function Pair({ label, value }: { label: string; value?: string | null }) {
   return value ? <div className="photo-detail-row"><dt>{label}</dt><dd>{value}</dd></div> : null;
 }
 
-/** File, capture and exposure data stay attached to the selected photograph. */
-export default function PhotoDetails({ meta, labels, fields, children }: {
-  /** Al final, debajo de los datos. */
+/** Los datos de la foto elegida, con lo que se mira siempre a la vista. */
+export default function PhotoDetails({ meta, labels, fields, waiting, children }: {
+  /** El histograma, detrás de los datos principales. */
   children?: ReactNode;
   meta: MediaMeta;
   labels: MetaLabels;
   fields: NonNullable<ExifData["fields"]>;
+  /** Los datos son de la foto anterior: guardan el sitio, sin leerse. */
+  waiting: boolean;
 }) {
   const field = (tag: string) => fields.find((entry) => entry.tag === tag)?.value;
-  const shooting = [
+  /** Las medidas del vídeo llegan en crudo. */
+  const measure = (tag: string, format: (value: number) => string) => {
+    const value = Number(field(tag));
+    return value > 0 ? format(value) : undefined;
+  };
+  const duration = measure("Duration", formatDuration);
+  const readings = duration !== undefined ? [
+    [STRINGS.meta.duration, duration],
+    [STRINGS.meta.frameRate, measure("FrameRate", formatFrameRate)],
+    [STRINGS.meta.bitrate, measure("Bitrate", formatBitrate)],
+    [STRINGS.meta.codec, field("Codec")],
+  ] : [
+    [labels.shutter, meta.shutter],
+    [labels.aperture, meta.aperture],
+    [labels.iso, meta.iso],
+    [labels.focal, field("FocalLength") ?? meta.focal],
+  ];
+  const more = [
     [STRINGS.meta.lens, field("LensModel")],
     [STRINGS.meta.focalEquivalent, field("FocalLengthIn35mmFilm")],
     [STRINGS.meta.compensation, field("ExposureBiasValue")],
@@ -24,52 +42,27 @@ export default function PhotoDetails({ meta, labels, fields, children }: {
     [STRINGS.meta.metering, field("MeteringMode")],
     [STRINGS.meta.flash, field("Flash")],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
-  /* Los datos nuevos entran con un fundido, a la vez que su foto. */
-  const video = [
-    [STRINGS.meta.duration, field("Duration")],
-    [STRINGS.meta.frameRate, field("FrameRate")],
-    [STRINGS.meta.codec, field("Codec")],
-    [STRINGS.meta.bitrate, field("Bitrate")],
-  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
-  const details = useRef<HTMLDivElement>(null);
-  const shown = [meta.date, meta.time, meta.iso, meta.shutter, meta.resolution, meta.fileSize].join("|");
-  useLayoutEffect(() => {
-    if (details.current) play(details.current, [{ opacity: 0 }, { opacity: 1 }], "move");
-  }, [shown]);
   return (
-    <div className="side-details" ref={details}>
-      {[meta.iso, meta.shutter, meta.aperture, meta.focal].some(Boolean) && (
-        <section>
-          <h3 className="photo-detail-title">{STRINGS.meta.exposure}</h3>
-          <dl className="photo-detail-list cv-well cv-in">
-            <Pair label={labels.iso} value={meta.iso} />
-            <Pair label={labels.shutter} value={meta.shutter} />
-            <Pair label={labels.aperture} value={meta.aperture} />
-            <Pair label={labels.focal} value={field("FocalLength") ?? meta.focal} />
+    <div className="side-details" data-waiting={waiting || undefined}>
+      <div className="side-main">
+        {readings.some(([, value]) => value) && (
+          <dl className="photo-detail-list side-exposure" aria-label={duration === undefined ? STRINGS.meta.exposure : STRINGS.meta.video}>
+            {readings.map(([label, value]) => <Pair key={label} label={label!} value={value} />)}
           </dl>
-        </section>
-      )}
-      {(meta.date || meta.resolution || shooting.length > 0) && (
-        <section>
-          <h3 className="photo-detail-title">{STRINGS.meta.capture}</h3>
-          <dl className="photo-detail-list cv-well cv-in">
+        )}
+        {(meta.date || meta.resolution) && (
+          <dl className="photo-detail-list" aria-label={STRINGS.meta.capture}>
             <Pair label={labels.date} value={[meta.date, meta.time].filter(Boolean).join(" · ")} />
-            <Pair label={labels.resolution} value={[meta.resolution, meta.megapixels].filter(Boolean).join(" · ")} />
-            {shooting.map(([label, value]) => (
-              <Pair key={label} label={label} value={value} />
-            ))}
+            <Pair label={labels.resolution} value={[meta.resolution, duration === undefined && meta.megapixels].filter(Boolean).join(" · ")} />
           </dl>
-        </section>
+        )}
+        {children}
+      </div>
+      {more.length > 0 && (
+        <dl className="photo-detail-list side-more">
+          {more.map(([label, value]) => <Pair key={label} label={label} value={value} />)}
+        </dl>
       )}
-      {video.length > 0 && (
-        <section>
-          <h3 className="photo-detail-title">{STRINGS.meta.video}</h3>
-          <dl className="photo-detail-list cv-well cv-in">
-            {video.map(([label, value]) => <Pair key={label} label={label} value={value} />)}
-          </dl>
-        </section>
-      )}
-      {children}
     </div>
   );
 }

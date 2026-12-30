@@ -63,7 +63,10 @@ export function compose(item: MediaItem, exif: ExifData | null): MediaMeta {
   if (has(exif.model)) meta.model = exif.model;
   if (has(exif.iso)) meta.iso = String(exif.iso);
   if (has(exif.exposureTime)) meta.shutter = exif.exposureTime;
-  if (has(exif.fNumber)) meta.aperture = formatAperture(exif.fNumber);
+  if (has(exif.fNumber)) {
+    meta.aperture = formatAperture(exif.fNumber);
+    meta.fNumber = exif.fNumber;
+  }
   if (has(exif.focalLength)) meta.focal = formatFocal(exif.focalLength);
 
   if (has(exif.width) && has(exif.height)) {
@@ -106,9 +109,15 @@ export function useMetadata(item: MediaItem | null): {
   meta: MediaMeta;
   labels: MetaLabels;
   fields: NonNullable<ExifData["fields"]>;
+  /** Mientras se lee esta foto, lo que se sabía de la anterior: guarda el
+   * sitio para que la ficha no se encoja y se estire a cada paso. */
+  previous: Pick<ExifData, "fields"> & { meta: MediaMeta } | null;
+  /** Todavía no se sabe qué dice esta foto. */
+  reading: boolean;
 } {
-  const [result, setResult] = useState<{ key: string; data: ExifData } | null>(null);
-  const exif = item !== null && result?.key === keyOf(item) ? result.data : null;
+  const [result, setResult] = useState<{ key: string; data: ExifData | null } | null>(null);
+  const reading = item !== null && result?.key !== keyOf(item);
+  const exif = item === null || reading || result === null ? null : result.data;
 
   useEffect(() => {
     if (item === null) {
@@ -135,7 +144,7 @@ export function useMetadata(item: MediaItem | null): {
       /* Que no se pueda leer la ficha no es motivo para interrumpir al
        * usuario: el panel se queda con lo que sabe el escaneo. */
       .catch(() => {
-        if (current) setResult(null);
+        if (current) setResult({ key, data: null });
       });
 
     return () => {
@@ -147,5 +156,7 @@ export function useMetadata(item: MediaItem | null): {
     meta: item === null ? EMPTY : compose(item, exif),
     labels: labelsFor(exif),
     fields: item === null ? [] : exif?.fields ?? [],
+    previous: reading && result?.data ? { meta: compose(item, result.data), fields: result.data.fields } : null,
+    reading,
   };
 }

@@ -1,99 +1,40 @@
-/* CyberView — el panel derecho.
- *
- * Mudado desde StyleSample.css. El panel entero es `--cv-panel`, el azul
- * profundo del que WMP8 saca su modo oscuro; la miniatura va en un pozo
- * hundido y la fila de selección a sangre.
- */
+/* CyberView — el panel derecho. Sin cajas: la foto, el objetivo y las letras
+ * van sobre el mismo cristal negro, separados por aire. */
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--cv-grid);
-  padding: var(--cv-grid) 0;
   height: 100%;
+  overflow: hidden auto;
 }
 
-/* El pozo de la miniatura. Alto fijo: el panel no puede cambiar de
- * geometría según la foto que se elija. */
+/* El objetivo, apoyado. Se lleva el alto que sobra. */
 .side-art {
-  flex: 1 0 60%;
-  min-height: calc(160 * var(--cv-u));
-  position: relative;
-  margin: 0 calc(6 * var(--cv-u));
-  background: var(--cv-well);
-  overflow: hidden;
-}
-
-/* `contain` y no `cover`: aquí la foto se está mirando, no reconociendo.
- * Recortarla para llenar el pozo escondería justo lo que se quiere ver,
- * que es lo contrario de lo que toca en la cuadrícula. */
-.side-art img,
-.side-art video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.side-details {
-  flex: 0 1 35%;
-  min-height: 0;
-  overflow: auto;
+  flex: 1 1 0;
+  min-height: calc(96 * var(--cv-u));
   display: grid;
-  /* Los bloques, juntos arriba: repartir el alto sobrante abría un hueco
-   * entre EXPOSURE y CAPTURE. */
-  align-content: start;
-  gap: var(--cv-grid);
-  margin: 0 calc(6 * var(--cv-u));
+  grid-template: 100% / 100%;
+  place-items: end center;
+  margin: 0 calc(8 * var(--cv-u));
+  -webkit-box-reflect: below calc(1 * var(--cv-u)) linear-gradient(transparent 80%, rgb(0 0 0 / 34%));
 }
 
-/* The stage already shows the selected photo at full size. In the viewer,
-   let its useful capture data take the full panel from the top. */
-.card.is-details-first .side-details {
-  flex: 1 1 auto;
-  margin-top: 0;
+.side-art > * {
+  height: min(100%, calc(200 * var(--cv-u)));
 }
 
-.photo-detail-list {
-  display: grid;
-  gap: var(--cv-grid);
-  padding: var(--cv-grid);
-  font: var(--cv-fs-ui) var(--cv-font-tech);
-  color: var(--cv-osd);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Cada fila reparte su propio ancho. Con una columna común, el rótulo más
- * largo partía en dos líneas la fecha y la resolución. */
-.photo-detail-row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--cv-grid);
-}
-
-.photo-detail-list dt { flex: 0 0 auto; color: var(--cv-osd-dim); }
-.photo-detail-list dd { flex: 1 1 0; min-width: 0; text-align: right; }
-.photo-detail-list dt,
-.photo-detail-list dd { overflow-wrap: anywhere; white-space: normal; }
-.photo-detail-title {
-  font-size: var(--cv-fs-ui);
-  color: var(--cv-osd-dim);
-  margin: var(--cv-grid) 0;
-}
-
-/* A sangre: el azul toca los dos bordes del panel. */
+/* El nombre, sobre el reflejo. */
 .side-row {
   flex: 0 0 auto;
+  position: relative;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--cv-grid);
-  height: calc(17 * var(--cv-u));
-  padding: 0 var(--cv-grid);
-  font-size: var(--cv-fs-ui);
-  background: var(--cv-select);
-  color: var(--cv-ink-on-select);
+  margin: calc(6 * var(--cv-u)) calc(8 * var(--cv-u)) 0;
+  color: var(--cv-osd);
+  font-size: var(--cv-fs-title);
+  font-weight: 600;
 }
 
 .side-name {
@@ -104,44 +45,19 @@
 
 .side-t {
   flex: 0 0 auto;
-  font-family: var(--cv-font-tech);
+  color: var(--cv-osd-dim);
+  font-size: var(--cv-fs-ui);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
-/* La fila sin selección. Sin el azul de --cv-select: nada está elegido,
- * y pintarla como la fila de selección sería decir que sí. Tinta apagada
- * sobre el panel, que es lo que hace `--cv-osd-dim` — el panel es navy
- * profundo, así que aquí manda el reparto del pozo, no el del chasis. */
 .side-row.is-empty {
-  background: none;
   color: var(--cv-osd-dim);
 }
 
-/* El medidor de la tarjeta, al pie del panel.
- *
- * `margin-top: auto` lo empuja abajo: con el pozo de la miniatura arriba
- * y esto al fondo, el panel tiene los dos extremos ocupados y el hueco
- * queda en medio, que es donde la referencia lo deja. Pegado bajo la
- * fila de selección parecería parte de ella.
- */
-.side-space {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cv-grid);
-  margin-top: auto;
-  padding: var(--cv-pad-panel);
-}
-
-.side-space > :last-child > * {
-  animation: fill-up 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-/* Dos columnas, como el pozo de la pantalla de origen: rótulo a la
- * izquierda, valor a la derecha. */
-.side-space-well {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: var(--cv-grid) var(--cv-grid-2);
+/* Sin tarjeta es lo último: que no quede pegado al borde. */
+.side-row.is-empty:last-child {
+  margin-bottom: calc(56 * var(--cv-u));
 }
 
 .side-rating {
@@ -150,7 +66,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--cv-grid);
-  margin: 0 calc(6 * var(--cv-u));
+  /* La estrella trae su propio margen, para acertar al pulsarla. */
+  margin: 0 calc(8 * var(--cv-u)) 0 calc(7 * var(--cv-u));
 }
 
 .side-done {
@@ -160,3 +77,84 @@
   font-size: var(--cv-fs-ui);
   color: var(--cv-phosphor);
 }
+
+.side-details {
+  flex: 0 0 auto;
+  margin: 0 calc(8 * var(--cv-u));
+}
+
+/* Lo principal cabe sin bajar; el resto empieza justo donde acaba. */
+.side-main {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--cv-u));
+  padding: calc(3 * var(--cv-u)) 0 calc(8 * var(--cv-u));
+}
+
+/* Sin alto propio: asoma por debajo y se llega bajando, sin quitarle sitio a
+ * la foto. */
+.side-more {
+  height: 0;
+}
+
+.side-more > :last-child {
+  padding-bottom: calc(10 * var(--cv-u));
+}
+
+/* Cuatro lecturas en fila: el valor arriba y su rótulo debajo. */
+.side-exposure {
+  display: flex;
+}
+
+.side-exposure > .photo-detail-row {
+  white-space: nowrap;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0;
+}
+
+.side-exposure > * + * {
+  border-left: var(--cv-hairline) solid;
+  border-image: linear-gradient(transparent, var(--cv-seam) 30% 70%, transparent) 1;
+}
+
+.photo-detail-list {
+  font-size: var(--cv-fs-ui);
+  color: var(--cv-osd);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 160ms ease-out;
+}
+
+/* Aún son los de la foto anterior: guardan el sitio, pero no se leen. */
+.side-details[data-waiting] .photo-detail-list {
+  opacity: 0;
+  transition: none;
+}
+
+/* Cada fila reparte su propio ancho. Con una columna común, el rótulo más
+ * largo partía en dos líneas la fecha y la resolución. */
+.photo-detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cv-grid);
+  padding: calc(1.5 * var(--cv-u)) 0;
+}
+
+.photo-detail-list dt { flex: 0 0 auto; color: var(--cv-osd-dim); }
+.photo-detail-list dd { flex: 1 1 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.side-exposure dd { flex: 0 0 auto; font-weight: 600; }
+
+/* El espacio de la tarjeta, al pie. */
+.side-space {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-grid);
+  margin: calc(8 * var(--cv-u)) calc(8 * var(--cv-u)) calc(10 * var(--cv-u));
+}
+
+.side-space > :last-child > * {
+  animation: fill-up 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+

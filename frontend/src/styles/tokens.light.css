@@ -226,7 +226,7 @@
   --cv-active: #FFFFFF;
 
   --cv-phosphor: #E2E2E2;
-  --cv-phosphor-dim: #7D7D7D;
+
   --cv-amber: #C3C3C3;
   --cv-red: #C9524A;
 
@@ -278,7 +278,6 @@
   /* --cv-gutter valía lo mismo que --cv-pad-panel y no lo usaba nadie:
    * dos nombres para 6du es una invitación a que media aplicación use
    * uno y media el otro. */
-  --cv-pad-panel: calc(6 * var(--cv-u));
   --cv-pad-panel-lg: calc(8 * var(--cv-u));
 
   /* Rejilla de 4px (§5.1). Todo espaciado es múltiplo de esto. */
