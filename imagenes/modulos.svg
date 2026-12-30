@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 402" width="820" height="402" role="img" aria-label="Líneas de código: media 2355, app 950, import 815, window 661, metadata 389, raíz 324, library 269, filesystem 263, commands 227, cache 205" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif">
+<rect width="820" height="402" rx="12" fill="#101011"/>
+<text x="28" y="38" font-size="17" font-weight="600" fill="#f4f4f5">Dónde está el código de Rust</text>
+<text x="28" y="60" font-size="13" fill="#a3a3a8">Líneas por módulo de src-tauri/src, sin comentarios, líneas vacías ni pruebas. 6.458 en total.</text>
+<text x="112" y="98" font-size="13" text-anchor="end" fill="#d4d4d8">media</text><path d="M124 84h612.0a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-612.0z" fill="#c9c9ce"/><text x="750.0" y="98" font-size="13" fill="#f4f4f5">2.355</text>
+<text x="112" y="128" font-size="13" text-anchor="end" fill="#d4d4d8">app</text><path d="M124 114h244.5a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-244.5z" fill="#c9c9ce"/><text x="382.5" y="128" font-size="13" fill="#f4f4f5">950</text>
+<text x="112" y="158" font-size="13" text-anchor="end" fill="#d4d4d8">import</text><path d="M124 144h209.2a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-209.2z" fill="#c9c9ce"/><text x="347.2" y="158" font-size="13" fill="#f4f4f5">815</text>
+<text x="112" y="188" font-size="13" text-anchor="end" fill="#d4d4d8">window</text><path d="M124 174h168.9a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-168.9z" fill="#c9c9ce"/><text x="306.9" y="188" font-size="13" fill="#f4f4f5">661</text>
+<text x="112" y="218" font-size="13" text-anchor="end" fill="#d4d4d8">metadata</text><path d="M124 204h97.8a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-97.8z" fill="#c9c9ce"/><text x="235.8" y="218" font-size="13" fill="#f4f4f5">389</text>
+<text x="112" y="248" font-size="13" text-anchor="end" fill="#d4d4d8">raíz</text><path d="M124 234h80.7a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-80.7z" fill="#c9c9ce"/><text x="218.7" y="248" font-size="13" fill="#f4f4f5">324</text>
+<text x="112" y="278" font-size="13" text-anchor="end" fill="#d4d4d8">library</text><path d="M124 264h66.4a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-66.4z" fill="#c9c9ce"/><text x="204.4" y="278" font-size="13" fill="#f4f4f5">269</text>
+<text x="112" y="308" font-size="13" text-anchor="end" fill="#d4d4d8">filesystem</text><path d="M124 294h64.8a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-64.8z" fill="#c9c9ce"/><text x="202.8" y="308" font-size="13" fill="#f4f4f5">263</text>
+<text x="112" y="338" font-size="13" text-anchor="end" fill="#d4d4d8">commands</text><path d="M124 324h55.4a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-55.4z" fill="#c9c9ce"/><text x="193.4" y="338" font-size="13" fill="#f4f4f5">227</text>
+<text x="112" y="368" font-size="13" text-anchor="end" fill="#d4d4d8">cache</text><path d="M124 354h49.6a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-49.6z" fill="#c9c9ce"/><text x="187.6" y="368" font-size="13" fill="#f4f4f5">205</text>
+</svg>
